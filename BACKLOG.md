@@ -39,6 +39,7 @@
 12. [ ] Add new projects at the top level, and log out and log into a different project
 13. [ ] Multiple reviewers per deliverable (reviewer becomes a list of person ids; each must still differ from preparer and approver)
 14. [ ] Project planning guide: walks through what a new system needs before its first baseline (details to be worked out with the user when built)
+15. [ ] Remove the Undo and Redo buttons from the header; keep Ctrl+Z / Ctrl+Shift+Z (Windows) and Cmd+Z / Cmd+Shift+Z (Mac). The shortcuts already work (`metaKey || ctrlKey`, index.html keydown handler), so this is mostly removing the two buttons; check that the shortcuts still work when focus is in an input (asked 2026-12-19)
 
 ## Done
 23. [x] Flow tab: pick a milestone or deliverable, see everything that feeds it as boxes with dates, owner, days and critical; Save PNG (v0.11.0, feature/flow-view, feature/flow-png-theme)
