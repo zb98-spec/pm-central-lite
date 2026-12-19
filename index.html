@@ -180,8 +180,12 @@ td input,td select{width:100%}
 .cpg svg{display:block}
 .cpt td{white-space:nowrap}.cpt td.nm{cursor:pointer;color:#1f2430}.cpt td.nm:hover{color:#2f6df6;text-decoration:underline}
 .cpt input[type=number]{width:60px;text-align:right}
+.cpt td.pre{white-space:normal;min-width:180px}
 .cpchip{display:inline-flex;align-items:center;border:1px solid #cddbfb;color:#173a8a;background:#eef3ff;border-radius:10px;padding:0 0 0 7px;margin:1px 3px 1px 0;font-size:11px}
 .cpchip button{border:0;background:none;padding:0 6px;cursor:pointer;color:#173a8a}
+/* ponytail: dark mode = invert filter. Ceiling: status colours shift hue slightly; real fix = CSS variables (see BACKLOG). */
+html.dark{filter:invert(1) hue-rotate(180deg);background:#fff}
+html.dark img,html.dark canvas,html.dark image{filter:invert(1) hue-rotate(180deg)}
 </style>
 <header>
   <b>PM-Central Lite</b>
@@ -196,7 +200,7 @@ td input,td select{width:100%}
   <button data-act="tab" data-v="cp">Critical path</button>
   <span class="sp"></span>
   <button data-act="undo" title="Ctrl/Cmd+Z">Undo</button><button data-act="redo" title="Ctrl/Cmd+Shift+Z">Redo</button>
-  <button data-act="split">Side by side</button>
+  <button data-act="split">Side by side</button><button id="dk" title="Toggle dark mode">Dark mode</button>
   <button data-act="export" title="Save the whole project as a JSON file">Export JSON</button><button data-act="import" title="Replace the whole project with a JSON file (a backup is written first)">Import JSON</button>
 </header>
 <main id="main"></main>
@@ -503,7 +507,7 @@ function wbsHTML(p, s) {
     <button data-act="view" data-v="tree" ${p.view === 'tree' ? 'style="background:#dbe7ff"' : ''}>Tree</button>
     <button data-act="view" data-v="map" ${p.view === 'map' ? 'style="background:#dbe7ff"' : ''}>Diagram</button>
     <span>|</span><button data-act="addc">+ Child</button><button data-act="adds">+ Sibling</button><button data-act="addd">+ Deliverable</button><button data-act="rm">Delete</button>
-    <button data-act="exp">Expand all</button><label>Collapse to level <select data-lvsel>${[1, 2, 3, 4, 5, 6].map(l => `<option value="${l}">${l}</option>`).join('')}</select></label><button data-act="colto" title="Collapses every WBS element at this level that has children, so deeper items are hidden">Collapse</button><button data-act="hided" style="${p.hideD ? 'background:#dbe7ff' : ''}" title="Hides deliverables on this WBS page (the Deliverables tab is not affected)">${p.hideD ? 'Show deliverables' : 'Hide deliverables'}</button>${p.view === 'tree' ? `<button data-act="sum" style="${p.nosum ? '' : 'background:#dbe7ff'}">Summary</button><button data-act="shared" style="${p.shared ? 'background:#dbe7ff' : ''}">One root for all systems</button>` : `<button data-act="stack" style="${p.stack ? 'background:#dbe7ff' : ''}">Stack all systems</button>`}
+    <button data-act="exp">Expand all</button><label title="Collapses every WBS element at this level that has children, so deeper items are hidden">Collapse to level <select data-lvsel><option value="">pick…</option>${[1, 2, 3, 4, 5, 6].map(l => `<option value="${l}">${l}</option>`).join('')}</select></label><button data-act="hided" style="${p.hideD ? 'background:#dbe7ff' : ''}" title="Hides deliverables on this WBS page (the Deliverables tab is not affected)">${p.hideD ? 'Show deliverables' : 'Hide deliverables'}</button>${p.view === 'tree' ? `<button data-act="sum" style="${p.nosum ? '' : 'background:#dbe7ff'}">Summary</button><button data-act="shared" style="${p.shared ? 'background:#dbe7ff' : ''}">One root for all systems</button>` : `<button data-act="stack" style="${p.stack ? 'background:#dbe7ff' : ''}">Stack all systems</button>`}
     <span>|</span>${showSelect(p)}${tagBox(p)}</div>
     <div class="bodyrow"><div class="wrap" tabindex="0">${p.view === 'tree' ? treeHTML(p, s, I, B) : mapHTML(p, s, I, B)}</div>${p.view === 'tree' && !p.shared && !p.nosum ? summaryHTML(p, s, I) : ''}</div>
     <div class="hint">↑↓←→ move · F2/Enter rename · Tab add child · Shift+Enter add sibling · Del delete · drag onto a row/node to re-parent · L1–L6 WBS, L7 deliverables (can hang off any level) · select a deliverable to tag milestones</div>`;
@@ -902,13 +906,13 @@ function cpHTML(p, s) {
       <p class="lv" style="margin:-4px 0 8px">Red: critical (no float) · blue: has float (hatched = how far it can slip) · green: Complete · ◇ target · ◆ forecast</p>`;
   }
   const nc = rows.filter(n => sc.crit.has(n.id)).length;
-  const table = `<table class="ctl cpt"><tr><th>Code</th><th>Deliverable</th><th>Milestone</th><th>Status</th><th>Days</th><th>Comes after</th><th>Start</th><th>Finish</th><th>Float</th></tr>
+  const table = `<table class="ctl cpt"><tr><th>Code</th><th>Deliverable</th><th>Milestone</th><th>Status</th><th>Days</th><th>Predecessor</th><th>Start</th><th>Finish</th><th>Float</th></tr>
     ${D.map(n => {
       const pre = links.filter(l => l[1] === n.id).map(l => l[0]), opts = D.filter(o => o.id !== n.id && !pre.includes(o.id) && !reach(n.id, o.id));
       const done = n.status === 'Complete', fl = sc.fl[n.id], cr = sc.crit.has(n.id);
       return `<tr><td class="${cr ? 'cpr' : ''}">${I.code[n.id]}</td><td class="nm" data-act="ovcard" data-kind="node" data-sys="${s.id}" data-id="${n.id}" title="Open the card">${esc(n.name)}</td><td>${n.ms ? esc(msName(n.ms)) : ''}</td><td>${esc(statusOf(n))}</td>
         <td><input type="number" min="1" step="1" data-k="dur" data-id="${n.id}" value="${esc(n.dur)}" aria-label="Duration in working days"></td>
-        <td>${pre.map(f => `<span class="cpchip">${I.code[f]}<button data-act="cpdel" data-l="${f}>${n.id}" title="Remove the link from ${esc(I.code[f] + ' ' + byIdName(s, f))}">✕</button></span>`).join('')}<select data-cpadd="${n.id}" aria-label="Add a predecessor"><option value="">+ add</option>${opts.map(o => `<option value="${o.id}">${I.code[o.id]} ${esc(o.name)}</option>`).join('')}</select></td>
+        <td class="pre">${pre.map(f => `<span class="cpchip">${I.code[f]}<button data-act="cpdel" data-l="${f}>${n.id}" title="Remove the link from ${esc(I.code[f] + ' ' + byIdName(s, f))}">✕</button></span>`).join('')}<select data-cpadd="${n.id}" aria-label="Add a predecessor"><option value="">+ add</option>${opts.map(o => `<option value="${o.id}">${I.code[o.id]} ${esc(o.name)}</option>`).join('')}</select></td>
         <td>${esc(sc.es[n.id] || '—')}</td><td>${esc(sc.ef[n.id] || '—')}${done ? ' <span class="lv" style="margin:0">actual</span>' : ''}</td>
         <td class="${cr ? 'cpr' : ''}">${done || fl == null ? '' : fl === 0 ? '0 · critical' : fl + ' d'}</td></tr>`;
     }).join('')}</table>`;
@@ -1010,7 +1014,6 @@ async function run(act, a) {
     case 'band': p.bands ||= {}; p.bands[a.dataset.band] ? delete p.bands[a.dataset.band] : p.bands[a.dataset.band] = 1; break;
     case 'tog': p.collapsed[id] ? delete p.collapsed[id] : p.collapsed[id] = 1; break;
     case 'exp': p.collapsed = {}; break;
-    case 'colto': p.collapsed = Object.fromEntries(collapseIds(s.nodes, +pe.querySelector('[data-lvsel]').value).map(x => [x, 1])); break;
     case 'hided': p.hideD = !p.hideD; { const c = cur(p); if (c && !showN(p, c)) p.sel = null; } break;
     case 'addc': return addChild(p);
     case 'adds': return addSib(p);
@@ -1119,6 +1122,8 @@ async function run(act, a) {
   }
   commit();
 }
+if (typeof localStorage !== 'undefined') { const h = document.documentElement; if (localStorage.getItem('pmclDark') === '1') h.classList.add('dark');
+  document.addEventListener('click', e => { if (e.target.id === 'dk') localStorage.setItem('pmclDark', h.classList.toggle('dark') ? '1' : '0'); }); }
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]');
   if (!a || /^(SELECT|INPUT)$/.test(a.tagName) || e.target.tagName === 'INPUT') return;
@@ -1165,6 +1170,7 @@ document.addEventListener('change', e => {
     if (m && t.value.trim()) m.name = t.value.trim();
     return commit();
   }
+  if (t.dataset.lvsel !== undefined) { if (t.value) p.collapsed = Object.fromEntries(collapseIds(sysOf(p).nodes, +t.value).map(x => [x, 1])); return commit(); }
   if (t.dataset.dq !== undefined) { p.dq = t.value.trim(); return commit(); }
   if (t.dataset.cf || t.dataset.if || t.dataset.cwbs !== undefined || t.dataset.clink !== undefined) { // Contracts tab fields and links
     const s = sysOf(p), c = ctOf(s, t.dataset.cid || p.csel), v = t.value.trim();
