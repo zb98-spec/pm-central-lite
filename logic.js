@@ -410,6 +410,14 @@ function personItems(s, pid) {
   for (const h of s.handoffs || []) for (const k of ['fromPerson', 'toPerson']) if (h[k] === pid) out.push({ kind: 'handoff', id: h.id, role: k, label: h.name || '(unnamed interface)' });
   return out;
 }
+// A person's deliverables (manager/preparer/reviewer/approver), one row per deliverable; ov = planned dates overlap another row's
+function personTasks(s, pid) {
+  const I = info(s.nodes), R = { manager: 'Manager', preparer: 'Preparer', reviewer: 'Reviewer', approver: 'Approver' };
+  const rows = dfs(I).filter(n => n.t === 'd' && Object.keys(R).some(k => n[k] === pid)).map(n => ({ id: n.id, code: I.code[n.id], name: n.name,
+    role: Object.keys(R).filter(k => n[k] === pid).map(k => R[k]).join(', '), status: n.status || 'Not started', start: n.plannedStart || '', finish: n.plannedFinish || '', days: n.dur || '' }));
+  for (const r of rows) r.ov = !!(r.start && r.finish) && rows.some(o => o !== r && o.start && o.finish && o.start <= r.finish && r.start <= o.finish);
+  return rows;
+}
 // Moves the given items (default: all) from one person to another; to = '' clears the field
 function reassign(s, from, to, items = personItems(s, from)) {
   for (const it of items) {
@@ -568,4 +576,4 @@ function msForecast(S, m) {
   return { forecast: f, late: !!(f && m.target && f > m.target), days: f && m.target ? Math.round((Date.parse(f) - Date.parse(m.target)) / 864e5) : null };
 }
 
-if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast };
+if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, personTasks, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast };

@@ -250,6 +250,8 @@ db.close();
   assert.equal(personName(sy, bo), 'Bo'); assert.equal(personName(sy, 'typed'), 'typed', 'text that is no id shows as is');
   assert(roleClash(sy.nodes[1]), 'Bo prepares and reviews');
   assert.deepEqual(personItems(sy, bo).map(i => i.role), ['preparer', 'reviewer', 'pm']);
+  { const { personTasks } = require('./logic.js'), q = { id: 's', name: 's', nodes: [{ id: 'a', p: '', t: 'd', name: 'A', preparer: 'x', plannedStart: '2026-01-05', plannedFinish: '2026-01-09' }, { id: 'b', p: '', t: 'd', name: 'B', reviewer: 'x', plannedStart: '2026-01-09', plannedFinish: '2026-01-12' }, { id: 'c', p: '', t: 'd', name: 'C', approver: 'x', plannedStart: '2026-02-01', plannedFinish: '2026-02-02' }] };
+    assert.deepEqual(personTasks(q, 'x').map(r => r.ov), [true, true, false]); assert.equal(personTasks(q, 'x')[1].role, 'Reviewer'); }
   reassign(sy, bo, rosa, personItems(sy, bo).filter(i => i.role === 'reviewer'));
   assert(!roleClash(sy.nodes[1]) && sy.nodes[1].reviewer === rosa, 'one item moved');
   reassign(sy, bo, rosa);

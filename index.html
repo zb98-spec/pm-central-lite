@@ -852,6 +852,7 @@ function rsHTML(p, s) {
   const its = sel ? personItems(s, sel.id) : [];
   const detail = !sel ? '' : `<h3>${esc(sel.name)} <small class="lv">${esc([orgName(sel.org), sel.title, sel.email].filter(Boolean).join(' · '))}</small></h3>
     <p>${its.length} item(s). ${its.length ? `Reassign all to ${pick('data-reall')}` : ''} ${sel.left ? `<button data-act="pback" data-id="${sel.id}">Mark as active</button>` : `<button data-act="pleft" data-id="${sel.id}" title="Hidden from type-ahead and the org chart; kept in history">Mark as left</button>`}</p>
+    ${(() => { const T = personTasks(s, sel.id); return T.length ? `<h4>Deliverables <button data-act="ptcopy" data-id="${sel.id}">Copy</button> <button data-act="ptcsv" data-id="${sel.id}">CSV</button> <small class="lv">red = dates overlap another row</small></h4><table><tr><th>Code</th><th>Name</th><th>Role</th><th>Status</th><th>Start</th><th>Finish</th><th>Days</th></tr>${T.map(r => `<tr${r.ov ? ' style="background:#fde8e8"' : ''}><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(r.role)}</td><td>${esc(r.status)}</td><td>${esc(r.start)}</td><td>${esc(r.finish)}</td><td>${esc(r.days)}</td></tr>`).join('')}</table>` : ''; })()}
     ${its.length ? `<table><tr><th>Role</th><th>Item</th><th></th></tr>${its.map(it => `<tr><td>${ROLE[it.role]}</td><td>${esc(it.label)}</td><td>${pick(`data-reone="${it.kind}|${it.id}|${it.role}"`)}</td></tr>`).join('')}</table>` : ''}`;
   const orgs = `<h3>Organizations <small class="lv">shared by all systems</small></h3><div class="tb" style="border:0;padding:0">${(S.orgs || []).map(o => `<input data-org="${o.id}" value="${esc(o.name)}" style="width:150px"><button data-act="orgdel" data-id="${o.id}" title="Delete (only when nobody is in it)">✕</button>`).join(' ')}
     <input class="neworg" placeholder="New organization" style="width:150px"><button data-act="orgadd">+ Organization</button></div>`;
@@ -1075,6 +1076,8 @@ async function run(act, a) {
     }
     case 'cpdel': if (s.cp) s.cp.links = (s.cp.links || []).filter(l => l.join('>') !== a.dataset.l); break;
     case 'csv': return exportCsv(p, s);
+    case 'ptcopy': case 'ptcsv': { const pe = (s.people || []).find(x => x.id === id), rows = [['Code', 'Name', 'Role', 'Status', 'Start', 'Finish', 'Days'], ...personTasks(s, id).map(r => [r.code, r.name, r.role, r.status, r.start, r.finish, r.days])];
+      return act === 'ptcsv' ? io.exportCsv(`${s.name} ${pe?.name || 'person'} tasks.csv`, toCsv(rows)) : navigator.clipboard.writeText(rows.map(r => r.join('\t')).join('\n')); }
     case 'addms': {
       const nm = pe.querySelector('.newms').value.trim();
       if (!nm) return;
