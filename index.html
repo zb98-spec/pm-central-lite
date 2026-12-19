@@ -513,12 +513,16 @@ function baseHTML(p, s) {
   const last = s.baselines.at(-1), nb = s.baselines.length, L = s.changes || [];
   const hist = [...s.baselines].reverse().map(b => {
     const k = b.rev - 1, ch = b.changes || [];
-    return `<details><summary><b>Baseline ${b.rev}</b> · ${new Date(b.date).toLocaleString()} · ${b.nodes.filter(n => n.t === 'w').length} elements, ${b.nodes.filter(n => n.t === 'd').length} deliverables · ${k ? sum(ch) : 'initial'}${b.note ? ' · ' + esc(b.note) : ''}</summary>${k ? changeTable(ch) : '<p class="empty">First baseline, nothing to compare.</p>'}</details>`;
+    return `<details><summary><b>Baseline ${b.rev}</b> · ${new Date(b.date).toLocaleString()} · ${b.nodes.filter(n => n.t === 'w').length} elements, ${b.nodes.filter(n => n.t === 'd').length} deliverables · ${k ? sum(ch) : 'initial'}${b.note ? ' · ' + esc(b.note) : ''}</summary>${k ? changeTable(ch) : '<p class="empty">First baseline, nothing to compare.</p>'} <button data-act="startfrom" data-rev="${b.rev}" title="Replaces the working data with a copy of this baseline (a backup is written first; Undo brings it back)">Start from baseline ${b.rev}</button></details>`;
   }).join('');
+  const opts = v => `<option value="0" ${+v ? '' : 'selected'}>current</option>` + s.baselines.map(b => `<option value="${b.rev}" ${+v === b.rev ? 'selected' : ''}>${b.rev}</option>`).join('');
+  const ca = p.cmpA ?? 1, cb = p.cmpB ?? 0, H = itemHistory(s, p.hq);
+  const cmp = nb ? `<h3>Compare</h3><p>Baseline <select data-cmp="cmpA">${s.baselines.map(b => `<option value="${b.rev}" ${+ca === b.rev ? 'selected' : ''}>${b.rev}</option>`).join('')}</select> against baseline <select data-cmp="cmpB">${opts(cb)}</select> ${changeTable(compareRevs(s, ca, cb))}</p>
+    <h3>Item history</h3><p><input data-hq placeholder="Item code or name, then Enter" value="${esc(p.hq || '')}" size="30">${p.hq ? (H.length ? `<table><tr><th>Rev</th><th>When</th><th>Item</th><th>Change</th><th>From</th><th>To</th></tr>${H.map(e => `<tr><td>${e.rev === 'pending' ? 'pending' : e.rev}</td>${changeTable([e]).match(/<tr><td>.*<\/tr>/)[0].slice(4)}`).join('')}</table>` : '<p class="empty">No logged changes for that item.</p>') : ''}</p>` : '';
   return `<div class="pb"><h3>Working revision ${nb + 1}</h3>
     <p>${last ? `Pending changes since baseline ${last.rev}: ${sum(L)}` : 'No baseline yet.'}</p>${last ? changeTable(L) : ''}
     <input class="note" placeholder="Note (optional)" size="30"> <button data-act="snap">Approve as baseline ${nb + 1}</button> <button data-act="reject" ${last && L.length ? '' : 'disabled'} title="Puts the data back to the last baseline">Reject all changes</button>
-    <h3>History</h3>${hist || '<p class="empty">No baselines snapped.</p>'}</div>`;
+    ${cmp}<h3>History</h3>${hist || '<p class="empty">No baselines snapped.</p>'}</div>`;
 }
 
 // The deliverable columns: one list for the sheet and the CSV (#7). w = sheet width in px. get(n, ctx) is the value (CSV, and the sheet's
@@ -1109,6 +1113,13 @@ async function run(act, a) {
     case 'snap': // approve: the pending changes become this baseline's changes, and the pending list is cleared
       s.baselines.push({ rev: s.baselines.length + 1, date: new Date().toISOString(), note: pe.querySelector('.note').value.trim(), nodes: JSON.parse(JSON.stringify(s.nodes)), changes: s.changes || [], ...extrasOf(s) });
       s.changes = []; break;
+    case 'startfrom': { // replace the working data with a copy of a baseline; backup first, undo brings it back
+      const rev = +a.dataset.rev, b = s.baselines.find(x => x.rev === rev);
+      if (!b) return;
+      if (await ask(`Replace the working data of “${s.name}” with baseline ${rev}? A backup is written first; Undo brings the data back. Baselines are kept. OK to continue?`, '') === null) return;
+      try { await io.backupNow(exportText(S, new Date().toISOString())); } catch (e) { return alert('Backup failed, nothing was changed:\n' + e.message); }
+      restoreFrom(s, rev); p.sel = null; break;
+    }
     case 'reject': { // back to the last baseline (undo brings the changes back)
       const last = s.baselines.at(-1), n = (s.changes || []).length;
       if (!last || !n) return;
@@ -1165,6 +1176,8 @@ document.addEventListener('change', e => {
     if (m && t.value.trim()) m.name = t.value.trim();
     return commit();
   }
+  if (t.dataset.cmp) { p[t.dataset.cmp] = +t.value; return commit(); }
+  if (t.dataset.hq !== undefined) { p.hq = t.value.trim(); return commit(); }
   if (t.dataset.dq !== undefined) { p.dq = t.value.trim(); return commit(); }
   if (t.dataset.cf || t.dataset.if || t.dataset.cwbs !== undefined || t.dataset.clink !== undefined) { // Contracts tab fields and links
     const s = sysOf(p), c = ctOf(s, t.dataset.cid || p.csel), v = t.value.trim();
