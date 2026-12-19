@@ -27,8 +27,8 @@
 1. [ ] Rules of credit for progress (earned value = budget x credit)
 
 ### Other
-1. [x] Contracts tab (shipped in v0.10.0, feature/contracts-tab): per-system contracts, contract deliverables with contracted dates, reporting frequency and next report due, links to WBS elements and deliverables (DEV_PLAN_2026-12-19 steps 5-6)
-3. [x] Overview tab (shipped in v0.10.0, feature/overview-tab): status summary by milestone/system/Level 2, top 10 not updated, upcoming 30 days (DEV_PLAN_2026-12-19 step 3)
+1. [x] Contracts tab (shipped in v0.10.0, feature/contracts-tab): per-system contracts, contract deliverables with contracted dates, reporting frequency and next report due, links to WBS elements and deliverables
+3. [x] Overview tab (shipped in v0.10.0, feature/overview-tab): status summary by milestone/system/Level 2, top 10 not updated, upcoming 30 days
 7. [x] Resource pool / org chart (shipped in v0.10.0, feature/resource-pool): Resources tab, type-ahead person fields, reassign, sign-off role clash flag; typed names become people in the schema-7 migration
 8. [x] Interface dates (shipped in v0.10.0, feature/interface-dates): Interfaces tab, one card per organization with Owes / Needs / Both; Interfaces box on the Overview in place of Budget
 5. [x] Critical Path tab, option C (shipped in v0.10.0, feature/critical-path): durations in working days and predecessor links; the logic works out planned dates, float and the critical path; milestone target vs forecast; actual start/finish stamped from status (mockups: https://claude.ai/artifact/T1ApquucBNyG5QgzpDhYXT)
@@ -40,6 +40,7 @@
 13. [ ] Multiple reviewers per deliverable (reviewer becomes a list of person ids; each must still differ from preparer and approver)
 14. [ ] Project planning guide: walks through what a new system needs before its first baseline (details to be worked out with the user when built)
 15. [ ] Remove the Undo and Redo buttons from the header; keep Ctrl+Z / Ctrl+Shift+Z (Windows) and Cmd+Z / Cmd+Shift+Z (Mac). The shortcuts already work (`metaKey || ctrlKey`, index.html keydown handler), so this is mostly removing the two buttons; check that the shortcuts still work when focus is in an input (asked 2026-12-19)
+16. [ ] Backup retention: keep the last N backups per db (measure first).
 
 ## Done
 23. [x] Flow tab: pick a milestone or deliverable, see everything that feeds it as boxes with dates, owner, days and critical; Save PNG (v0.11.0, feature/flow-view, feature/flow-png-theme)
@@ -82,7 +83,7 @@
 5. [ ] Lazymode #15 (deferred): keep the file-migration runner in logic.js with zero migrations, or cut it to a refuse-if-newer check?
 6. [ ] Other 2: what must the MCP report for milestone criteria, and what is the "not updated" query?
 7. [ ] Other 4: hide columns: per pane, or for the whole app? Which columns?
-8. [ ] Other 6: redraw only the changed row: measure first. Does the page feel slow at 5,000 items? (logic timing is fine: DEC18.)
+8. [ ] Other 6: redraw only the changed row: measure first. Does the page feel slow at 5,000 items? (logic timing is fine.)
 9. [x] Other 8: the app refuses an older db on open unless PMCL_ALLOW_MIGRATE is set (on main, shipped in v0.9.0).
 10. [ ] Other 10: diagram zoom: buttons, the mouse wheel, or both; what range?
 11. [ ] Other 12: what is a project: a system, or a separate database file?
@@ -93,7 +94,7 @@
 16. [ ] Priority 3: Excel export needs a library (ask first, per CLAUDE.md): approve one, or PDF and CSV only?
 17. [ ] Priority 4: budget rollup rules by WBS element and milestone: what is rolled up, and how are gaps handled?
 18. [ ] Priority 5: credit rules for progress: which rules (0/50/100, milestone-based, or other)?
-19. [x] Contracts tab: answered 2026-12-19 (DEV_PLAN_2026-12-19)
+19. [x] Contracts tab: answered 2026-12-19
 20. [ ] Future 1: in-app chat: provide an API key source and approve the cost?
 21. [ ] Future 2: embedded terminal: scope and whether it is wanted now?
 
