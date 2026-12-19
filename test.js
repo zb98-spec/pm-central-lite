@@ -250,6 +250,8 @@ db.close();
   assert.equal(personName(sy, bo), 'Bo'); assert.equal(personName(sy, 'typed'), 'typed', 'text that is no id shows as is');
   assert(roleClash(sy.nodes[1]), 'Bo prepares and reviews');
   assert.deepEqual(personItems(sy, bo).map(i => i.role), ['preparer', 'reviewer', 'pm']);
+  { const { personTasks } = require('./logic.js'), q = { id: 's', name: 's', nodes: [{ id: 'a', p: '', t: 'd', name: 'A', preparer: 'x', plannedStart: '2026-01-05', plannedFinish: '2026-01-09' }, { id: 'b', p: '', t: 'd', name: 'B', reviewer: 'x', plannedStart: '2026-01-09', plannedFinish: '2026-01-12' }, { id: 'c', p: '', t: 'd', name: 'C', approver: 'x', plannedStart: '2026-02-01', plannedFinish: '2026-02-02' }] };
+    assert.deepEqual(personTasks(q, 'x').map(r => r.ov), [true, true, false]); assert.equal(personTasks(q, 'x')[1].role, 'Reviewer'); }
   reassign(sy, bo, rosa, personItems(sy, bo).filter(i => i.role === 'reviewer'));
   assert(!roleClash(sy.nodes[1]) && sy.nodes[1].reviewer === rosa, 'one item moved');
   reassign(sy, bo, rosa);
@@ -844,5 +846,31 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
 { // the demo project (samples/demo-project.json) imports cleanly and its planned dates already match the logic
   const { readFile, validate, applySchedule } = require('./logic.js'), J = readFile(require('fs').readFileSync(require('path').join(__dirname, 'samples', 'demo-project.json'), 'utf8'));
   assert.deepEqual(validate(J), []); assert.equal(J.systems.length, 1); assert.equal(applySchedule(J.systems[0]), 0, 'demo schedule is current');
+}
+{ // flow view: predecessors of a target, columns by depth
+  const { flowOf } = require('./logic.js'), d = id => ({ id, p: '', t: 'd', name: id });
+  const s = { nodes: ['a', 'b', 'c', 'x', 'z'].map(d), cp: { links: [['a', 'b'], ['b', 'c'], ['a', 'c'], ['x', 'z']] } }, f = flowOf(s, ['c']);
+  assert.deepEqual(f.ids.sort(), ['a', 'b', 'c']); assert.deepEqual([f.col.a, f.col.b, f.col.c], [0, 1, 2]); assert.equal(f.links.length, 3);
+}
+{ // baseline compare, item history, restore
+  const { compareRevs, itemHistory, restoreFrom, pendingOf } = require('./logic.js');
+  const n = (id, p, name, x = {}) => ({ id, p, t: 'w', name, ...x });
+  const b1 = { rev: 1, nodes: [n('a', '', 'Alpha')], changes: [], contracts: [{ id: 'c1', name: 'K1' }] };
+  const b2 = { rev: 2, nodes: [n('a', '', 'Alpha2'), n('b', '', 'Beta')], changes: [], handoffs: [{ id: 'h1', name: 'H' }] };
+  const sys = { nodes: [n('a', '', 'Alpha3'), n('b', '', 'Beta')], baselines: [b1, b2], changes: [] };
+  b2.changes = compareRevs(sys, 1, 2); sys.changes = pendingOf(sys, 'T');
+  assert.ok(compareRevs(sys, 1, 2).some(e => e.item === 'b' && e.kind === 'added'), 'compare 1 -> 2');
+  assert.ok(compareRevs(sys, 1, 0).some(e => e.item === 'a' && e.field === 'name' && e.new === 'Alpha3'), 'compare baseline -> current');
+  assert.deepEqual(compareRevs(sys, 1, 9), [], 'unknown rev');
+  assert.deepEqual(itemHistory(sys, 'x'), []); assert.deepEqual(itemHistory(sys, ''), []);
+  assert.deepEqual(itemHistory(sys, 'alpha').map(e => e.rev), [2, 'pending'], 'history spans baselines and pending');
+  assert.equal(itemHistory(sys, '2').filter(e => e.item === 'b').length, 1, 'history by exact code');
+  assert.deepEqual(itemHistory(sys, 'beta').map(e => e.kind), ['added'], 'history by name');
+  const snap = JSON.stringify(sys.baselines);
+  assert.equal(restoreFrom(sys, 1), true);
+  assert.deepEqual(sys.nodes, b1.nodes); assert.notEqual(sys.nodes, b1.nodes, 'a copy');
+  assert.deepEqual(sys.contracts, b1.contracts); assert.equal(sys.handoffs, undefined, 'extras follow the baseline');
+  assert.equal(JSON.stringify(sys.baselines), snap, 'baselines untouched');
+  assert.equal(restoreFrom(sys, 7), false); assert.equal(restoreFrom(sys, 0), false);
 }
 console.log('all tests passed');

@@ -105,6 +105,25 @@ function extraChanges(a, b) {
 // The pending change log of one system: changes since its last baseline (none before the first baseline): WBS, contracts, critical path.
 const pendingOf = (sys, now = '') => { const last = sys.baselines.at(-1); return last ? keepAt([...changesOf(last.nodes, sys.nodes), ...extraChanges(last, sys)], sys.changes || [], now) : []; };
 
+// Baseline compare / item history / restore (baseline view). rev 0 = the current working data, else a baseline's rev.
+const revOf = (sys, rev) => (+rev ? sys.baselines.find(b => b.rev === +rev) : sys);
+// Changes from rev a to rev b (WBS, contracts, critical path, interfaces); [] when either does not exist
+const compareRevs = (sys, a, b) => { const A = revOf(sys, a), B = revOf(sys, b); return A && B ? [...changesOf(A.nodes, B.nodes), ...extraChanges(A, B)] : []; };
+// Every logged change of one item across all baselines and the pending log, oldest first. q = item code (exact) or part of a name or id.
+const itemHistory = (sys, q) => {
+  q = String(q || '').trim().toLowerCase();
+  if (!q) return [];
+  const hit = e => e.code.toLowerCase() === q || e.name.toLowerCase().includes(q) || e.item.toLowerCase() === q;
+  return [...sys.baselines.map(b => [b.rev, b.changes || []]), ['pending', sys.changes || []]].flatMap(([rev, L]) => L.filter(hit).map(e => ({ rev, ...e })));
+};
+// Start from baseline rev: the working nodes, contracts, critical path and interfaces become copies of that baseline's. Baselines are never touched. false if no such baseline.
+const restoreFrom = (sys, rev) => {
+  const b = revOf(sys, +rev && rev);
+  if (!b || b === sys) return false;
+  sys.nodes = copy(b.nodes); delete sys.contracts; delete sys.cp; delete sys.handoffs; Object.assign(sys, extrasOf(b));
+  return true;
+};
+
 // Schema-5 deliverable fields (#41). Blank or absent is fine; anything else must be a listed status or a real YYYY-MM-DD date.
 const DELIV_STATUSES = ['Not started', 'In progress', 'Complete', 'On hold'], DATE_KEYS = ['evmStart', 'evmFinish', 'plannedStart', 'plannedFinish', 'actualStart', 'actualFinish'];
 const isDate = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const d = new Date(v + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === v; };
@@ -410,6 +429,14 @@ function personItems(s, pid) {
   for (const h of s.handoffs || []) for (const k of ['fromPerson', 'toPerson']) if (h[k] === pid) out.push({ kind: 'handoff', id: h.id, role: k, label: h.name || '(unnamed interface)' });
   return out;
 }
+// A person's deliverables (manager/preparer/reviewer/approver), one row per deliverable; ov = planned dates overlap another row's
+function personTasks(s, pid) {
+  const I = info(s.nodes), R = { manager: 'Manager', preparer: 'Preparer', reviewer: 'Reviewer', approver: 'Approver' };
+  const rows = dfs(I).filter(n => n.t === 'd' && Object.keys(R).some(k => n[k] === pid)).map(n => ({ id: n.id, code: I.code[n.id], name: n.name,
+    role: Object.keys(R).filter(k => n[k] === pid).map(k => R[k]).join(', '), status: n.status || 'Not started', start: n.plannedStart || '', finish: n.plannedFinish || '', days: n.dur || '' }));
+  for (const r of rows) r.ov = !!(r.start && r.finish) && rows.some(o => o !== r && o.start && o.finish && o.start <= r.finish && r.start <= o.finish);
+  return rows;
+}
 // Moves the given items (default: all) from one person to another; to = '' clears the field
 function reassign(s, from, to, items = personItems(s, from)) {
   for (const it of items) {
@@ -539,6 +566,16 @@ function schedule(s) {
   const crit = new Set(Object.keys(fl).filter(id => fl[id] === 0 && D.get(id).status !== 'Complete'));
   return { es, ef, lf, fl, end, crit, pre, links };
 }
+// Flow view: the targets and every deliverable that feeds them (cp.links walked backward). col = left-to-right column (0 = no predecessors).
+function flowOf(s, targets) {
+  const pre = {}; for (const [f, t] of s.cp?.links || []) (pre[t] ||= []).push(f);
+  const col = {}, busy = new Set();
+  const C = id => { if (id in col) return col[id]; if (busy.has(id)) return 0; busy.add(id); col[id] = Math.max(-1, ...(pre[id] || []).map(C)) + 1; busy.delete(id); return col[id]; };
+  const seen = new Set(), st = [...targets];
+  while (st.length) { const x = st.pop(); if (!seen.has(x)) { seen.add(x); st.push(...(pre[x] || [])); } }
+  seen.forEach(C);
+  return { ids: [...seen], col, links: (s.cp?.links || []).filter(([f, t]) => seen.has(f) && seen.has(t)) };
+}
 // Writes the scheduled dates into plannedStart/plannedFinish of each deliverable with a duration (not Complete: its planned dates are
 // locked). Returns how many changed. The page runs it on every data change; the dates then feed the Overview, Interfaces and Contracts.
 // ponytail: reschedules the whole system on every change (~150 ms at 5,000 linked deliverables on the Mac); skip unchanged systems if Windows needs it.
@@ -568,4 +605,4 @@ function msForecast(S, m) {
   return { forecast: f, late: !!(f && m.target && f > m.target), days: f && m.target ? Math.round((Date.parse(f) - Date.parse(m.target)) / 864e5) : null };
 }
 
-if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast };
+if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, flowOf, personTasks, compareRevs, itemHistory, restoreFrom, applySchedule, stampActuals, finishOf, msForecast };

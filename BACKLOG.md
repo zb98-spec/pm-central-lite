@@ -15,6 +15,8 @@
 3. [ ] Milestone definition and passing criteria, readable by the MCP (description and goal shipped in v0.6.0; passing criteria not started)
 
 4. [ ] Mini schedules inside each deliverable (its own steps and durations) that work out the deliverable's planned finish date (asked 2026-12-19)
+5. [ ] What-if view: pick a milestone or deliverable, change a predecessor's duration or put items in series/parallel, and see the effect on its finish and on resource overlap. Lightest version: the Flow view with a temporary duration override, nothing saved (asked 2026-12-19, reviewer feedback #4)
+6. [ ] CSS theme: replace the ~133 hard-coded colours in index.html with CSS variables so dark mode (now an invert filter) and any other theme keep the red/amber/green status colours exact (asked 2026-12-19)
 
 ### Priority 3: reporting
 1. [ ] Reporting: dashboard in the app, PDF status report (Electron printToPDF), Excel (.xlsx) export (needs a library; ask first), monthly snapshot so past reports can be reproduced
