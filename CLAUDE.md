@@ -45,8 +45,8 @@ Software tasks live in `BACKLOG.md` (checkbox list). Add/tick items there when a
 ## Layout
 - `index.html` UI (vanilla JS, no framework) · `logic.js` pure rules (levels, cycles, diff, validate; shared by app, cli, tests)
 - `main.js` Electron main (backup, outside-edit watcher) · `preload.js` · `cli.js` · `store.js` (tables <-> state object, migration; node:sqlite) · `backup.js` · `test.js`
-- `mcp-server.js` (stdio) + `mcp-tools.js` (tool layer, same write guard as `cli.js set`) · `build-browser.js` (browser package: `index.html` + `logic.js`) · `bench.js` (speed check) · tests: `test.js` (logic, store), `test-cli.js`, `test-page.js` (page in a vm, helpers in `test-lib.js`), `test-mcp.js`
-- `npm test` runs all four test files. Run it after changing `logic.js`, `store.js`, `cli.js`, `mcp-*.js` or `index.html`. Node lives in `~/.local/node/bin` (on PATH via `~/.zprofile`).
+- `mcp-server.js` (stdio) + `mcp-tools.js` (tool layer, same write guard as `cli.js set`) · `build-browser.js` (browser package: `index.html` + `logic.js`) · `bench.js` (speed check) · tests: `test.js` (logic, store), `test-cli.js`, `test-page.js` (page in a vm, helpers in `test-lib.js`), `test-mcp.js`, `test-win.js` (Windows-readiness checks that run on any OS, and the browser `fileApi` with fake pickers)
+- `npm test` runs all five test files. Run it after changing `logic.js`, `store.js`, `cli.js`, `mcp-*.js` or `index.html`. Node lives in `~/.local/node/bin` (on PATH via `~/.zprofile`).
 - Data: see "Folders and data" above; backups in `backups/` beside each db.
 - Electron has no `prompt()`; use `ask()`. Keep it simple: one file UI, no new dependencies without asking.
 

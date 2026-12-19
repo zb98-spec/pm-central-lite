@@ -22,9 +22,10 @@ function makeEl() {
 }
 // opts: { loaded: json string or null, saveResult: object or fn(payload) -> {ok, json?} }
 async function loadPage(opts = {}) {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const eol = s => (opts.crlf ? s.replace(/\r?\n/g, '\r\n') : s); // opts.crlf: run the sources with Windows line endings
+  const html = eol(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'));
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-  const logic = fs.readFileSync(path.join(ROOT, 'logic.js'), 'utf8');
+  const logic = eol(fs.readFileSync(path.join(ROOT, 'logic.js'), 'utf8'));
   const els = {}, docL = {};
   const host = { saves: [], alerts: [], confirms: [], confirmAnswer: true, reload: null };
   const document = {

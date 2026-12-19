@@ -290,7 +290,7 @@ function toCsv(rows) {
 const FILE_SCHEMA = 7, MIGRATIONS = { 6: J => J }; // 6 -> 7 added contracts and cp (optional fields): nothing to change
 // Text of a file -> state, migrated up to `to`. Throws a message the page can show. A file with no schemaVersion is read as current (files without it were written at schema 6, and 6 -> 7 changes nothing).
 function readFile(text, to = FILE_SCHEMA, mig = MIGRATIONS) {
-  let J; try { J = JSON.parse(text); } catch { throw new Error('This is not a JSON file.'); }
+  let J; try { J = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch { throw new Error('This is not a JSON file.'); }
   if (!J || typeof J !== 'object' || Array.isArray(J)) throw new Error('This file is not PM-Central data.');
   let v = J.schemaVersion ?? FILE_SCHEMA;
   if (!Number.isInteger(v) || v < 1) throw new Error(`This file has a bad schemaVersion (${J.schemaVersion}).`);
