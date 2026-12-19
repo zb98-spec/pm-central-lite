@@ -40,6 +40,7 @@
 14. [ ] Project planning guide: walks through what a new system needs before its first baseline (details to be worked out with the user when built)
 
 ## Done
+23. [x] Dark mode with OS preference detection, persistent header toggle, full SVG/dialog theming, and Electron nativeTheme support (feature/dark-mode)
 20. [x] Export/import state as JSON from inside the app (feature/schema-version, v0.9.0)
 21. [x] The app refuses to migrate an older database on open unless PMCL_ALLOW_MIGRATE is set (ERROR_LOG #36, v0.9.0)
 22. [x] Automated tests for baseline approve, reject, undo and history (feature/lazy-tests-baseline-6, test-page.js)

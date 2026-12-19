@@ -691,6 +691,50 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     p.ev('undo()');
     assert.equal(p.ev('S.systems[0].nodes.length'), 6);
   });
+  // ---- Dark mode ----
+  await run('theme: follows OS prefers-color-scheme: dark when nothing is stored', async () => {
+    const p = await loadPage({ loaded: sample(), storage: {}, prefersDark: true });
+    assert.equal(p.ctx.document.documentElement.dataset.theme, 'dark');
+    assert.equal(p.els['[data-act="theme"]'].textContent, '☀ Light');
+    assert.equal(p.els['[data-act="theme"]'].attrs['aria-pressed'], 'true');
+    assert.equal(p.host.themes.at(-1), 'dark');
+  });
+  await run('theme: saved pmcl-theme overrides OS preference on startup', async () => {
+    const p = await loadPage({ loaded: sample(), storage: { 'pmcl-theme': 'light' }, prefersDark: true });
+    assert.equal(p.ctx.document.documentElement.dataset.theme, 'light');
+    assert.equal(p.els['[data-act="theme"]'].textContent, '☾ Dark');
+    const q = await loadPage({ loaded: sample(), storage: { 'pmcl-theme': 'dark' }, prefersDark: false });
+    assert.equal(q.ctx.document.documentElement.dataset.theme, 'dark');
+  });
+  await run('theme: toggling persists locally with 0 DB saves and 0 undo steps', async () => {
+    const storage = {};
+    const p = await loadPage({ loaded: sample(), storage, prefersDark: false });
+    const saves = p.host.saves.length, undos = p.ev('hist.undo.length');
+    await p.ev(`run('theme', {dataset:{}, closest:()=>null})`);
+    assert.equal(p.ctx.document.documentElement.dataset.theme, 'dark');
+    assert.equal(storage['pmcl-theme'], 'dark');
+    assert.equal(p.els['[data-act="theme"]'].textContent, '☀ Light');
+    assert.equal(p.host.saves.length, saves, 'no DB save on theme toggle');
+    assert.equal(p.ev('hist.undo.length'), undos, 'no undo step on theme toggle');
+    await p.ev(`run('theme', {dataset:{}, closest:()=>null})`);
+    assert.equal(p.ctx.document.documentElement.dataset.theme, 'light');
+    assert.equal(storage['pmcl-theme'], 'light');
+    assert.equal(p.els['[data-act="theme"]'].textContent, '☾ Dark');
+    assert.equal(p.host.saves.length, saves, 'still no DB save');
+    assert.equal(p.ev('hist.undo.length'), undos, 'still no undo step');
+  });
+  await run('theme: active toolbar buttons use class="on" instead of hardcoded #dbe7ff', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const wbs = p.ev('wbsHTML(S.panes[0], S.systems[0])');
+    assert(wbs.includes('data-act="view" data-v="tree" class="on"'), 'WBS Tree button uses class="on"');
+    assert(!wbs.includes('#dbe7ff'), 'WBS toolbar has no hardcoded #dbe7ff');
+    const del = p.ev('delHTML(S.panes[0], S.systems[0])');
+    assert(del.includes('data-act="dview" data-v="sheet" class="on"'), 'Deliverables Spreadsheet button uses class="on"');
+    assert(!del.includes('#dbe7ff'), 'Deliverables toolbar has no hardcoded #dbe7ff');
+    const ifc = p.ev('ifHTML(S.panes[0], S.systems[0])');
+    assert(ifc.includes('data-act="ifmode" data-v="both" class="on"'), 'Interfaces Both button uses class="on"');
+    assert(!ifc.includes('#dbe7ff'), 'Interfaces toolbar has no hardcoded #dbe7ff');
+  });
 
   finish();
 })();

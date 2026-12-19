@@ -17,7 +17,7 @@ function makeEl() {
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
     addEventListener(t, f) { (this.listeners[t] ??= []).push(f); },
     querySelector: () => null, querySelectorAll: () => [], closest: () => null,
-    focus() {}, select() {}, showModal() {}, close() {}, scrollIntoView() {},
+    focus() {}, select() {}, showModal() {}, close() {}, scrollIntoView() {}, setAttribute(k, v) { (this.attrs ??= {})[k] = v; },
   };
 }
 // opts: { loaded: json string or null, saveResult: object or fn(payload) -> {ok, json?} }
@@ -26,8 +26,9 @@ async function loadPage(opts = {}) {
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const logic = fs.readFileSync(path.join(ROOT, 'logic.js'), 'utf8');
   const els = {}, docL = {};
-  const host = { saves: [], alerts: [], confirms: [], confirmAnswer: true, reload: null };
+  const host = { saves: [], alerts: [], confirms: [], confirmAnswer: true, reload: null, themes: [] };
   const document = {
+    documentElement: makeEl(),
     querySelector: s => (els[s] ??= makeEl()),
     querySelectorAll: () => [],
     addEventListener: (t, f) => (docL[t] ??= []).push(f),
@@ -41,12 +42,15 @@ async function loadPage(opts = {}) {
       return r || { ok: true };
     },
     onReload: cb => { host.reload = cb; },
+    setTheme: t => { host.themes.push(t); },
   };
   const ctx = {
     document, api, console, dlg: makeEl(),
     alert: m => host.alerts.push(m),
     confirm: m => { host.confirms.push(m); return host.confirmAnswer; },
   };
+  if (opts.storage) ctx.localStorage = { getItem: k => (k in opts.storage ? opts.storage[k] : null), setItem: (k, v) => { opts.storage[k] = String(v); } };
+  if (opts.prefersDark !== undefined) ctx.matchMedia = () => ({ matches: !!opts.prefersDark, addEventListener() {} });
   vm.createContext(ctx);
   vm.runInContext(logic, ctx);
   vm.runInContext(script, ctx);

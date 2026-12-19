@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, nativeTheme } = require('electron');
 const path = require('path'), fs = require('fs'), backup = require('./backup'), store = require('./store');
 
 // Live data: the packaged app and cli.js use the 'pm-central-lite' folder.
@@ -43,7 +43,8 @@ app.whenReady().then(() => {
     return r.canceled || !r.filePaths[0] ? null : fs.readFileSync(r.filePaths[0], 'utf8');
   });
   ipcMain.handle('backupNow', () => { backup(file, 'import'); }); // the db copy goes in backups/ beside it, before an import replaces the data
-  const win = new BrowserWindow({ width: 1400, height: 900, title: 'PM-Central Lite', webPreferences: { preload: path.join(__dirname, 'preload.js') } });
+  ipcMain.handle('setTheme', (_, t) => { nativeTheme.themeSource = t === 'dark' || t === 'light' ? t : 'system'; });
+  const win = new BrowserWindow({ width: 1400, height: 900, title: 'PM-Central Lite', backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f131a' : '#f4f5f7', webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   win.removeMenu?.();
   win.loadFile('index.html');
   // A poll that fails (for example, the database is locked by a cli.js set) is logged and retried on the next tick (#50).
