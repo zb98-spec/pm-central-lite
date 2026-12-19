@@ -16,7 +16,6 @@
 
 4. [ ] Mini schedules inside each deliverable (its own steps and durations) that work out the deliverable's planned finish date (asked 2026-12-19)
 5. [ ] What-if view: pick a milestone or deliverable, change a predecessor's duration or put items in series/parallel, and see the effect on its finish and on resource overlap. Lightest version: the Flow view with a temporary duration override, nothing saved (asked 2026-12-19, reviewer feedback #4)
-6. [ ] CSS theme: replace the ~133 hard-coded colours in index.html with CSS variables so dark mode (now an invert filter) and any other theme keep the red/amber/green status colours exact (asked 2026-12-19)
 
 ### Priority 3: reporting
 1. [ ] Reporting: dashboard in the app, PDF status report (Electron printToPDF), Excel (.xlsx) export (needs a library; ask first), monthly snapshot so past reports can be reproduced
@@ -42,6 +41,10 @@
 14. [ ] Project planning guide: walks through what a new system needs before its first baseline (details to be worked out with the user when built)
 
 ## Done
+23. [x] Flow tab: pick a milestone or deliverable, see everything that feeds it as boxes with dates, owner, days and critical; Save PNG (v0.11.0, feature/flow-view, feature/flow-png-theme)
+24. [x] Resources: click a person for their deliverables table with overlap highlight, Copy and CSV (v0.11.0, feature/resource-detail)
+25. [x] Baseline compare any two, item history search, Start from baseline N (v0.11.0, feature/baseline-compare)
+26. [x] Dark mode toggle with a muted CSS-variable theme (replaces the CSS theme item); Collapse to level on select; Predecessor header and wrapping (v0.11.0, feature/dark-mode-polish, feature/flow-png-theme)
 20. [x] Export/import state as JSON from inside the app (feature/schema-version, v0.9.0)
 21. [x] The app refuses to migrate an older database on open unless PMCL_ALLOW_MIGRATE is set (ERROR_LOG #36, v0.9.0)
 22. [x] Automated tests for baseline approve, reject, undo and history (feature/lazy-tests-baseline-6, test-page.js)
