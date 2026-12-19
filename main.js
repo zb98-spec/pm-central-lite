@@ -35,7 +35,7 @@ app.whenReady().then(() => {
   ipcMain.handle('exportCsv', async (_, { name, text }) => { // save dialog, then write the file (no page downloads needed)
     const r = await dialog.showSaveDialog({ defaultPath: name, filters: [{ name: path.extname(name).slice(1).toUpperCase(), extensions: [path.extname(name).slice(1)] }] });
     if (r.canceled || !r.filePath) return false;
-    fs.writeFileSync(r.filePath, text, 'utf8');
+    fs.writeFileSync(r.filePath, text.startsWith('data:image/png;base64,') ? Buffer.from(text.slice(22), 'base64') : text, text.startsWith('data:image/png') ? undefined : 'utf8'); // PNG arrives as a data URL
     return true;
   });
   ipcMain.handle('importFile', async () => { // open dialog, then the file's text (null when cancelled)
