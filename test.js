@@ -851,6 +851,7 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   const { flowOf } = require('./logic.js'), d = id => ({ id, p: '', t: 'd', name: id });
   const s = { nodes: ['a', 'b', 'c', 'x', 'z'].map(d), cp: { links: [['a', 'b'], ['b', 'c'], ['a', 'c'], ['x', 'z']] } }, f = flowOf(s, ['c']);
   assert.deepEqual(f.ids.sort(), ['a', 'b', 'c']); assert.deepEqual([f.col.a, f.col.b, f.col.c], [0, 1, 2]); assert.equal(f.links.length, 3);
+}
 { // baseline compare, item history, restore
   const { compareRevs, itemHistory, restoreFrom, pendingOf } = require('./logic.js');
   const n = (id, p, name, x = {}) => ({ id, p, t: 'w', name, ...x });
