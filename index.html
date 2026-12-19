@@ -2,190 +2,190 @@
 <meta charset="utf-8">
 <title>PM-Central Lite</title>
 <style>
+:root{--onnavy:#fff;--k0:#1f2430;--k1:#f4f5f7;--k2:#1f2a44;--k3:#c5c9d3;--k4:#ffffff;--k5:#eef1f7;--k6:#4a577a;--k7:#d5d8e0;--k8:#e3e6ec;--k9:#666677;--k10:#888899;--k11:#f3f6fb;--k12:#dbe7ff;--k13:#2f6df6;--k14:#d97706;--k15:#e6f4ea;--k16:#177a37;--k17:#fff4d6;--k18:#8a6100;--k19:#e8ecf8;--k20:#2f4a8a;--k21:#b9c3da;--k22:#f0b35a;--k23:#fffaf0;--k24:#667085;--k25:#b42318;--k26:#ccccdd;--k27:#eceef3;--k28:#cfd4de;--k29:#aab2c0;--k30:#d9dde5;--k31:#eef1f6;--k32:#333344;--k33:#f5f6f9;--k34:#fafbfd;--k35:#eef4ff;--k36:#555566;--k37:#fde8e6;--k38:#fdecea;--k39:#fff7d1;--k40:#6b5300;--k41:#f3b8b2;--k42:#b7dfc3;--k43:#cddbfb;--k44:#173a8a;--k45:#eef3ff;--k46:#c9ced6;--k47:#9aa1ad;--k48:#5b6270;--k49:#f0d36a;--k50:#fde8e8;--k51:#eceef2;--k52:#98a2b3;--k53:#9fc5a8;--k54:#8ea3c7;--k55:#c9d2e3;}
+html.dark{color-scheme:dark;--k0:#bcc2d0;--k1:#15181d;--k2:#2a3858;--k3:#3d4047;--k4:#1d2129;--k5:#1c212b;--k6:#838eab;--k7:#32353b;--k8:#282b31;--k9:#868694;--k10:#6d6d77;--k11:#171e29;--k12:#12213e;--k13:#7297e9;--k14:#ebb270;--k15:#1f3024;--k16:#7ed99b;--k17:#413513;--k18:#efc86e;--k19:#1b2031;--k20:#748cc3;--k21:#394050;--k22:#e4b877;--k23:#31250e;--k24:#7b8394;--k25:#df837b;--k26:#353542;--k27:#21242b;--k28:#343840;--k29:#4e535c;--k30:#2e3138;--k31:#1e222a;--k32:#aeaebe;--k33:#242933;--k34:#161a23;--k35:#0f1b32;--k36:#9393a2;--k37:#351613;--k38:#321613;--k39:#443c14;--k40:#f1d984;--k41:#562925;--k42:#35513d;--k43:#192645;--k44:#7f9bdc;--k45:#0f1932;--k46:#3b3e44;--k47:#5d6168;--k48:#8b919d;--k49:#e3cc78;--k50:#341313;--k51:#22252a;--k52:#595f69;--k53:#4b6351;--k54:#4c596e;--k55:#303744;}
+
 *{box-sizing:border-box}
-body{margin:0;font:13px/1.4 system-ui,sans-serif;color:#1f2430;background:#f4f5f7;height:100vh;display:flex;flex-direction:column}
-header{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#1f2a44;color:#fff}
+body{margin:0;font:13px/1.4 system-ui,sans-serif;color:var(--k0);background:var(--k1);height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:6px;align-items:center;padding:8px 12px;background:var(--k2);color:var(--onnavy)}
 header b{margin-right:16px}
 button,select,input{font:inherit}
-button{border:1px solid #c5c9d3;background:#fff;border-radius:4px;padding:3px 9px;cursor:pointer}
-button:hover{background:#eef1f7}
-header button{background:transparent;color:#fff;border-color:#4a577a}
-header button.on{background:#fff;color:#1f2a44}
+button{border:1px solid var(--k3);background:var(--k4);border-radius:4px;padding:3px 9px;cursor:pointer}
+button:hover{background:var(--k5)}
+header button{background:transparent;color:var(--onnavy);border-color:var(--k6)}
+header button.on{background:var(--k4);color:var(--k2)}
 header .sp{flex:1}
 main{flex:1;display:flex;gap:8px;padding:8px;min-height:0}
-.pane{flex:1;min-width:0;background:#fff;border:1px solid #d5d8e0;border-radius:6px;display:flex;flex-direction:column}
-.ph,.tb{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid #e3e6ec;flex-wrap:wrap}
-.rev{margin-left:auto;color:#667;font-size:12px}
-.hint{padding:4px 8px;color:#889;font-size:11px;border-top:1px solid #e3e6ec}
+.pane{flex:1;min-width:0;background:var(--k4);border:1px solid var(--k7);border-radius:6px;display:flex;flex-direction:column}
+.ph,.tb{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--k8);flex-wrap:wrap}
+.rev{margin-left:auto;color:var(--k9);font-size:12px}
+.hint{padding:4px 8px;color:var(--k10);font-size:11px;border-top:1px solid var(--k8)}
 .wrap{flex:1;overflow:auto;outline:none;position:relative}
 .row{display:flex;gap:6px;align-items:center;padding:3px 8px;border-left:3px solid transparent;cursor:default;white-space:nowrap}
-.row:hover{background:#f3f6fb}
-.sel{background:#dbe7ff!important;border-left-color:#2f6df6}
-.chev{width:14px;color:#667;cursor:pointer;text-align:center}
-.code{color:#2f6df6;min-width:44px}
-.lv{margin-left:auto;font-size:10px;color:#889}
-.del .code{color:#d97706}
-.bd{font-size:10px;padding:0 4px;border-radius:3px;background:#e6f4ea;color:#177a37}
-.bd.r{background:#fff4d6;color:#8a6100}
-.bd.ms{background:#e8ecf8;color:#2f4a8a}
+.row:hover{background:var(--k11)}
+.sel{background:var(--k12)!important;border-left-color:var(--k13)}
+.chev{width:14px;color:var(--k9);cursor:pointer;text-align:center}
+.code{color:var(--k13);min-width:44px}
+.lv{margin-left:auto;font-size:10px;color:var(--k10)}
+.del .code{color:var(--k14)}
+.bd{font-size:10px;padding:0 4px;border-radius:3px;background:var(--k15);color:var(--k16)}
+.bd.r{background:var(--k17);color:var(--k18)}
+.bd.ms{background:var(--k19);color:var(--k20)}
 .ed{font:inherit;padding:1px 4px;min-width:200px}
-.d-in{outline:2px solid #2f6df6;outline-offset:-2px}
-.d-before{box-shadow:inset 0 2px #2f6df6}
-.d-after{box-shadow:inset 0 -2px #2f6df6}
+.d-in{outline:2px solid var(--k13);outline-offset:-2px}
+.d-before{box-shadow:inset 0 2px var(--k13)}
+.d-after{box-shadow:inset 0 -2px var(--k13)}
 .map{position:relative}
 .map svg{position:absolute;left:0;top:0;pointer-events:none}
-.nd{position:absolute;width:200px;height:30px;display:flex;gap:5px;align-items:center;padding:0 8px;border:1px solid #b9c3da;border-radius:6px;background:#fff;overflow:hidden;white-space:nowrap}
-.nd.root{background:#1f2a44;color:#fff;border-color:#1f2a44}
-.nd.del{border-color:#f0b35a;background:#fffaf0}
-.nd.sel{border-color:#2f6df6;box-shadow:0 0 0 2px #2f6df6}
+.nd{position:absolute;width:200px;height:30px;display:flex;gap:5px;align-items:center;padding:0 8px;border:1px solid var(--k21);border-radius:6px;background:var(--k4);overflow:hidden;white-space:nowrap}
+.nd.root{background:var(--k2);color:var(--onnavy);border-color:var(--k2)}
+.nd.del{border-color:var(--k22);background:var(--k23)}
+.nd.sel{border-color:var(--k13);box-shadow:0 0 0 2px var(--k13)}
 .nd .nm{overflow:hidden;text-overflow:ellipsis;flex:1}
-.fb{height:78px;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;white-space:normal;cursor:pointer}.fb small{color:#667085;font-size:10px;line-height:1.25}.fb.cr{border-color:#b42318;border-width:2px}.nd i{font-style:normal;cursor:pointer;color:#667;font-size:11px;padding:0 3px;border:1px solid #ccd;border-radius:3px;background:#fff}
+.fb{height:78px;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;white-space:normal;cursor:pointer}.fb small{color:var(--k24);font-size:10px;line-height:1.25}.fb.cr{border-color:var(--k25);border-width:2px}.nd i{font-style:normal;cursor:pointer;color:var(--k9);font-size:11px;padding:0 3px;border:1px solid var(--k26);border-radius:3px;background:var(--k4)}
 .pb{padding:10px 14px;overflow:auto;flex:1}
 .pb h3{margin:12px 0 4px}
 .pb li{list-style:none;margin:2px 0}
-details{margin:4px 0;padding:4px 8px;border:1px solid #e3e6ec;border-radius:4px}
+details{margin:4px 0;padding:4px 8px;border:1px solid var(--k8);border-radius:4px}
 summary{cursor:pointer}
 table{border-collapse:collapse;width:100%}
-th,td{text-align:left;padding:3px 6px;border-bottom:1px solid #eceef3}
+th,td{text-align:left;padding:3px 6px;border-bottom:1px solid var(--k27)}
 td input,td select{width:100%}
-.empty{padding:20px;color:#889}
+.empty{padding:20px;color:var(--k10)}
 .tags label{margin-right:8px;white-space:nowrap}
-.rootrow{background:#1f2a44;color:#fff;cursor:default}
-.sysrow{background:#eef1f7;font-weight:600;cursor:pointer}
-.band{border:1px solid #cfd4de;border-radius:6px;background:#fff;margin-bottom:10px;overflow:hidden}
-.bh{background:#eef1f7;padding:5px 10px;font-weight:600;cursor:pointer;display:flex;gap:10px}
-.bh span{font-weight:400;color:#667}
+.rootrow{background:var(--k2);color:var(--onnavy);cursor:default}
+.sysrow{background:var(--k5);font-weight:600;cursor:pointer}
+.band{border:1px solid var(--k28);border-radius:6px;background:var(--k4);margin-bottom:10px;overflow:hidden}
+.bh{background:var(--k5);padding:5px 10px;font-weight:600;cursor:pointer;display:flex;gap:10px}
+.bh span{font-weight:400;color:var(--k9)}
 .bb{padding:8px;overflow:auto}
 .mstable textarea{width:100%;min-width:220px;font:inherit;font-size:12px}
-.sheetwrap{overflow:auto;max-height:calc(100vh - 230px);border:1px solid #aab2c0;background:#fff}
+.sheetwrap{overflow:auto;max-height:calc(100vh - 230px);border:1px solid var(--k29);background:var(--k4)}
 .sheet{border-collapse:separate;border-spacing:0;font-size:12px;table-layout:fixed}
 .sheet .grip{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:4}
-.sheet .grip:hover{background:#2f6df6}
-.sheet th,.sheet td{border-right:1px solid #d9dde5;border-bottom:1px solid #d9dde5;padding:0;white-space:nowrap;min-width:96px}
-.sheet th{position:sticky;top:0;z-index:2;background:#eef1f6;text-align:left;font-weight:600;color:#334;padding:4px 6px;border-bottom:1px solid #aab2c0}
-.sheet th .ci{display:block;font-size:10px;color:#889;font-weight:400;line-height:1.1}
-.sheet .rn{position:sticky;left:0;z-index:1;width:40px;min-width:40px;background:#f5f6f9;text-align:center;color:#667;font-size:11px;padding:0 4px}
+.sheet .grip:hover{background:var(--k13)}
+.sheet th,.sheet td{border-right:1px solid var(--k30);border-bottom:1px solid var(--k30);padding:0;white-space:nowrap;min-width:96px}
+.sheet th{position:sticky;top:0;z-index:2;background:var(--k31);text-align:left;font-weight:600;color:var(--k32);padding:4px 6px;border-bottom:1px solid var(--k29)}
+.sheet th .ci{display:block;font-size:10px;color:var(--k10);font-weight:400;line-height:1.1}
+.sheet .rn{position:sticky;left:0;z-index:1;width:40px;min-width:40px;background:var(--k33);text-align:center;color:var(--k9);font-size:11px;padding:0 4px}
 .sheet th.rn{z-index:3}
-.sheet td.cc{position:sticky;left:40px;z-index:1;background:#fff;padding:3px 6px;min-width:70px;color:#2f6df6}
+.sheet td.cc{position:sticky;left:40px;z-index:1;background:var(--k4);padding:3px 6px;min-width:70px;color:var(--k13)}
 .sheet th:nth-child(2){position:sticky;left:40px;z-index:3}
 .sheet td input,.sheet td select{width:100%;border:0;background:transparent;padding:4px 6px;font:inherit;min-width:86px}
-.sheet td input:focus,.sheet td select:focus{outline:2px solid #2f6df6;outline-offset:-2px;background:#fff}
-.sheet tbody tr:nth-child(even) td{background:#fafbfd}
-.sheet tbody tr:hover td{background:#eef4ff}
-.sheet td.ro{color:#556;padding:4px 6px;white-space:nowrap}
+.sheet td input:focus,.sheet td select:focus{outline:2px solid var(--k13);outline-offset:-2px;background:var(--k4)}
+.sheet tbody tr:nth-child(even) td{background:var(--k34)}
+.sheet tbody tr:hover td{background:var(--k35)}
+.sheet td.ro{color:var(--k36);padding:4px 6px;white-space:nowrap}
 .dcards{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
-.dcard{width:250px;border:1px solid #d5d8e0;border-radius:6px;padding:8px 10px;background:#fff;font-size:12px}
-.dcard:hover{border-color:#2f6df6}
-.dmeta{color:#556;margin-top:3px}
+.dcard{width:250px;border:1px solid var(--k7);border-radius:6px;padding:8px 10px;background:var(--k4);font-size:12px}
+.dcard:hover{border-color:var(--k13)}
+.dmeta{color:var(--k36);margin-top:3px}
 .bodyrow{flex:1;display:flex;min-height:0}
 .bodyrow .wrap{flex:1;min-width:0}
-.side{width:260px;flex:none;border-left:1px solid #e3e6ec;overflow:auto;padding:8px 10px;font-size:12px}
+.side{width:260px;flex:none;border-left:1px solid var(--k8);overflow:auto;padding:8px 10px;font-size:12px}
 .side h5{margin:2px 0 6px;font-size:13px}
 .side .grp{margin:6px 0}
-.side .grp.warn>b{color:#8a6100}
+.side .grp.warn>b{color:var(--k18)}
 .side ul{margin:2px 0 0;padding-left:16px}
-.side a{cursor:pointer;color:#2f6df6}
-.bd.od{background:#fde8e6;color:#b42318}
-.bd.wb{background:#e8ecf8;color:#2f4a8a}
-.odc input{color:#b42318;font-weight:600}
-.bd.af{background:#fff4d6;color:#8a6100}
+.side a{cursor:pointer;color:var(--k13)}
+.bd.od{background:var(--k37);color:var(--k25)}
+.bd.wb{background:var(--k19);color:var(--k20)}
+.odc input{color:var(--k25);font-weight:600}
+.bd.af{background:var(--k17);color:var(--k18)}
 .ct table{width:auto;min-width:640px;margin-bottom:8px}
-.ctl{width:100%!important;border:1px solid #d5d8e0;border-radius:6px;border-collapse:separate;border-spacing:0;overflow:hidden;background:#fff}
-.ctl th{background:#1f2a44;color:#fff;font-weight:600;font-size:12px;padding:6px 8px}
-.ctl .flt td{background:#eef1f6;padding:4px 6px;border-bottom:1px solid #d5d8e0}
-.ctl .flt input,.ctl .flt select{width:100%;font-size:12px;padding:2px 4px;border:1px solid #c5c9d3;border-radius:3px}
-.ctl tbody tr{cursor:pointer}.ctl tbody tr:nth-child(even) td{background:#fafbfd}.ctl tbody tr:hover td{background:#eef4ff}
-.ctl tbody tr.sel td{background:#dbe7ff}
-.ctl td.odt{background:#fdecea!important;color:#b42318;font-weight:600}
+.ctl{width:100%!important;border:1px solid var(--k7);border-radius:6px;border-collapse:separate;border-spacing:0;overflow:hidden;background:var(--k4)}
+.ctl th{background:var(--k2);color:var(--onnavy);font-weight:600;font-size:12px;padding:6px 8px}
+.ctl .flt td{background:var(--k31);padding:4px 6px;border-bottom:1px solid var(--k7)}
+.ctl .flt input,.ctl .flt select{width:100%;font-size:12px;padding:2px 4px;border:1px solid var(--k3);border-radius:3px}
+.ctl tbody tr{cursor:pointer}.ctl tbody tr:nth-child(even) td{background:var(--k34)}.ctl tbody tr:hover td{background:var(--k35)}
+.ctl tbody tr.sel td{background:var(--k12)}
+.ctl td.odt{background:var(--k38)!important;color:var(--k25);font-weight:600}
 .pill{font-size:11px;font-weight:600;padding:1px 8px;border-radius:10px;white-space:nowrap}
-.pill.ac{background:#e8ecf8;color:#2f4a8a}.pill.oh{background:#fff7d1;color:#6b5300}.pill.cl{background:#eceef3;color:#667}
-.ctd{margin-top:10px;border:1px solid #d5d8e0;border-top:4px solid #1f2a44;border-radius:6px;padding:4px 12px 10px;background:#fff}
-.ct tr.sel td{background:#dbe7ff}
+.pill.ac{background:var(--k19);color:var(--k20)}.pill.oh{background:var(--k39);color:var(--k40)}.pill.cl{background:var(--k27);color:var(--k9)}
+.ctd{margin-top:10px;border:1px solid var(--k7);border-top:4px solid var(--k2);border-radius:6px;padding:4px 12px 10px;background:var(--k4)}
+.ct tr.sel td{background:var(--k12)}
 .ct .cgrid{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:6px 12px;max-width:980px}
-.ct .cgrid label{display:flex;flex-direction:column;font-size:12px;color:#556}
+.ct .cgrid label{display:flex;flex-direction:column;font-size:12px;color:var(--k36)}
 .ct .chip{display:inline-flex;gap:4px;align-items:center;margin:2px 4px 2px 0}
-.ct .chip i{font-style:normal;cursor:pointer;color:#667}
+.ct .chip i{font-style:normal;cursor:pointer;color:var(--k9)}
 /* Overview: summary bar, four boxes split by navy bars, a full-width strip; fills the pane. Red = act, yellow = watch, green = fine. */
 .ovw{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px}
 .ovw .tb{border:0;padding:0}
-.osum{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #d5d8e0;border-radius:6px}
-.osum>div{padding:6px 10px;border-left:1px solid #d5d8e0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;align-items:center}
+.osum{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--k7);border-radius:6px}
+.osum>div{padding:6px 10px;border-left:1px solid var(--k7);display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;align-items:center}
 .osum>div:first-child{border-left:0}
-.osum .t{grid-column:1/3;font-size:12px;color:#667}
-.osum .tot{font-size:26px;font-weight:700;line-height:1;grid-row:2/4;font-variant-numeric:tabular-nums;color:#889}
-.osum .l{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#889}
-.osum .l.r,.osum .R .tot{color:#b42318;font-weight:600}.osum .l.y,.osum .Y .tot{color:#6b5300;font-weight:600}.osum .l.g,.osum .G .tot{color:#177a37;font-weight:600}
+.osum .t{grid-column:1/3;font-size:12px;color:var(--k9)}
+.osum .tot{font-size:26px;font-weight:700;line-height:1;grid-row:2/4;font-variant-numeric:tabular-nums;color:var(--k10)}
+.osum .l{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--k10)}
+.osum .l.r,.osum .R .tot{color:var(--k25);font-weight:600}.osum .l.y,.osum .Y .tot{color:var(--k40);font-weight:600}.osum .l.g,.osum .G .tot{color:var(--k16);font-weight:600}
 .oq{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 4px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 4px minmax(0,1fr);gap:8px}
-.obar{border-radius:2px;background:#1f2a44}
+.obar{border-radius:2px;background:var(--k2)}
 .osec{display:flex;flex-direction:column;min-height:0}
-.osec h4{flex:none;margin:0 0 6px;padding:6px 10px;border-radius:5px;font-size:14px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;background:#eef1f6}
-.osec h4 small{font-weight:400;color:#667;font-size:12px}
-.osec h4 .cnt{font-size:12px;font-weight:600;margin-left:auto;color:#667}
-.osec.r h4{background:#fdecea}.osec.r .cnt{color:#b42318}
-.osec.y h4{background:#fff7d1}.osec.y .cnt{color:#6b5300}
-.osec.g h4{background:#e6f4ea}.osec.g .cnt{color:#177a37}
+.osec h4{flex:none;margin:0 0 6px;padding:6px 10px;border-radius:5px;font-size:14px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;background:var(--k31)}
+.osec h4 small{font-weight:400;color:var(--k9);font-size:12px}
+.osec h4 .cnt{font-size:12px;font-weight:600;margin-left:auto;color:var(--k9)}
+.osec.r h4{background:var(--k38)}.osec.r .cnt{color:var(--k25)}
+.osec.y h4{background:var(--k39)}.osec.y .cnt{color:var(--k40)}
+.osec.g h4{background:var(--k15)}.osec.g .cnt{color:var(--k16)}
 .osec .ob{flex:1;min-height:0;overflow:auto}
 .orows{display:grid;gap:2px;font-size:12px;align-content:start}
 .orows.cols{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));column-gap:12px}
 .orow{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:8px;align-items:center;padding:3px 8px;border-radius:4px;cursor:pointer}
-.orow:hover{outline:1px solid #2f6df6;outline-offset:-1px}
-.orow.r{background:#fdecea}.orow.y{background:#fff7d1}
-.orow .c{color:#667}.orow .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.orow .k{color:#667}
-.orow .d{color:#667;white-space:nowrap;font-variant-numeric:tabular-nums}
-.orow.r .d{color:#b42318;font-weight:600}.orow.y .d{color:#6b5300;font-weight:600}
+.orow:hover{outline:1px solid var(--k13);outline-offset:-1px}
+.orow.r{background:var(--k38)}.orow.y{background:var(--k39)}
+.orow .c{color:var(--k9)}.orow .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.orow .k{color:var(--k9)}
+.orow .d{color:var(--k9);white-space:nowrap;font-variant-numeric:tabular-nums}
+.orow.r .d{color:var(--k25);font-weight:600}.orow.y .d{color:var(--k40);font-weight:600}
 .ostack{display:flex;height:14px;border-radius:3px;overflow:hidden;gap:2px;min-width:60px}
 .ostack i{display:block;height:100%}
 .oleg{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:2px 12px;font-size:12px;margin-top:6px}
 .oleg span{display:flex;justify-content:space-between;gap:6px;padding:2px 6px;border-radius:4px}
-.oleg span.y{background:#fff7d1;color:#6b5300;font-weight:600}
-.otab{width:100%;font-size:12px}.otab td{padding:3px 6px}.otab td.y{background:#fff7d1;color:#6b5300;font-weight:600}
-.clashc input,td.clashc{color:#b42318;font-weight:600;background:#fdecea}
-.clash{color:#b42318;background:#fdecea;padding:4px 8px;border-radius:4px;font-size:12px}
+.oleg span.y{background:var(--k39);color:var(--k40);font-weight:600}
+.otab{width:100%;font-size:12px}.otab td{padding:3px 6px}.otab td.y{background:var(--k39);color:var(--k40);font-weight:600}
+.clashc input,td.clashc{color:var(--k25);font-weight:600;background:var(--k38)}
+.clash{color:var(--k25);background:var(--k38);padding:4px 8px;border-radius:4px;font-size:12px}
 .rs h3{margin:12px 0 6px}
 .orgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-.orgc{border:1px solid #d5d8e0;border-radius:6px;padding:8px 10px;background:#fff}
-.orgc h4{margin:0 0 6px;padding-bottom:4px;border-bottom:4px solid #1f2a44;font-size:14px}
-.orgc ul{list-style:none;margin:0;padding-left:14px;border-left:1px solid #d5d8e0}
+.orgc{border:1px solid var(--k7);border-radius:6px;padding:8px 10px;background:var(--k4)}
+.orgc h4{margin:0 0 6px;padding-bottom:4px;border-bottom:4px solid var(--k2);font-size:14px}
+.orgc ul{list-style:none;margin:0;padding-left:14px;border-left:1px solid var(--k7)}
 .orgc>ul{padding-left:0;border:0}
 .orgc li{margin:3px 0}
-.orgc .pp{cursor:pointer;padding:2px 4px;border-radius:4px}.orgc .pp:hover{background:#eef4ff}
-.orgc .pp small{color:#667}
+.orgc .pp{cursor:pointer;padding:2px 4px;border-radius:4px}.orgc .pp:hover{background:var(--k35)}
+.orgc .pp small{color:var(--k9)}
 .rs table{width:auto;min-width:760px}
-.rs tr.sel td{background:#dbe7ff}
-.rs .warn{background:#fff7d1;color:#6b5300;padding:6px 10px;border-radius:4px;margin:6px 0}
-#pdlg{width:480px;border:1px solid #c5c9d3;border-radius:8px;padding:16px}
+.rs tr.sel td{background:var(--k12)}
+.rs .warn{background:var(--k39);color:var(--k40);padding:6px 10px;border-radius:4px;margin:6px 0}
+#pdlg{width:480px;border:1px solid var(--k3);border-radius:8px;padding:16px}
 #pdlg label{display:block;margin:6px 0;font-size:13px}#pdlg input,#pdlg select{width:100%;margin-top:3px}
 .ifw{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px}
 .ifw.both{grid-template-columns:repeat(auto-fill,minmax(620px,1fr))}
-.ifc{border:1px solid #d5d8e0;border-radius:6px;background:#fff;overflow:hidden}
-.ifc>h4{margin:0;padding:7px 10px;font-size:14px;background:#eef1f6;display:flex;gap:10px;align-items:baseline}
+.ifc{border:1px solid var(--k7);border-radius:6px;background:var(--k4);overflow:hidden}
+.ifc>h4{margin:0;padding:7px 10px;font-size:14px;background:var(--k31);display:flex;gap:10px;align-items:baseline}
 .ifc>h4 .cnt{margin-left:auto;font-size:12px;font-weight:600}
-.ifc.r>h4{background:#fdecea}.ifc.r .cnt{color:#b42318}.ifc.y>h4{background:#fff7d1}.ifc.y .cnt{color:#6b5300}.ifc.g>h4{background:#e6f4ea}.ifc.g .cnt{color:#177a37}
+.ifc.r>h4{background:var(--k38)}.ifc.r .cnt{color:var(--k25)}.ifc.y>h4{background:var(--k39)}.ifc.y .cnt{color:var(--k40)}.ifc.g>h4{background:var(--k15)}.ifc.g .cnt{color:var(--k16)}
 .ifs{display:grid;grid-template-columns:minmax(0,1fr) 4px minmax(0,1fr);gap:10px;padding:8px 10px}
 .ifs.one{grid-template-columns:minmax(0,1fr)}
-.ifs h5{margin:0 0 4px;font-size:12px;color:#667;text-transform:none}
+.ifs h5{margin:0 0 4px;font-size:12px;color:var(--k9);text-transform:none}
 .ifs .orow{grid-template-columns:6.2em minmax(0,1fr) auto}
-.orow.done{color:#889}
+.orow.done{color:var(--k10)}
 #card select[multiple]{height:140px}
-#card{width:620px;border:1px solid #c5c9d3;border-radius:8px;padding:16px}
+#card{width:620px;border:1px solid var(--k3);border-radius:8px;padding:16px}
 #card label{display:block;margin:8px 0;font-size:13px}
 #card input,#card select,#card textarea{width:100%;margin-top:3px}
 #card .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
-#card fieldset{border:1px solid #e3e6ec;border-radius:4px;margin:8px 0}
+#card fieldset{border:1px solid var(--k8);border-radius:4px;margin:8px 0}
 .cpms{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
-.cpm{border:1px solid #d5d8e0;border-radius:6px;padding:5px 10px;font-size:12px;background:#fff}.cpm b{display:block;font-size:13px}
-.cpm.late{background:#fdecea;border-color:#f3b8b2}.cpm.ok{background:#e6f4ea;border-color:#b7dfc3}
-.cpr{color:#b42318;font-weight:600}
-.cpg{background:#fff;border:1px solid #d5d8e0;border-radius:6px;overflow:auto;margin-bottom:10px}
+.cpm{border:1px solid var(--k7);border-radius:6px;padding:5px 10px;font-size:12px;background:var(--k4)}.cpm b{display:block;font-size:13px}
+.cpm.late{background:var(--k38);border-color:var(--k41)}.cpm.ok{background:var(--k15);border-color:var(--k42)}
+.cpr{color:var(--k25);font-weight:600}
+.cpg{background:var(--k4);border:1px solid var(--k7);border-radius:6px;overflow:auto;margin-bottom:10px}
 .cpg svg{display:block}
-.cpt td{white-space:nowrap}.cpt td.nm{cursor:pointer;color:#1f2430}.cpt td.nm:hover{color:#2f6df6;text-decoration:underline}
+.cpt td{white-space:nowrap}.cpt td.nm{cursor:pointer;color:var(--k0)}.cpt td.nm:hover{color:var(--k13);text-decoration:underline}
 .cpt input[type=number]{width:60px;text-align:right}
 .cpt td.pre{white-space:normal;min-width:180px}
-.cpchip{display:inline-flex;align-items:center;border:1px solid #cddbfb;color:#173a8a;background:#eef3ff;border-radius:10px;padding:0 0 0 7px;margin:1px 3px 1px 0;font-size:11px}
-.cpchip button{border:0;background:none;padding:0 6px;cursor:pointer;color:#173a8a}
-/* ponytail: dark mode = invert filter. Ceiling: status colours shift hue slightly; real fix = CSS variables (see BACKLOG). */
-html.dark{filter:invert(1) hue-rotate(180deg);background:#fff}
-html.dark img,html.dark canvas,html.dark image{filter:invert(1) hue-rotate(180deg)}
+.cpchip{display:inline-flex;align-items:center;border:1px solid var(--k43);color:var(--k44);background:var(--k45);border-radius:10px;padding:0 0 0 7px;margin:1px 3px 1px 0;font-size:11px}
+.cpchip button{border:0;background:none;padding:0 6px;cursor:pointer;color:var(--k44)}
 </style>
 <header>
   <b>PM-Central Lite</b>
@@ -234,7 +234,7 @@ const fileApi = (() => {
       const f = await dir.getFileHandle(`pmcl-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`, { create: true });
       const w = await f.createWritable(); await w.write(text); await w.close();
     },
-    exportCsv: (name, t) => { Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([t], { type: 'text/csv' })), download: name }).click(); return true; },
+    exportCsv: (name, t) => { Object.assign(document.createElement('a'), { href: t.startsWith('data:') ? t : URL.createObjectURL(new Blob([t], { type: 'text/csv' })), download: name }).click(); return true; },
   };
 })();
 const io = globalThis.api || fileApi; // Electron's preload sets window.api; the browser has none. Not named `api`: a top-level const of that name is a SyntaxError next to the preload's, and the window stays blank.
@@ -474,7 +474,7 @@ function mapBox(p, s, I, B) {
   const all = [{ id: '', name: s.name, root: 1 }, ...dfs(I).filter(n => pos[n.id])];
   for (const n of all) {
     const [x, y] = xy(n.id), k = (I.kids[n.id] || []).filter(c => showN(p, c)).length; // count children even when collapsed, so the + shows
-    if (n.id) { const [px, py] = xy(n.p); edges += `<path d="M${px + 200} ${py + 15}C${px + 225} ${py + 15} ${x - 25} ${y + 15} ${x} ${y + 15}" fill="none" stroke="#b9c3da"/>`; }
+    if (n.id) { const [px, py] = xy(n.p); edges += `<path d="M${px + 200} ${py + 15}C${px + 225} ${py + 15} ${x - 25} ${y + 15} ${x} ${y + 15}" fill="none" stroke="var(--k21)"/>`; }
     nodes += `<div class="nd ${n.root ? 'root' : ''} ${n.t === 'd' ? 'del' : ''} ${p.sel === n.id ? 'sel' : ''}" ${n.root ? '' : 'draggable="true"'} data-act="sel" data-sys="${s.id}" data-id="${n.id}" style="left:${x}px;top:${y}px">
       ${n.root ? '' : `<b class="code">${I.code[n.id]}</b>`}${p.edit === n.id ? editor(n) : `<span class="nm" title="${esc(n.name)}">${esc(n.name)}</span>`}${n.root ? '' : badge(B, n.id)}
       ${k ? `<i data-act="tog" data-id="${n.id}">${p.collapsed[n.id] ? '+' + k : '−'}</i>` : ''}</div>`;
@@ -505,10 +505,10 @@ const tagBox = (p) => {
 function wbsHTML(p, s) {
   const I = info(s.nodes), B = badges(s);
   return `<div class="tb">
-    <button data-act="view" data-v="tree" ${p.view === 'tree' ? 'style="background:#dbe7ff"' : ''}>Tree</button>
-    <button data-act="view" data-v="map" ${p.view === 'map' ? 'style="background:#dbe7ff"' : ''}>Diagram</button>
+    <button data-act="view" data-v="tree" ${p.view === 'tree' ? 'style="background:var(--k12)"' : ''}>Tree</button>
+    <button data-act="view" data-v="map" ${p.view === 'map' ? 'style="background:var(--k12)"' : ''}>Diagram</button>
     <span>|</span><button data-act="addc">+ Child</button><button data-act="adds">+ Sibling</button><button data-act="addd">+ Deliverable</button><button data-act="rm">Delete</button>
-    <button data-act="exp">Expand all</button><label title="Collapses every WBS element at this level that has children, so deeper items are hidden">Collapse to level <select data-lvsel><option value="">pick…</option>${[1, 2, 3, 4, 5, 6].map(l => `<option value="${l}">${l}</option>`).join('')}</select></label><button data-act="hided" style="${p.hideD ? 'background:#dbe7ff' : ''}" title="Hides deliverables on this WBS page (the Deliverables tab is not affected)">${p.hideD ? 'Show deliverables' : 'Hide deliverables'}</button>${p.view === 'tree' ? `<button data-act="sum" style="${p.nosum ? '' : 'background:#dbe7ff'}">Summary</button><button data-act="shared" style="${p.shared ? 'background:#dbe7ff' : ''}">One root for all systems</button>` : `<button data-act="stack" style="${p.stack ? 'background:#dbe7ff' : ''}">Stack all systems</button>`}
+    <button data-act="exp">Expand all</button><label title="Collapses every WBS element at this level that has children, so deeper items are hidden">Collapse to level <select data-lvsel><option value="">pick…</option>${[1, 2, 3, 4, 5, 6].map(l => `<option value="${l}">${l}</option>`).join('')}</select></label><button data-act="hided" style="${p.hideD ? 'background:var(--k12)' : ''}" title="Hides deliverables on this WBS page (the Deliverables tab is not affected)">${p.hideD ? 'Show deliverables' : 'Hide deliverables'}</button>${p.view === 'tree' ? `<button data-act="sum" style="${p.nosum ? '' : 'background:var(--k12)'}">Summary</button><button data-act="shared" style="${p.shared ? 'background:var(--k12)' : ''}">One root for all systems</button>` : `<button data-act="stack" style="${p.stack ? 'background:var(--k12)' : ''}">Stack all systems</button>`}
     <span>|</span>${showSelect(p)}${tagBox(p)}</div>
     <div class="bodyrow"><div class="wrap" tabindex="0">${p.view === 'tree' ? treeHTML(p, s, I, B) : mapHTML(p, s, I, B)}</div>${p.view === 'tree' && !p.shared && !p.nosum ? summaryHTML(p, s, I) : ''}</div>
     <div class="hint">↑↓←→ move · F2/Enter rename · Tab add child · Shift+Enter add sibling · Del delete · drag onto a row/node to re-parent · L1–L6 WBS, L7 deliverables (can hang off any level) · select a deliverable to tag milestones</div>`;
@@ -568,7 +568,7 @@ function matchQ(q, n, I, s) {
 function delHTML(p, s) {
   const I = info(s.nodes), W = dfs(I).filter(n => n.t === "w"), ds = dfs(I).filter(n => n.t === "d" && listed(p, n, I));
   const view = p.dview || "sheet";
-  const bar = `<div class="tb" style="border:0;padding:0 0 8px">${showSelect(p)}<label>Status <select data-ov="dst"><option value="">All</option>${STATUS_BUCKETS.map(b => `<option ${p.dst === b ? "selected" : ""}>${b}</option>`).join("")}</select></label><label>Search <input type="search" data-dq placeholder="name, person, status, date…" value="${esc(p.dq || "")}" style="width:220px"></label><span>|</span><button data-act="dview" data-v="sheet" style="${view === "sheet" ? "background:#dbe7ff" : ""}">Spreadsheet</button><button data-act="dview" data-v="list" style="${view === "list" ? "background:#dbe7ff" : ""}">Cards by level 2</button><button data-act="csv" title="Exports the deliverables listed here, with the Show filter and search applied">Export CSV</button></div>`;
+  const bar = `<div class="tb" style="border:0;padding:0 0 8px">${showSelect(p)}<label>Status <select data-ov="dst"><option value="">All</option>${STATUS_BUCKETS.map(b => `<option ${p.dst === b ? "selected" : ""}>${b}</option>`).join("")}</select></label><label>Search <input type="search" data-dq placeholder="name, person, status, date…" value="${esc(p.dq || "")}" style="width:220px"></label><span>|</span><button data-act="dview" data-v="sheet" style="${view === "sheet" ? "background:var(--k12)" : ""}">Spreadsheet</button><button data-act="dview" data-v="list" style="${view === "list" ? "background:var(--k12)" : ""}">Cards by level 2</button><button data-act="csv" title="Exports the deliverables listed here, with the Show filter and search applied">Export CSV</button></div>`;
   return `<div class="pb">${bar}${view === "list" ? listHTML(s, I, ds) : sheetHTML(I, W, ds, p, s)}</div>${pdl(s)}`;
 }
 // Default column widths in px (17 columns: row number, 15 fields, actions). Saved per pane when you drag a header edge.
@@ -646,7 +646,7 @@ function msHTML() {
 // (scope | WBS deliverables / budget | contracts) and a full-width "not updated" strip. Every row opens its card in place.
 // Filters are per pane: p.ovMs, p.ovSys, p.ovL2, p.ovBy (scope view).
 const ovSel = (key, val, opts) => `<select data-ov="${key}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
-const ST_GREY = { 'Not started': '#c9ced6', 'In progress': '#9aa1ad', Complete: '#5b6270' }, GAP = s => s === 'On hold';
+const ST_GREY = { 'Not started': 'var(--k46)', 'In progress': 'var(--k47)', Complete: 'var(--k48)' }, GAP = s => s === 'On hold';
 const dueTxt = (date, today) => { const d = Math.round((Date.parse(date) - Date.parse(today)) / 864e5); return d < 0 ? `${-d} d overdue` : d === 0 ? 'today' : `in ${d} d`; };
 function ovHTML(p) {
   const today = localDay(), now = Date.now(), sysPick = S.systems.find(x => x.id === p.ovSys), by = p.ovBy || 'count';
@@ -677,9 +677,9 @@ function ovHTML(p) {
   const none = t => `<div class="orows"><div class="orow" style="cursor:default"><span></span><span class="n k">${t}</span><span></span></div></div>`;
   const nodeRow = (x, cls, right, extra = '') => `<div class="orow ${cls}" data-act="ovcard" data-kind="node" data-sys="${x.s.id}" data-id="${x.n.id}" title="Click to edit"><span class="c">${esc(x.code)}</span><span class="n">${esc(x.n.name)} <span class="k">· ${esc(x.s.name)}${x.n.manager ? ' · ' + esc(personName(x.s, x.n.manager)) : ''}${extra}</span></span><span class="d">${right}</span></div>`;
   // status: one stacked bar (all deliverables) or one row per Level 2 element / system; On hold is the only yellow status
-  const stack = r => `<div class="ostack" role="img" aria-label="${STATUS_BUCKETS.map(b => `${b} ${r.counts[b]}`).join(', ')}">${STATUS_BUCKETS.map(b => r.counts[b] ? `<i style="width:${(100 * r.counts[b]) / r.total}%;background:${GAP(b) ? '#f0d36a' : ST_GREY[b]}"></i>` : '').join('')}</div>`;
+  const stack = r => `<div class="ostack" role="img" aria-label="${STATUS_BUCKETS.map(b => `${b} ${r.counts[b]}`).join(', ')}">${STATUS_BUCKETS.map(b => r.counts[b] ? `<i style="width:${(100 * r.counts[b]) / r.total}%;background:${GAP(b) ? 'var(--k49)' : ST_GREY[b]}"></i>` : '').join('')}</div>`;
   const rows = ovCounts(items, by), all = rows[0];
-  const views = `${[['count', 'All'], ['l2', 'By Level 2'], ['sys', 'By system']].map(([v, l]) => `<a data-act="ovby" data-v="${v}" style="cursor:pointer;${by === v ? 'font-weight:600;color:#1f2430' : 'color:#2f6df6'}">${l}</a>`).join(' · ')}`;
+  const views = `${[['count', 'All'], ['l2', 'By Level 2'], ['sys', 'By system']].map(([v, l]) => `<a data-act="ovby" data-v="${v}" style="cursor:pointer;${by === v ? 'font-weight:600;color:var(--k0)' : 'color:var(--k13)'}">${l}</a>`).join(' · ')}`;
   const status = by === 'count'
     ? `${all.total ? stack(all) : ''}<div class="oleg">${STATUS_BUCKETS.map(b => `<span class="${GAP(b) && all.counts[b] ? 'y' : ''}">${b} <b>${all.counts[b]} · ${all.total ? Math.round((100 * all.counts[b]) / all.total) : 0}%</b></span>`).join('')}</div>`
     : `<table class="otab">${rows.map(r => `<tr><td>${esc(r.label)}</td><td style="width:40%">${stack(r)}</td><td class="${r.counts['On hold'] ? 'y' : ''}">${r.counts['On hold']} on hold</td><td><b>${r.total}</b></td></tr>`).join('')}</table>`;
@@ -764,7 +764,7 @@ function ctHTML(p, s) {
       <label>Status<select data-cf="status" data-cid="${c.id}">${opt(CONTRACT_STATUSES, c.status)}</select></label>
       <label>Reporting frequency<select data-cf="freq" data-cid="${c.id}">${opt(FREQS, c.freq)}</select></label>
       <label>Next report due<span style="padding:4px 0">${due(c)} <button data-act="creport" data-id="${c.id}" title="Sets Last report to today">Report sent today</button></span></label></div>
-    <label style="display:block;margin-top:6px;font-size:12px;color:#556">Notes<textarea data-cf="notes" data-cid="${c.id}" rows="2" style="width:100%;max-width:980px">${esc(c.notes)}</textarea></label>
+    <label style="display:block;margin-top:6px;font-size:12px;color:var(--k36)">Notes<textarea data-cf="notes" data-cid="${c.id}" rows="2" style="width:100%;max-width:980px">${esc(c.notes)}</textarea></label>
     <h3>WBS elements</h3><div>${(c.wbs || []).map(id => chip(id, 'cwbsrm')).join('') || '<span class="lv">None linked.</span>'}
       <select data-cwbs="${c.id}"><option value="">+ link a WBS element…</option>${W.filter(n => !(c.wbs || []).includes(n.id)).map(n => `<option value="${n.id}">${I.code[n.id]} ${esc(n.name)}</option>`).join('')}</select></div>
     <h3>Contract deliverables</h3>
@@ -794,7 +794,7 @@ function ifHTML(p, s) {
   const bar = `<div class="tb" style="border:0;padding:0 0 8px">
     <label>System ${ovSel('ifSys', sysPick?.id || '', [['', 'All systems'], ...S.systems.map(x => [x.id, x.name])])}</label>
     <label>Show ${ovSel('ifAll', p.ifAll || '', [['', 'Open'], ['1', 'All, with complete']])}</label>
-    <span>|</span>${[['owes', 'Owes'], ['needs', 'Needs'], ['both', 'Both']].map(([v, l]) => `<button data-act="ifmode" data-v="${v}" style="${mode === v ? 'background:#dbe7ff;border-color:#2f6df6' : ''}">${l}</button>`).join('')}
+    <span>|</span>${[['owes', 'Owes'], ['needs', 'Needs'], ['both', 'Both']].map(([v, l]) => `<button data-act="ifmode" data-v="${v}" style="${mode === v ? 'background:var(--k12);border-color:var(--k13)' : ''}">${l}</button>`).join('')}
     <span>|</span><button data-act="hadd">+ Interface in ${esc(s.name)}</button></div>`;
   const worst = list => (list.some(r => r.lv === 'r') ? 'r' : list.some(r => r.lv === 'y') ? 'y' : 'g');
   const count = list => { const r = list.filter(x => x.lv === 'r').length, y = list.filter(x => x.lv === 'y').length; return [r && `${r} late`, y && `${y} tight or kept open`].filter(Boolean).join(' · ') || 'on track'; };
@@ -861,7 +861,7 @@ function rsHTML(p, s) {
   const its = sel ? personItems(s, sel.id) : [];
   const detail = !sel ? '' : `<h3>${esc(sel.name)} <small class="lv">${esc([orgName(sel.org), sel.title, sel.email].filter(Boolean).join(' · '))}</small></h3>
     <p>${its.length} item(s). ${its.length ? `Reassign all to ${pick('data-reall')}` : ''} ${sel.left ? `<button data-act="pback" data-id="${sel.id}">Mark as active</button>` : `<button data-act="pleft" data-id="${sel.id}" title="Hidden from type-ahead and the org chart; kept in history">Mark as left</button>`}</p>
-    ${(() => { const T = personTasks(s, sel.id); return T.length ? `<h4>Deliverables <button data-act="ptcopy" data-id="${sel.id}">Copy</button> <button data-act="ptcsv" data-id="${sel.id}">CSV</button> <small class="lv">red = dates overlap another row</small></h4><table><tr><th>Code</th><th>Name</th><th>Role</th><th>Status</th><th>Start</th><th>Finish</th><th>Days</th></tr>${T.map(r => `<tr${r.ov ? ' style="background:#fde8e8"' : ''}><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(r.role)}</td><td>${esc(r.status)}</td><td>${esc(r.start)}</td><td>${esc(r.finish)}</td><td>${esc(r.days)}</td></tr>`).join('')}</table>` : ''; })()}
+    ${(() => { const T = personTasks(s, sel.id); return T.length ? `<h4>Deliverables <button data-act="ptcopy" data-id="${sel.id}">Copy</button> <button data-act="ptcsv" data-id="${sel.id}">CSV</button> <small class="lv">red = dates overlap another row</small></h4><table><tr><th>Code</th><th>Name</th><th>Role</th><th>Status</th><th>Start</th><th>Finish</th><th>Days</th></tr>${T.map(r => `<tr${r.ov ? ' style="background:var(--k50)"' : ''}><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(r.role)}</td><td>${esc(r.status)}</td><td>${esc(r.start)}</td><td>${esc(r.finish)}</td><td>${esc(r.days)}</td></tr>`).join('')}</table>` : ''; })()}
     ${its.length ? `<table><tr><th>Role</th><th>Item</th><th></th></tr>${its.map(it => `<tr><td>${ROLE[it.role]}</td><td>${esc(it.label)}</td><td>${pick(`data-reone="${it.kind}|${it.id}|${it.role}"`)}</td></tr>`).join('')}</table>` : ''}`;
   const orgs = `<h3>Organizations <small class="lv">shared by all systems</small></h3><div class="tb" style="border:0;padding:0">${(S.orgs || []).map(o => `<input data-org="${o.id}" value="${esc(o.name)}" style="width:150px"><button data-act="orgdel" data-id="${o.id}" title="Delete (only when nobody is in it)">✕</button>`).join(' ')}
     <input class="neworg" placeholder="New organization" style="width:150px"><button data-act="orgadd">+ Organization</button></div>`;
@@ -887,28 +887,28 @@ function cpHTML(p, s) {
     const y = {}; rows.forEach((n, i) => (y[n.id] = TOP + i * RH));
     let g = '';
     for (let d = t0.slice(0, 8) + '01'; d <= ds.at(-1); d = addDays(d, 32).slice(0, 8) + '01') if (d >= t0)
-      g += `<line x1="${X(d)}" y1="${TOP - 14}" x2="${X(d)}" y2="${H - 26}" stroke="#eceef2"/>` + (px * 30 > 40 ? `<text x="${X(d) + 3}" y="${TOP - 4}" font-size="10" fill="#667085">${d.slice(0, 7)}</text>` : '');
+      g += `<line x1="${X(d)}" y1="${TOP - 14}" x2="${X(d)}" y2="${H - 26}" stroke="var(--k51)"/>` + (px * 30 > 40 ? `<text x="${X(d) + 3}" y="${TOP - 4}" font-size="10" fill="var(--k24)">${d.slice(0, 7)}</text>` : '');
     for (const [f, t] of links) if (y[f] != null && y[t] != null) {
       const c = sc.crit.has(f) && sc.crit.has(t), x1 = X(sc.ef[f]) + px, x2 = X(sc.es[t]), mx = Math.max(x1 + 5, x2 - 6);
-      g += `<path d="M${x1} ${y[f] + RH / 2}H${mx}V${y[t] + RH / 2}H${x2 - 1}" fill="none" stroke="${c ? '#b42318' : '#98a2b3'}" stroke-width="${c ? 1.8 : 1}" marker-end="url(#cpa${c ? 'r' : 'g'})"/>`;
+      g += `<path d="M${x1} ${y[f] + RH / 2}H${mx}V${y[t] + RH / 2}H${x2 - 1}" fill="none" stroke="${c ? 'var(--k25)' : 'var(--k52)'}" stroke-width="${c ? 1.8 : 1}" marker-end="url(#cpa${c ? 'r' : 'g'})"/>`;
     }
     for (const x of MS) {
-      const dm = (d, fill, st) => `<path d="M${X(d)} ${H - 24}l6 6l-6 6l-6-6z" fill="${fill}" stroke="${st}" stroke-width="1.5"/>`, c = x.late ? '#b42318' : '#177a37';
-      if (x.m.target) g += `<line x1="${X(x.m.target)}" y1="${TOP - 14}" x2="${X(x.m.target)}" y2="${H - 24}" stroke="#98a2b3" stroke-dasharray="3 3"/>` + dm(x.m.target, '#fff', '#98a2b3');
+      const dm = (d, fill, st) => `<path d="M${X(d)} ${H - 24}l6 6l-6 6l-6-6z" fill="${fill}" stroke="${st}" stroke-width="1.5"/>`, c = x.late ? 'var(--k25)' : 'var(--k16)';
+      if (x.m.target) g += `<line x1="${X(x.m.target)}" y1="${TOP - 14}" x2="${X(x.m.target)}" y2="${H - 24}" stroke="var(--k52)" stroke-dasharray="3 3"/>` + dm(x.m.target, 'var(--k4)', 'var(--k52)');
       if (x.forecast) g += `<line x1="${X(x.forecast)}" y1="${TOP - 14}" x2="${X(x.forecast)}" y2="${H - 24}" stroke="${c}" stroke-dasharray="2 2"/>` + dm(x.forecast, c, c);
       const at = [x.m.target, x.forecast].filter(Boolean).sort().at(-1);
-      if (at) g += `<text x="${X(at) + 8}" y="${H - 6}" font-size="10" fill="${x.late ? '#b42318' : '#1f2430'}">${esc(x.m.name)}${x.late ? ' (late)' : ''}<title>${esc(x.m.name)}: target ${esc(x.m.target || '—')}, forecast ${esc(x.forecast || '—')}</title></text>`;
+      if (at) g += `<text x="${X(at) + 8}" y="${H - 6}" font-size="10" fill="${x.late ? 'var(--k25)' : 'var(--k0)'}">${esc(x.m.name)}${x.late ? ' (late)' : ''}<title>${esc(x.m.name)}: target ${esc(x.m.target || '—')}, forecast ${esc(x.forecast || '—')}</title></text>`;
     }
     for (const n of rows) {
       const cr = sc.crit.has(n.id), done = n.status === 'Complete', fl = sc.fl[n.id] || 0, yy = y[n.id], nm = n.name.length > 30 ? n.name.slice(0, 29) + '…' : n.name;
-      const fill = done ? '#9fc5a8' : cr ? '#b42318' : '#8ea3c7', w = Math.max((days(sc.es[n.id], sc.ef[n.id]) + 1) * px, 3);
+      const fill = done ? 'var(--k53)' : cr ? 'var(--k25)' : 'var(--k54)', w = Math.max((days(sc.es[n.id], sc.ef[n.id]) + 1) * px, 3);
       g += `<g data-act="ovcard" data-kind="node" data-sys="${s.id}" data-id="${n.id}" style="cursor:pointer"><title>${esc(I.code[n.id] + ' ' + n.name)}\n${esc(sc.es[n.id])} to ${esc(sc.ef[n.id])}${n.dur ? ` · ${n.dur} working days` : ''}${done ? ' · Complete' : ` · float ${fl} working days`}</title>
-        <text x="6" y="${yy + RH / 2 + 4}" font-size="11" fill="${cr ? '#b42318' : '#1f2430'}" font-weight="${cr ? 700 : 400}">${esc(I.code[n.id])}  ${esc(nm)}</text>
-        ${fl && !done ? `<rect x="${X(sc.ef[n.id]) + px}" y="${yy + 9}" width="${days(sc.ef[n.id], sc.lf[n.id]) * px}" height="6" fill="url(#cph)" stroke="#c9d2e3"/>` : ''}
-        <rect x="${X(sc.es[n.id])}" y="${yy + 5}" width="${w}" height="${RH - 10}" rx="3" fill="${fill}"/>${w > 30 && n.dur ? `<text x="${X(sc.es[n.id]) + 4}" y="${yy + RH / 2 + 4}" font-size="10" fill="#fff">${esc(n.dur)}d</text>` : ''}</g>`;
+        <text x="6" y="${yy + RH / 2 + 4}" font-size="11" fill="${cr ? 'var(--k25)' : 'var(--k0)'}" font-weight="${cr ? 700 : 400}">${esc(I.code[n.id])}  ${esc(nm)}</text>
+        ${fl && !done ? `<rect x="${X(sc.ef[n.id]) + px}" y="${yy + 9}" width="${days(sc.ef[n.id], sc.lf[n.id]) * px}" height="6" fill="url(#cph)" stroke="var(--k55)"/>` : ''}
+        <rect x="${X(sc.es[n.id])}" y="${yy + 5}" width="${w}" height="${RH - 10}" rx="3" fill="${fill}"/>${w > 30 && n.dur ? `<text x="${X(sc.es[n.id]) + 4}" y="${yy + RH / 2 + 4}" font-size="10" fill="var(--k4)">${esc(n.dur)}d</text>` : ''}</g>`;
     }
     const mk = (id, c) => `<marker id="cpa${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`;
-    chart = `<div class="cpg"><svg width="${W}" height="${H}"><defs>${mk('g', '#98a2b3')}${mk('r', '#b42318')}<pattern id="cph" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="3" height="6" fill="#c9d2e3"/></pattern></defs>${g}</svg></div>
+    chart = `<div class="cpg"><svg width="${W}" height="${H}"><defs>${mk('g', 'var(--k52)')}${mk('r', 'var(--k25)')}<pattern id="cph" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="3" height="6" fill="var(--k55)"/></pattern></defs>${g}</svg></div>
       <p class="lv" style="margin:-4px 0 8px">Red: critical (no float) · blue: has float (hatched = how far it can slip) · green: Complete · ◇ target · ◆ forecast</p>`;
   }
   const nc = rows.filter(n => sc.crit.has(n.id)).length;
@@ -928,17 +928,35 @@ function cpHTML(p, s) {
     ${MS.length ? `<div class="cpms">${msBox}</div>` : ''}${chart}${table}</div>`;
 }
 // ---- Flow tab: pick a deliverable or milestone; every deliverable that feeds it (cp.links, backward) as WBS-style boxes, left to right by dependency depth.
+let fvLast = null;
+// PNG of the Flow view, drawn on a canvas in fixed light colours (so it reads the same from either theme). 2x for sharpness.
+function fvPng() {
+  const L = fvLast; if (!L) return;
+  const { s, shown, pos, f, sc, I, W, H } = L, k = 2, c = Object.assign(document.createElement('canvas'), { width: W * k, height: H * k }), x = c.getContext('2d');
+  x.scale(k, k); x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H); x.textBaseline = 'alphabetic';
+  const fit = (t, w) => { while (t.length > 1 && x.measureText(t).width > w) t = t.slice(0, -2) + '…'; return t; };
+  x.strokeStyle = '#b9c3da'; x.lineWidth = 1;
+  f.links.filter(([a, b]) => pos[a] && pos[b]).forEach(([a, b]) => { const [x1, y1] = pos[a], [x2, y2] = pos[b]; x.beginPath(); x.moveTo(x1 + 200, y1 + 39); x.bezierCurveTo(x1 + 225, y1 + 39, x2 - 25, y2 + 39, x2, y2 + 39); x.stroke(); });
+  shown.forEach(id => { const n = s.nodes.find(q => q.id === id), cr = sc.crit.has(id), [bx, by] = pos[id];
+    x.fillStyle = '#fffaf0'; x.strokeStyle = cr ? '#b42318' : '#f0b35a'; x.lineWidth = cr ? 2 : 1; x.beginPath(); x.roundRect(bx, by, 200, 78, 6); x.fill(); x.stroke();
+    x.fillStyle = '#1f2430'; x.font = 'bold 12px system-ui,sans-serif'; x.fillText(fit(I.code[id] + ' ' + n.name, 184), bx + 8, by + 20);
+    x.fillStyle = '#667085'; x.font = '10px system-ui,sans-serif';
+    x.fillText(fit(`${sc.es[id] || '—'} to ${sc.ef[id] || '—'} · ${n.dur ? n.dur + ' d' : '— d'}`, 184), bx + 8, by + 40);
+    x.fillText(fit(`${personName(s, n.manager) || 'no owner'} · ${cr ? 'Critical' : 'Not critical'}`, 184), bx + 8, by + 56); });
+  return io.exportCsv(`${s.name} flow.png`, c.toDataURL('image/png'));
+}
 function fvHTML(p, s) {
   const I = info(s.nodes), D = dfs(I).filter(n => n.t === 'd'), sc = schedule(s), tg = p.fvT || '';
   const ids = tg.startsWith('m:') ? D.filter(n => n.ms === tg.slice(2)).map(n => n.id) : tg.startsWith('d:') ? [tg.slice(2)] : [];
   const bar = `<div class="tb" style="border:0;padding:0 0 8px"><label>Target <select data-ov="fvT"><option value="">(pick one)</option>${S.milestones.map(m => `<option value="m:${m.id}" ${tg === 'm:' + m.id ? 'selected' : ''}>Milestone: ${esc(m.name)}</option>`).join('')}${D.map(n => `<option value="d:${n.id}" ${tg === 'd:' + n.id ? 'selected' : ''}>${I.code[n.id]} ${esc(n.name)}</option>`).join('')}</select></label>
     <label>From <input type="date" data-ov="fvFrom" value="${esc(p.fvFrom)}"></label><label>To <input type="date" data-ov="fvTo" value="${esc(p.fvTo)}"></label>
-    <span class="lv">Planned dates. Red outline = critical path.</span></div>`;
+    <button data-act="fvpng">Save PNG</button><span class="lv">Planned dates. Red outline = critical path.</span></div>`;
   if (!ids.length) return `<div class="pb">${bar}<p class="empty">Pick a milestone or deliverable to see everything that feeds it.</p></div>`;
   const f = flowOf(s, ids), shown = f.ids.filter(id => (!p.fvFrom || !sc.ef[id] || sc.ef[id] >= p.fvFrom) && (!p.fvTo || !sc.es[id] || sc.es[id] <= p.fvTo));
   const rowIn = {}, pos = {}; shown.sort((a, b) => f.col[a] - f.col[b] || I.code[a].localeCompare(I.code[b], undefined, { numeric: true })).forEach(id => { const c = f.col[id]; rowIn[c] = (rowIn[c] || 0) + 1; pos[id] = [c * 250 + 10, (rowIn[c] - 1) * 92 + 10]; });
   const W = (Math.max(...shown.map(id => f.col[id]), 0) + 1) * 250 + 20, H = Math.max(...Object.values(rowIn), 1) * 92 + 20;
-  const edges = f.links.filter(([a, b]) => pos[a] && pos[b]).map(([a, b]) => { const [x1, y1] = pos[a], [x2, y2] = pos[b]; return `<path d="M${x1 + 200} ${y1 + 39}C${x1 + 225} ${y1 + 39} ${x2 - 25} ${y2 + 39} ${x2} ${y2 + 39}" fill="none" stroke="#b9c3da"/>`; }).join('');
+  fvLast = { s, shown, pos, f, sc, I, W, H };
+  const edges = f.links.filter(([a, b]) => pos[a] && pos[b]).map(([a, b]) => { const [x1, y1] = pos[a], [x2, y2] = pos[b]; return `<path d="M${x1 + 200} ${y1 + 39}C${x1 + 225} ${y1 + 39} ${x2 - 25} ${y2 + 39} ${x2} ${y2 + 39}" fill="none" stroke="var(--k21)"/>`; }).join('');
   const boxes = shown.map(id => { const n = s.nodes.find(x => x.id === id), cr = sc.crit.has(id);
     return `<div class="nd fb del ${cr ? 'cr' : ''}" data-act="ovcard" data-kind="node" data-sys="${s.id}" data-id="${id}" style="left:${pos[id][0]}px;top:${pos[id][1]}px"><span><b class="code">${I.code[id]}</b> ${esc(n.name)}</span>
       <small>${esc(sc.es[id] || '—')} to ${esc(sc.ef[id] || '—')} · ${n.dur ? esc(n.dur) + ' d' : '— d'}</small><small>${esc(personName(s, n.manager) || 'no owner')} · ${cr ? 'Critical' : 'Not critical'}</small></div>`; }).join('');
@@ -1101,6 +1119,7 @@ async function run(act, a) {
     }
     case 'cpdel': if (s.cp) s.cp.links = (s.cp.links || []).filter(l => l.join('>') !== a.dataset.l); break;
     case 'csv': return exportCsv(p, s);
+    case 'fvpng': return fvPng();
     case 'ptcopy': case 'ptcsv': { const pe = (s.people || []).find(x => x.id === id), rows = [['Code', 'Name', 'Role', 'Status', 'Start', 'Finish', 'Days'], ...personTasks(s, id).map(r => [r.code, r.name, r.role, r.status, r.start, r.finish, r.days])];
       return act === 'ptcsv' ? io.exportCsv(`${s.name} ${pe?.name || 'person'} tasks.csv`, toCsv(rows)) : navigator.clipboard.writeText(rows.map(r => r.join('\t')).join('\n')); }
     case 'addms': {
@@ -1373,7 +1392,7 @@ async function importProject() {
 
 (async () => {
   if (!globalThis.api) await new Promise(res => { // browser: choose the data file first (a click is needed for file access)
-    const box = Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#fff;font:16px system-ui' });
+    const box = Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--k4);font:16px system-ui' });
     box.innerHTML = '<h2>PM-Central Lite</h2><p>Open your data file, or create a new one.</p><p><button id="op">Open data file</button> <button id="nw">New data file</button></p>';
     document.body.append(box);
     const go = create => fileApi.pick(create).then(() => { box.remove(); res(); }, e => { if (e.name !== 'AbortError') alert('Could not open the file: ' + e.message); });
