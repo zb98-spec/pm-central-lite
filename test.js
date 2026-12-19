@@ -845,4 +845,9 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   const { readFile, validate, applySchedule } = require('./logic.js'), J = readFile(require('fs').readFileSync(require('path').join(__dirname, 'samples', 'demo-project.json'), 'utf8'));
   assert.deepEqual(validate(J), []); assert.equal(J.systems.length, 1); assert.equal(applySchedule(J.systems[0]), 0, 'demo schedule is current');
 }
+{ // flow view: predecessors of a target, columns by depth
+  const { flowOf } = require('./logic.js'), d = id => ({ id, p: '', t: 'd', name: id });
+  const s = { nodes: ['a', 'b', 'c', 'x', 'z'].map(d), cp: { links: [['a', 'b'], ['b', 'c'], ['a', 'c'], ['x', 'z']] } }, f = flowOf(s, ['c']);
+  assert.deepEqual(f.ids.sort(), ['a', 'b', 'c']); assert.deepEqual([f.col.a, f.col.b, f.col.c], [0, 1, 2]); assert.equal(f.links.length, 3);
+}
 console.log('all tests passed');
