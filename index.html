@@ -233,7 +233,8 @@ td input,td select{width:100%}
 #guide .gh{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #e3e6ec;font-weight:700;font-size:14px}
 #guide .gsum{padding:8px 12px;border-bottom:1px solid #e3e6ec;color:#556}
 #guide .gbar{height:7px;background:#e6e9f0;border-radius:4px;margin-top:6px}#guide .gbar i{display:block;height:7px;border-radius:4px;background:#2f6df6}
-#guide .gbody{overflow:auto;padding:6px 12px 12px}
+#guide .gdone{flex:none;padding:10px 12px;border-top:1px solid #e3e6ec;display:flex;flex-direction:column;gap:4px}#guide .gdone button{background:#177a37;border-color:#177a37;color:#fff;padding:6px 10px;font-weight:600}#guide .gdone small{color:#667}
+#guide .gbody{flex:1;min-height:0;overflow:auto;padding:6px 12px 12px}
 #guide h4{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#778;margin:10px 0 2px;font-weight:600}
 #guide .st{display:flex;gap:8px;padding:5px 6px;border:1px solid transparent;border-radius:5px;cursor:pointer}
 #guide .st .c{width:18px;height:18px;border-radius:50%;border:1.5px solid #aab2c0;flex:none;text-align:center;font-size:11px;line-height:15px}
@@ -1728,7 +1729,7 @@ const CHECKS = { daily: { log: 'log', title: 'daily check', done: 'Today is done
   weekly: { log: 'week', title: 'weekly check', done: 'This week is done', finish: 'this week’s', label: d => `Week of ${shortDay(d)}` },
   monthly: { log: 'month', title: 'monthly check', done: 'This month is done', finish: 'this month’s', label: d => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) } };
 const guideFrame = (title, body) => `<div class="gh"><span>${title}</span><button data-act="guide" title="Close">✕</button></div>
-  <div class="gmode">${GUIDE_MODES.map(([m, t]) => `<button data-act="gmode" data-id="${m}" class="${guideMode === m ? 'on' : ''}">${t}</button>`).join('')}</div>${body}`;
+  <div class="gmode">${GUIDE_MODES.filter(([m]) => m !== 'new' || !S.guide?.setup).map(([m, t]) => `<button data-act="gmode" data-id="${m}" class="${guideMode === m ? 'on' : ''}">${t}</button>`).join('')}</div>${body}`;
 const GUIDE_FIX = { deliv: 'Complete', start: 'Start', actions: 'Done', citems: 'Delivered', reports: 'Received', handoffs: 'Complete' }; // the rest are updated on their own screen
 const shortDay = d => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 function checkHTML(mode) {
@@ -1813,6 +1814,7 @@ function statusHTML(S, today) {
 }
 function setGuide(open) { guideOpen = open; try { localStorage.setItem('pmcl.guide', open ? '1' : ''); } catch {} }
 function guideHTML() {
+  if (S.guide?.setup && guideMode === 'new') setGuideMode('daily'); // setup is finished: the lists take over
   if (CHECKS[guideMode]) return checkHTML(guideMode);
   const skip = S.guide?.skip || {}, steps = guideSteps(S), settled = x => x.done || skip[x.id];
   const n = steps.filter(settled).length, open = steps.find(x => x.id === guideSel) || steps.find(x => !settled(x));
@@ -1823,7 +1825,7 @@ function guideHTML() {
     const btns = now ? `<span class="gbtn"><button data-act="ggo" data-id="${x.id}">Go to ${GUIDE_TABS[x.tab]}</button>${x.done ? '' : `<button data-act="gskip" data-id="${x.id}">${skipped ? 'Needed after all' : 'Not needed'}</button>`}</span>` : '';
     return `${head}<div class="st ${x.done ? 'ok' : skipped ? 'skip' : ''} ${now ? 'now' : ''}" data-act="gstep" data-id="${x.id}"><span class="c">${x.done ? '✓' : skipped ? '–' : i + 1}</span><span class="t">${x.title}${note ? `<small>${esc(note)}</small>` : ''}${btns}</span></div>`;
   }).join('');
-  return guideFrame('Guide: new project', `<div class="gsum">${n} of ${steps.length} steps done<div class="gbar"><i style="width:${Math.round(100 * n / steps.length)}%"></i></div></div><div class="gbody">${rows}</div>`);
+  return guideFrame('Guide: new project', `<div class="gsum">${n} of ${steps.length} steps done<div class="gbar"><i style="width:${Math.round(100 * n / steps.length)}%"></i></div></div><div class="gbody">${rows}</div>${n === steps.length ? '<div class="gdone"><button data-act="gsetup">Project Setup Complete</button><small>Hides the New project list. Undo (Ctrl/Cmd+Z) brings it back.</small></div>' : ''}`);
 }
 const GUIDE_TABS = { sch: 'Schedule', ms: 'Milestones', wbs: 'WBS', del: 'Deliverables', rs: 'Resources', ct: 'Contracts', if: 'Interfaces', base: 'Baseline control' };
 let holdGuide = false;
@@ -1920,6 +1922,7 @@ async function run(act, a) {
       if (!Object.keys(g).length) delete S.guide;
       guideSel = skip[id] ? null : id; break;
     }
+    case 'gsetup': (S.guide ||= {}).setup = '1'; setGuideMode('daily'); break;
     case 'gmode': setGuideMode(id); break;
     case 'gtoday': if (S.guide) delete S.guide.statusDate; break;
     case 'gseen': { const e = periodEntry(guideMode), seen = (e.seen ||= {}); seen[id] ? delete seen[id] : (seen[id] = '1'); break; }

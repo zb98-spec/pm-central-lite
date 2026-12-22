@@ -869,6 +869,18 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     p.ev('undo()'); assert.equal(p.state().plan.acts[0].dur, '15', 'undo brings the changes back');
   });
 
+  await run('guide: Project Setup Complete shows only when every step is settled, and hides the New project list', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`guideMode = 'new'; setGuide(true); renderGuide()`);
+    assert(!p.ev(`$('#guide').innerHTML`).includes('Project Setup Complete'), 'not while steps are open');
+    p.ev(`S.guide = { skip: Object.fromEntries(guideSteps(S).map(x => [x.id, '1'])) }; renderGuide()`);
+    let h = p.ev(`$('#guide').innerHTML`);
+    assert(h.includes('Project Setup Complete') && h.includes('>New project<'), 'every step settled: the button appears');
+    p.ev(`run('gsetup', $('#guide [data-act=gsetup]'))`);
+    h = p.ev(`$('#guide').innerHTML`);
+    assert(!h.includes('>New project<') && h.includes('>Daily<') && p.ev('guideMode') === 'daily', 'the New project button is gone');
+  });
+
   await run('guide daily list: quick updates, checked groups and history', async () => {
     const p = await loadPage({ loaded: sample() });
     const tap = (act, ds) => p.ev(`run(${JSON.stringify(act)}, { closest: () => null, dataset: ${JSON.stringify(ds)} })`);
