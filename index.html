@@ -234,6 +234,11 @@ td input,td select{width:100%}
 #guide .st.ok .c{background:#177a37;border-color:#177a37;color:#fff}#guide .st.ok .t,#guide .st.skip .t{color:#667}
 #guide .st.now{background:#eaf1ff;border-color:#2f6df6}#guide .st small{display:block;color:#8a6100}
 #guide .gbtn{display:flex;gap:6px;margin:6px 0 2px;flex-wrap:wrap}
+#guide .gmode{display:flex;gap:6px;padding:6px 12px;border-bottom:1px solid #e3e6ec}#guide .gmode button.on{background:#1f2a44;color:#fff}
+#guide .dh{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:12px 0 2px}#guide .dh h4{margin:0}#guide .dh button,#guide .di button{white-space:nowrap;flex:none}
+#guide .di{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #eceef3}
+#guide .di .t{flex:1;min-width:0;cursor:pointer}#guide .di small{display:block;color:#667}#guide .di small b{color:#b42318;font-weight:600}
+#guide .none{color:#177a37;padding:2px 0}
 </style>
 <header>
   <b>PM-Central Lite</b>
@@ -1599,10 +1604,37 @@ function paneHTML(p) {
 }
 
 // Guide side bar. Whether it is open is a per-computer convenience; skipped steps are project data (S.guide.skip).
-let guideOpen = false, guideSel = null;
-try { guideOpen = localStorage.getItem('pmcl.guide') === '1'; } catch {}
+let guideOpen = false, guideSel = null, guideMode = 'new';
+try { guideOpen = localStorage.getItem('pmcl.guide') === '1'; guideMode = localStorage.getItem('pmcl.guideMode') || 'new'; } catch {}
+function setGuideMode(m) { guideMode = m; try { localStorage.setItem('pmcl.guideMode', m); } catch {} }
+const guideFrame = (title, body) => `<div class="gh"><span>${title}</span><button data-act="guide" title="Close">✕</button></div>
+  <div class="gmode">${[['new', 'New project'], ['daily', 'Daily']].map(([m, t]) => `<button data-act="gmode" data-id="${m}" class="${guideMode === m ? 'on' : ''}">${t}</button>`).join('')}</div>${body}`;
+const GUIDE_FIX = { deliv: 'Complete', actions: 'Done', citems: 'Delivered', reports: 'Received', handoffs: 'Complete' }; // cards are updated in their own dialog
+const shortDay = d => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+function dailyHTML() {
+  const today = localDay(), groups = dailyItems(S, today), log = S.guide?.log || {}, t = log[today] || {}, seen = t.seen || {};
+  const open = groups.reduce((n, x) => n + x.items.length, 0), checked = groups.filter(x => !x.items.length || seen[x.id]).length;
+  const late = d => { const n = Math.round((Date.parse(today) - Date.parse(d)) / 864e5); return n ? `<b>${n} day${n === 1 ? '' : 's'} late</b>` : '<b>due today</b>'; };
+  const rows = groups.map(x => {
+    const head = `<div class="dh"><h4>${x.title}${x.items.length ? ` (${x.items.length})` : ''}</h4>${x.items.length ? `<button data-act="gseen" data-id="${x.id}">${seen[x.id] ? '✓ Checked' : 'Mark checked'}</button>` : ''}</div>`;
+    const data = i => `data-kind="${x.id}" data-id="${i.id}" data-sys="${i.sys || ''}" data-sub="${i.sub || ''}"`;
+    return head + (x.items.map(i => `<div class="di"><span class="t" data-act="gopen" ${data(i)} title="Open">${esc(i.name)}<small>${late(i.date)} · ${esc([i.where, i.who].filter(Boolean).join(' · '))}</small></span>${GUIDE_FIX[x.id] ? `<button data-act="gfix" ${data(i)}>${GUIDE_FIX[x.id]}</button>` : ''}</div>`).join('') || '<div class="none">✓ Nothing due</div>');
+  }).join('');
+  const past = Object.keys(log).filter(d => log[d].done).sort().reverse().slice(0, 7);
+  return guideFrame('Guide: daily check', `<div class="gsum">${shortDay(today)} · ${open} open item${open === 1 ? '' : 's'} · ${checked} of ${groups.length} groups checked<div class="gbar"><i style="width:${Math.round(100 * checked / groups.length)}%"></i></div></div>
+    <div class="gbody">${rows}
+    <div class="gbtn"><button data-act="gday" ${checked === groups.length && !t.done ? '' : 'disabled'}>${t.done ? '✓ Today is done' : 'Finish today’s check'}</button></div>
+    <h4>History</h4>${past.map(d => `<div class="di"><span>${shortDay(d)}</span><span class="lv">${esc(log[d].open || '0')} left open</span></div>`).join('') || '<div class="lv" style="margin:0">No checks finished yet.</div>'}</div>`);
+}
+// Today's entry in the check history (kept with the project data); only the last 400 days are kept
+function dayEntry() {
+  const log = ((S.guide ||= {}).log ||= {}), today = localDay();
+  for (const d of Object.keys(log).sort().slice(0, -400)) delete log[d];
+  return (log[today] ||= {});
+}
 function setGuide(open) { guideOpen = open; try { localStorage.setItem('pmcl.guide', open ? '1' : ''); } catch {} }
 function guideHTML() {
+  if (guideMode === 'daily') return dailyHTML();
   const skip = S.guide?.skip || {}, steps = guideSteps(S), settled = x => x.done || skip[x.id];
   const n = steps.filter(settled).length, open = steps.find(x => x.id === guideSel) || steps.find(x => !settled(x));
   let phase = '';
@@ -1612,8 +1644,7 @@ function guideHTML() {
     const btns = now ? `<span class="gbtn"><button data-act="ggo" data-id="${x.id}">Go to ${GUIDE_TABS[x.tab]}</button>${x.done ? '' : `<button data-act="gskip" data-id="${x.id}">${skipped ? 'Needed after all' : 'Not needed'}</button>`}</span>` : '';
     return `${head}<div class="st ${x.done ? 'ok' : skipped ? 'skip' : ''} ${now ? 'now' : ''}" data-act="gstep" data-id="${x.id}"><span class="c">${x.done ? '✓' : skipped ? '–' : i + 1}</span><span class="t">${x.title}${note ? `<small>${esc(note)}</small>` : ''}${btns}</span></div>`;
   }).join('');
-  return `<div class="gh"><span>Guide: new project</span><button data-act="guide" title="Close">✕</button></div>
-    <div class="gsum">${n} of ${steps.length} steps done<div class="gbar"><i style="width:${Math.round(100 * n / steps.length)}%"></i></div></div><div class="gbody">${rows}</div>`;
+  return guideFrame('Guide: new project', `<div class="gsum">${n} of ${steps.length} steps done<div class="gbar"><i style="width:${Math.round(100 * n / steps.length)}%"></i></div></div><div class="gbody">${rows}</div>`);
 }
 const GUIDE_TABS = { sch: 'Schedule', ms: 'Milestones', wbs: 'WBS', del: 'Deliverables', rs: 'Resources', ct: 'Contracts', if: 'Interfaces', base: 'Baseline control' };
 function renderGuide() {
@@ -1702,8 +1733,30 @@ async function run(act, a) {
     case 'gskip': {
       const g = (S.guide ||= {}), skip = (g.skip ||= {});
       skip[id] ? delete skip[id] : (skip[id] = '1');
-      if (!Object.keys(skip).length) delete S.guide;
+      if (!Object.keys(skip).length) delete g.skip;
+      if (!Object.keys(g).length) delete S.guide;
       guideSel = skip[id] ? null : id; break;
+    }
+    case 'gmode': setGuideMode(id); break;
+    case 'gseen': { const e = dayEntry(), seen = (e.seen ||= {}); seen[id] ? delete seen[id] : (seen[id] = '1'); break; }
+    case 'gday': { const e = dayEntry(); e.done = '1'; e.open = String(dailyItems(S, localDay()).reduce((n, x) => n + x.items.length, 0)); break; }
+    case 'gfix': { // the one-tap update for a late item; Undo takes it back
+      const { kind, sys, sub } = a.dataset, sy = S.systems.find(x => x.id === sys), today = localDay();
+      if (kind === 'deliv') { const n = sy?.nodes.find(x => x.id === id); if (n) n.status = 'Complete'; }
+      else if (kind === 'actions') { const m = plan().opps.find(o => o.id === sub)?.actions?.find(x => x.id === id); if (m) m.done = true; }
+      else if (kind === 'citems') { const it = sy?.contracts?.find(c => c.id === sub)?.items?.find(x => x.id === id); if (it) it.done = today; }
+      else if (kind === 'reports') { const c = sy?.contracts?.find(x => x.id === id); if (c) c.lastReport = today; }
+      else if (kind === 'handoffs') { const h = sy?.handoffs?.find(x => x.id === id); if (h) h.status = 'Complete'; }
+      break;
+    }
+    case 'gopen': { // open the late item where it is edited
+      const { kind, sys } = a.dataset, q = S.panes[S.fp || 0] || S.panes[0];
+      if (kind === 'cards') return openOppCard(id);
+      if (kind === 'actions') return openOppCard(a.dataset.sub);
+      q.sys = sys; q.sel = null;
+      S.tab = kind === 'deliv' ? 'del' : kind === 'handoffs' ? 'if' : 'ct';
+      if (kind === 'deliv') { q.sel = id; commit(); const n = sysOf(q).nodes.find(x => x.id === id); return n && openCard(q, n); }
+      break;
     }
     case 'ggo': {
       const x = guideSteps(S).find(y => y.id === id), q = S.panes[S.fp || 0] || S.panes[0];

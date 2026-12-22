@@ -344,7 +344,8 @@ function validate(S) {
   }
   checkPeople(S, bad);
   checkPlan(S.plan, bad);
-  if (S.guide !== undefined && !(S.guide && typeof S.guide === 'object' && Object.values(S.guide.skip || {}).every(v => v === '1'))) bad.push('guide data is malformed');
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), ones = v => isObj(v) && Object.values(v).every(x => x === '1');
+  if (S.guide !== undefined && !(isObj(S.guide) && ones(S.guide.skip || {}) && isObj(S.guide.log || {}) && Object.entries(S.guide.log || {}).every(([d, e]) => isDate(d) && isObj(e) && ones(e.seen || {})))) bad.push('guide data is malformed');
   return bad;
 }
 // cli.js set: a system or baseline whose file has no `changes` list keeps what is stored (approved changes match by rev);
@@ -1205,4 +1206,25 @@ function guideSteps(S) {
       [P.baselines?.length ? '' : 'Schedule not baselined', noBase.length ? `${guidePlural(noBase.length, 'system')} not baselined` : ''].filter(Boolean).join(', '), P.baselines?.length ? 'base' : 'sch', noBase[0]?.id),
   ];
 }
-if (typeof module !== 'undefined') module.exports = { guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan };
+// Guide, daily list: everything due today or earlier that is not finished, in fixed groups. Items carry the ids a quick update needs.
+function dailyItems(S, today) {
+  const due = d => !!d && d <= today, systems = S.systems || [], cards = ovCards(S.plan, today);
+  const g = { deliv: [], actions: [], cards: [], citems: [], reports: [], handoffs: [] };
+  for (const s of systems) {
+    const byId = Object.fromEntries(s.nodes.map(n => [n.id, n]));
+    for (const n of s.nodes) if (n.t === 'd' && due(n.plannedFinish) && n.status !== 'Complete') g.deliv.push({ id: n.id, sys: s.id, name: n.name, who: personName(s, n.manager), where: s.name, date: n.plannedFinish });
+    for (const c of s.contracts || []) {
+      if (c.status === 'Closed') continue;
+      const where = c.name || c.number || c.vendor || 'Contract';
+      for (const it of c.items || []) if (due(it.due) && !it.done) g.citems.push({ id: it.id, sub: c.id, sys: s.id, name: it.name || 'Contract deliverable', who: personName(s, c.pm), where, date: it.due });
+      const next = c.status === 'On hold' ? '' : nextReport(c);
+      if (due(next)) g.reports.push({ id: c.id, sys: s.id, name: `${where}: ${c.freq.toLowerCase()} report`, who: personName(s, c.pm), where: s.name, date: next });
+    }
+    for (const h of s.handoffs || []) if (h.status !== 'Complete' && due(h.need)) g.handoffs.push({ id: h.id, sys: s.id, name: h.name || 'Interface', who: personName(s, h.toPerson), where: s.name, date: h.need, planned: handoffPlanned(h, byId) });
+  }
+  for (const x of cards.actions) if (due(x.date)) g.actions.push({ id: x.m.id, sub: x.o.id, name: x.m.desc || 'Action', who: x.m.owner || '', where: x.o.name, date: x.date });
+  for (const x of [...cards.risks, ...cards.decisions]) if (due(x.date)) g.cards.push({ id: x.o.id, name: x.o.name, who: x.o.owner || '', where: x.o.kind === 'risk' ? 'Risk: expected date' : 'Opportunity: decide by', date: x.date });
+  const titles = { deliv: 'Deliverables due', actions: 'Mitigating actions due', cards: 'Risk and decision dates', citems: 'Contract deliverables due', reports: 'Contract reports due', handoffs: 'Interfaces due' };
+  return Object.entries(titles).map(([id, title]) => ({ id, title, items: g[id].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)) }));
+}
+if (typeof module !== 'undefined') module.exports = { dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan };

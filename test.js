@@ -1060,6 +1060,23 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   S.guide = { skip: { contracts: true } };
   assert(validate(S).includes('guide data is malformed'));
 }
+{ // Guide daily list: due today or earlier and unfinished only
+  const { dailyItems, validate } = require('./logic.js');
+  const S = { milestones: [], systems: [{ id: 's1', name: 'Fuel gas', baselines: [], changes: [],
+    nodes: [{ id: 'd1', p: '', t: 'd', name: 'Late', plannedFinish: '2027-01-09' }, { id: 'd2', p: '', t: 'd', name: 'Today', plannedFinish: '2027-01-10' },
+      { id: 'd3', p: '', t: 'd', name: 'Later', plannedFinish: '2027-01-11' }, { id: 'd4', p: '', t: 'd', name: 'Done', plannedFinish: '2027-01-01', status: 'Complete' }],
+    contracts: [{ id: 'c1', name: 'Vendor', freq: 'Weekly', lastReport: '2027-01-01', items: [{ id: 'i1', due: '2027-01-05' }, { id: 'i2', due: '2027-01-05', done: '2027-01-05' }] },
+      { id: 'c2', status: 'Closed', items: [{ id: 'i3', due: '2027-01-05' }] }],
+    handoffs: [{ id: 'h1', need: '2027-01-02' }, { id: 'h2', need: '2027-01-02', status: 'Complete' }] }],
+    plan: { holidays: [], acts: [], ties: [], opps: [{ id: 'r1', kind: 'risk', name: 'Water', status: 'Open', decideSource: 'date', decideBy: '2027-01-08', changes: [],
+      actions: [{ id: 'm1', due: '2027-01-03' }, { id: 'm2', due: '2027-01-03', done: true }] }] } };
+  const g = Object.fromEntries(dailyItems(S, '2027-01-10').map(x => [x.id, x.items.map(i => i.id)]));
+  assert.deepStrictEqual(g, { deliv: ['d1', 'd2'], actions: ['m1'], cards: ['r1'], citems: ['i1'], reports: ['c1'], handoffs: ['h1'] });
+  S.guide = { log: { '2027-01-10': { seen: { deliv: '1' }, done: '1', open: '7' } } };
+  assert(!validate(S).includes('guide data is malformed'));
+  S.guide = { log: { yesterday: {} } };
+  assert(validate(S).includes('guide data is malformed'));
+}
 console.log('all tests passed');
 
 { // risk cards: same store as opportunities, but they cost time; realizing one applies it, mitigating one does not

@@ -854,5 +854,20 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     p.ev('undo()'); assert.equal(p.state().plan.acts[0].dur, '15', 'undo brings the changes back');
   });
 
+  await run('guide daily list: quick updates, checked groups and history', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const tap = (act, ds) => p.ev(`run(${JSON.stringify(act)}, { closest: () => null, dataset: ${JSON.stringify(ds)} })`);
+    const sid = p.state().systems[0].id;
+    p.ev("S.systems[0].nodes.find(n => n.id === 'd1').plannedFinish = '2000-01-01'; commit(); setGuide(true); setGuideMode('daily')");
+    assert(p.ev('dailyHTML()').includes('days late'));
+    await tap('gfix', { kind: 'deliv', id: 'd1', sys: sid, sub: '' });
+    assert.equal(p.state().systems[0].nodes.find(n => n.id === 'd1').status, 'Complete');
+    await tap('gday', {});
+    const log = Object.values(p.state().guide.log);
+    assert.equal(log.length, 1); assert.equal(log[0].done, '1');
+    await tap('gseen', { id: 'deliv' }); await tap('gskip', { id: 'contracts' }); await tap('gskip', { id: 'contracts' });
+    assert(p.state().guide.log, 'undoing a skipped step keeps the history');
+  });
+
   finish();
 })();

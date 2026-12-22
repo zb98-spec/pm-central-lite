@@ -49,7 +49,7 @@
 10. [ ] Diagram zoom
 12. [ ] Add new projects at the top level, and log out and log into a different project
 13. [ ] Multiple reviewers per deliverable (reviewer becomes a list of person ids; each must still differ from preparer and approver)
-14. [ ] Guide side bar (project planning guide): release 1 step 2 built on feature/guide-sidebar, not merged (DEV_PLAN_2026-12-22_guide.md)
+14. [ ] Guide side bar (project planning guide): new project checklist and daily list built on feature/guide-sidebar, not merged; imports on hold (DEV_PLAN_2026-12-22_guide.md)
 
 ## Done
 - [x] Schedule tab: Level 1 and 2 bars, ties, milestones, opportunities with what-if sets, PDF export, own baselines (branches feature/plan-engine to feature/plan-baseline, DEV_PLAN_2026-12-22; built, not yet merged or shipped)
