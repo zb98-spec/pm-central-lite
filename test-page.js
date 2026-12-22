@@ -454,7 +454,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     await press(p, 'snap', 'Two');
     p.ev("S.systems[0].nodes.find(n=>n.id==='d1').name='Spec 3'; commit()");
     const h = p.ev("S.panes[0].hq = 'Spec'; baseHTML(S.panes[0], S.systems[0])");
-    assert(h.includes('data-cmp="cmpA"') && h.includes('data-hq') && h.includes('Start from baseline 1'), 'compare, history search and restore button show');
+    assert(h.includes('data-cmp="cmpA"') && h.includes('data-hq') && h.includes('Revert to baseline 1') && h.includes('data-revsel'), 'compare, history search and revert buttons show');
     const r = p.ev(`run('startfrom', {dataset:{id:'', rev:'1'}, closest:()=>({dataset:{pane:'0'}})})`);
     p.ev("$('#di').value = ''; dlg.returnValue = 'ok'; dlg.onclose()"); await r;
     assert.equal(p.ev('BK'), 1, 'backup written first');

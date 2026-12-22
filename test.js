@@ -1248,3 +1248,13 @@ console.log('all tests passed');
   assert.deepEqual([...r.ties].sort(), ['1', '3']);
   assert.equal(r.days, 15, 'A (5) + B (10) working days');
 }
+
+// changeType: the Baselines filter
+{
+  const { changeType } = require('./logic.js');
+  const e = (kind, field) => ({ kind, field });
+  assert.deepEqual(['added', 'removed', 'moved', 'reordered'].map(k => changeType(e(k))), ['scope', 'scope', 'scope', 'scope']);
+  assert.equal(changeType(e('changed', 'name')), 'scope'); assert.equal(changeType(e('changed', 'manager')), 'scope');
+  assert.equal(changeType(e('changed', 'dur')), 'schedule'); assert.equal(changeType(e('changed', 'plannedFinish')), 'schedule'); assert.equal(changeType(e('changed', 'status')), 'schedule');
+  assert.equal(changeType(e('changed', 'value')), 'budget'); assert.equal(changeType(e('changed', 'riskLevel')), 'risk');
+}

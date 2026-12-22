@@ -493,8 +493,10 @@ const KIND_LABEL = { added: 'Added', removed: 'Removed', moved: 'Moved', reorder
 const FIELD_NAME = k => ({ name: 'Name', note: 'Notes', ms: 'Milestone', t: 'Type', cam: 'CAM', status: 'Status', number: 'Number', vendor: 'Vendor', pm: 'PM', value: 'Value', start: 'Start', end: 'End', freq: 'Reporting frequency', lastReport: 'Last report', notes: 'Notes', wbs: 'WBS elements', due: 'Contracted date', done: 'Delivered on', links: 'Linked deliverables', need: 'Need date', fromOrg: 'From organization', toOrg: 'To organization', fromPerson: 'From person', toPerson: 'To person', keptOpen: 'Kept open', crit: 'Critical items', dur: 'Duration (working days)', ...Object.fromEntries([...CARD_TEXT, ...CARD_DATES]) })[k] ?? k;
 const chgVal = (e, v) => (v === null ? '<i>(empty)</i>' : e.field === 'ms' ? esc(msName(v)) : PERSON_KEYS.includes(e.field) || ['pm', 'fromPerson', 'toPerson'].includes(e.field) ? esc(anyName(v)) : ['fromOrg', 'toOrg'].includes(e.field) ? esc(orgName(v) || v) : esc(v));
 // One row per change: when, item (code and name), what changed, old and new value
+let chgOff = {}; // change types the Baselines tab is hiding (set by baseHTML)
 function changeTable(L) {
-  if (!L.length) return '<p class="empty">No changes.</p>';
+  const all = L; L = L.filter(e => !chgOff[changeType(e)]);
+  if (!L.length) return `<p class="empty">${all.length ? 'No changes of the types shown.' : 'No changes.'}</p>`;
   const row = e => {
     const plain = e.kind === 'added' || e.kind === 'removed';
     return `<tr><td>${esc(fmtStamp(e.at))}</td><td>${esc(e.code)} ${esc(e.name)}</td><td>${e.kind === 'changed' ? 'Changed ' + esc(FIELD_NAME(e.field)) : KIND_LABEL[e.kind]}</td><td>${plain ? '' : chgVal(e, e.old)}</td><td>${plain ? '' : chgVal(e, e.new)}</td></tr>`;
@@ -601,17 +603,21 @@ function wbsHTML(p, s) {
 
 function baseHTML(p, s) {
   const last = s.baselines.at(-1), nb = s.baselines.length, L = s.changes || [];
+  chgOff = p.chgOff || {};
+  const kinds = CHANGE_TYPES.map(([k, l]) => `<button data-act="chgtype" data-v="${k}" class="${chgOff[k] ? '' : 'on'}" title="Show or hide ${l.toLowerCase()} changes everywhere on this page">${l}${L.length || s.baselines.length ? ` (${L.filter(e => changeType(e) === k).length})` : ''}</button>`).join('');
   const hist = [...s.baselines].reverse().map(b => {
     const k = b.rev - 1, ch = b.changes || [];
-    return `<details><summary><b>Baseline ${b.rev}</b> · ${new Date(b.date).toLocaleString()} · ${b.nodes.filter(n => n.t === 'w').length} elements, ${b.nodes.filter(n => n.t === 'd').length} deliverables · ${k ? sum(ch) : 'initial'}${b.note ? ' · ' + esc(b.note) : ''}</summary>${k ? changeTable(ch) : '<p class="empty">First baseline, nothing to compare.</p>'} <button data-act="startfrom" data-rev="${b.rev}" title="Replaces the working data with a copy of this baseline (a backup is written first; Undo brings it back)">Start from baseline ${b.rev}</button></details>`;
+    return `<details><summary><b>Baseline ${b.rev}</b> · ${new Date(b.date).toLocaleString()} · ${b.nodes.filter(n => n.t === 'w').length} elements, ${b.nodes.filter(n => n.t === 'd').length} deliverables · ${k ? sum(ch) : 'initial'}${b.note ? ' · ' + esc(b.note) : ''}</summary>${k ? changeTable(ch) : '<p class="empty">First baseline, nothing to compare.</p>'} <button data-act="startfrom" data-rev="${b.rev}" title="Replaces the working data with a copy of this baseline (a backup is written first; Undo brings it back)">Revert to baseline ${b.rev}</button></details>`;
   }).join('');
   const opts = v => `<option value="0" ${+v ? '' : 'selected'}>current</option>` + s.baselines.map(b => `<option value="${b.rev}" ${+v === b.rev ? 'selected' : ''}>${b.rev}</option>`).join('');
   const ca = p.cmpA ?? 1, cb = p.cmpB ?? 0, H = itemHistory(s, p.hq);
   const cmp = nb ? `<h3>Compare</h3><p>Baseline <select data-cmp="cmpA">${s.baselines.map(b => `<option value="${b.rev}" ${+ca === b.rev ? 'selected' : ''}>${b.rev}</option>`).join('')}</select> against baseline <select data-cmp="cmpB">${opts(cb)}</select> ${changeTable(compareRevs(s, ca, cb))}</p>
     <h3>Item history</h3><p><input data-hq placeholder="Item code or name, then Enter" value="${esc(p.hq || '')}" size="30">${p.hq ? (H.length ? `<table><tr><th>Rev</th><th>When</th><th>Item</th><th>Change</th><th>From</th><th>To</th></tr>${H.map(e => `<tr><td>${e.rev === 'pending' ? 'pending' : e.rev}</td>${changeTable([e]).match(/<tr><td>.*<\/tr>/)[0].slice(4)}`).join('')}</table>` : '<p class="empty">No logged changes for that item.</p>') : ''}</p>` : '';
   return `<div class="pb"><h3>Working revision ${nb + 1} <span class="lv">· ${esc(s.name)}</span></h3>
+    <div class="tb" style="border:0;padding:0 0 6px"><span>Show changes:</span>${kinds}<span class="lv">(counts are for the pending changes)</span></div>
     <p>${last ? `Pending changes since baseline ${last.rev}: ${sum(L)}` : 'No baseline yet.'}</p>${last ? changeTable(L) : ''}
     <input class="note" placeholder="Note (optional)" size="30"> <button data-act="snap">Approve as baseline ${nb + 1}</button> <button data-act="reject" ${last && L.length ? '' : 'disabled'} title="Puts the data back to the last baseline">Reject all changes</button>
+    ${nb > 1 ? `<span style="margin-left:12px">or revert to <select data-revsel>${[...s.baselines].reverse().map(b => `<option value="${b.rev}">Baseline ${b.rev}</option>`).join('')}</select> <button data-act="startfrom" title="Replaces the working data with a copy of that baseline (a backup is written first; Undo brings it back)">Revert</button></span>` : ''}
     ${cmp}<h3>History</h3>${hist || '<p class="empty">No baselines snapped.</p>'}</div>`;
 }
 
@@ -2195,10 +2201,11 @@ async function run(act, a) {
     case 'snap': // approve: the pending changes become this baseline's changes, and the pending list is cleared
       s.baselines.push({ rev: s.baselines.length + 1, date: new Date().toISOString(), note: pe.querySelector('.note').value.trim(), nodes: JSON.parse(JSON.stringify(s.nodes)), changes: s.changes || [], ...extrasOf(s) });
       s.changes = []; break;
+    case 'chgtype': { const o = (p.chgOff ||= {}); o[a.dataset.v] ? delete o[a.dataset.v] : (o[a.dataset.v] = 1); break; }
     case 'startfrom': { // replace the working data with a copy of a baseline; backup first, undo brings it back
-      const rev = +a.dataset.rev, b = s.baselines.find(x => x.rev === rev);
+      const rev = +(a.dataset.rev || pe.querySelector('[data-revsel]')?.value), b = s.baselines.find(x => x.rev === rev);
       if (!b) return;
-      if (await ask(`Replace the working data of “${s.name}” with baseline ${rev}? A backup is written first; Undo brings the data back. Baselines are kept. OK to continue?`, '') === null) return;
+      if (await ask(`Revert “${s.name}” to baseline ${rev}? The working data is replaced with a copy of it. A backup is written first; Undo brings the data back. Baselines are kept. OK to continue?`, '') === null) return;
       try { await io.backupNow(exportText(S, new Date().toISOString())); } catch (e) { return alert('Backup failed, nothing was changed:\n' + e.message); }
       restoreFrom(s, rev); p.sel = null; break;
     }
