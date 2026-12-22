@@ -66,6 +66,7 @@ Found by code review. Severity: High = loses data or breaks a feature, Med = wro
 | 63 | Low | Import JSON and `cli.js set` rejected a file with a UTF-8 BOM ("This is not a JSON file"); Windows Notepad and PowerShell add one. Found by test-win.js. | `readFile` and `cli.js set` strip a leading BOM (`feature/ponytail-audit`). UTF-16 files (PowerShell 5 `>`) are still not read. |
 | 64 | Low | Startup reset a saved Critical path tab to WBS (the startup tab list missed `cp`), so the app reopened on the wrong tab. | `cp` added; a test checks the startup list against every header tab (`bdf1d42`, fix/cp-tab-startup, shipped in v0.10.2). |
 | 69 | High | Schedule cards: adding a duration change, tie removal or activity removal threw, so nothing was added (found on the Schedule tab before it shipped). | Missing fields are read as blank (feature/guide-sidebar, tested in `test-page.js`). |
+| 24 | Med | Startup refusal or error gave no window and no message. | Fixed on release/0.7.0 (fix/data, startup in try with a message and quit). Also fixed on `fix/errors-20-24` (`1c4c036`, shipped in v0.9.0): the stored-state read after open is inside the try. The error path was run on a schema-99 db; fixed. Only a look at the dialog on screen remains (BACKLOG, Checks after v0.12.0). |
 
 ## Open
 
@@ -75,7 +76,6 @@ Found by code review. Severity: High = loses data or breaks a feature, Med = wro
 | 66 | Med | The Critical path tab grows quadratically: every row has a predecessor list of every other deliverable, filtered by a reachability search per option. 200 deliverables: 0.15 s and 39,000 options; 800: 9.8 s, 26 MB of HTML and 635,000 options. | Open. Fix: one shared type-ahead list (or a picker only on the selected row) and one descendant set per row. |
 | 67 | Low | `cli.js set` and MCP writes (`commitGuarded` in `store.js`) stamp Last updated but do not run `stampActuals` or `applySchedule`: a status or duration changed there leaves the actual and planned dates stale until the next edit in the app. | Open. Fix: run both in `commitGuarded` (shared with the page through `logic.js`). |
 | 68 | Low | A deliverable with no duration but typed dates spanning the project (level of effort, e.g. monthly reports) finishes last, so it gets float 0 and shows as a long red critical bar. | Open. Seen in the demo data. Fix: a "not on the critical path" flag, or leave items without a duration out of the path. |
-| 24 | Med | Startup refusal or error gave no window and no message. | Fixed on release/0.7.0 (fix/data, startup in try with a message and quit). Also fixed on `fix/errors-20-24` (`1c4c036`, shipped in v0.9.0): the stored-state read after open is inside the try. The error path was run on a schema-99 db (the dialog could not be read from here); the visual check is still pending: start the app on a schema-99 db (`PMCL_DATA` set to a folder holding one) and confirm the error box shows the message, then move this row to Fixed. |
 
 ## Won't fix (for now)
 

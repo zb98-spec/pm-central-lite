@@ -1,7 +1,9 @@
 # PM-Central Lite
 
 Electron app (index.html + main.js + preload.js). Single-user, local. Data = normalized SQLite tables (schema 8)
-in `pmcl.db` (OS app-data folder, `pm-central-lite/`). `store.js` maps them to the state object below. Do not touch the db directly; use `cli.js`.
+in `pmcl.db` (OS app-data folder, `pm-central-lite/`). `store.js` maps them to the state object below. Do not touch the db directly; use `cli.js`. Current release: v0.12.0 (schema 8).
+
+Tabs: Overview, WBS, Baselines, Deliverables, Milestones, Contracts, Resources, Interfaces, Critical path, Schedule, Flow; the Guide side bar (slide tab at mid-page); header buttons Side by side, Stacked, File (Export schedule PDF, Export/Import JSON) and Settings (project start per system, status date, holidays, dark mode). Undo/Redo are keyboard only.
 
 ## Folders and data (keep code and live data apart)
 - **Code / dev folder:** `PM-Central-lite/` (this folder). Feature branches, tests, dev runs. `npm start` uses the **dev** data copy.
@@ -76,6 +78,7 @@ Software tasks live in `BACKLOG.md` (checkbox list). Add/tick items there when a
    d. Update the live folder: `cd ../PM-Central-live && git checkout --detach main`.
    e. If the schema changed: from the live folder run `PMCL_ALLOW_MIGRATE=1 node cli.js get`. This runs the migration, which backs up first. Check the schema and node count.
    f. Install: `npm run install:mac` (from the code folder). Open the app and check the version and data.
+   g. Push `main` and the tag to GitHub (`git push origin main vX.Y.Z`; it must be a fast-forward). Delete merged `feature/*` branches, local and remote, only after `git log main..<branch>` shows 0 commits and the user agrees.
 7. Docs: move the item in `BACKLOG.md` to Done with the version or branch that built it. Add new bugs to the Open table of `ERROR_LOG.md`; when a bug is fixed, move it to Fixed with the fix commit and branch. Update `CLAUDE.md` if the data shape changed (schema number, state shape, storage).
 8. Summary, in this format:
     - **Changed:** what was built or fixed
