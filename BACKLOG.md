@@ -11,7 +11,7 @@
 
 ### Priority 2: planning
 1. [ ] Data model: one migration for budget per deliverable, dependencies (their own table), and the calendar setting
-2. [ ] Planning: dependencies (at least one per deliverable), durations, working calendar (weekends and holidays), Gantt view, Level 1 and Level 2 schedule view with milestones laid out against it
+2. [ ] Planning: dependencies (at least one per deliverable), durations, working calendar (weekends and holidays), Gantt view, Level 1 and Level 2 schedule view with milestones laid out against it (partly built: Critical Path tab, and the Schedule tab on feature/risk-cards, not merged; open: a dependency on every deliverable, holidays for deliverable dates)
 3. [ ] Milestone definition and passing criteria, readable by the MCP (description and goal shipped in v0.6.0; passing criteria not started)
 
 4. [ ] Mini schedules inside each deliverable (its own steps and durations) that work out the deliverable's planned finish date (asked 2026-12-19)

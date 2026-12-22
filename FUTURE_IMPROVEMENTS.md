@@ -21,7 +21,7 @@ Ordered roughly by value for a one-person tool. Items already in `BACKLOG.md` ar
 - Make `cli.js` do operations (`cli.js add ...`) so common edits need no JSON handling. Open; the MCP tools cover the same edits for now, and the choice between them is open.
 
 ## Scope features
-- Export/import: ~~CSV of the Deliverables tab~~ done on feature/csv-export (backlog Done, not shipped). Still open: JSON export/import of the state (backlog), Excel (backlog, reporting), and a system as JSON or a template.
+- Export/import: ~~CSV of the Deliverables tab~~ done (v0.7.0). ~~JSON export/import of the state~~ done (v0.9.0). Still open: Excel (backlog, reporting), and a system as JSON or a template.
 - Diagram zoom/pan, fit-to-screen, and print/PDF export of the tree and diagram (zoom is in backlog; the rest is not).
 - Compare two baselines (not only against the previous one), and compare the two side-by-side systems.
 - ~~Show reordering in baseline diffs~~ done (ERROR_LOG #8). Per-element history still open.
@@ -32,7 +32,7 @@ Ordered roughly by value for a one-person tool. Items already in `BACKLOG.md` ar
 - WBS view controls: hide/show deliverables and collapse to level N are built and merged (`4778b4e`). Still open: the Summary panel ignores the hide toggle, and the Diagram view follows the same collapse state.
 
 ## Data model
-- ~~Move from one JSON blob to real tables~~ done: schema 2, now schema 5 (see `store.js` and CLAUDE.md). Still open: a save rewrites all rows (backlog: save only changed rows; ERROR_LOG #31). Needed before baselines get large.
+- ~~Move from one JSON blob to real tables~~ done: schema 2 and later (current schema in `store.js` and CLAUDE.md).
 - Store baselines as diffs rather than full copies (backlog, Priority 1).
 - Save only the rows that changed is built and merged (`f8afc84`, ERROR_LOG #31). Baseline and change rows are still keyed by position, so an insert renumbers and rewrites the rows after it (ERROR_LOG #59, won't fix for now; a key change would be a schema change).
 - Per-system files, or a project picker, if you ever want to share or archive one system.
@@ -46,7 +46,6 @@ Ordered roughly by value for a one-person tool. Items already in `BACKLOG.md` ar
 
 ## Quality
 - ~~A few automated tests~~ partly done (ERROR_LOG #18): `npm test` covers level rules (`info()`, `ok()`), cycles, `diff()` and `validate()`. The move/reparent logic in `index.html` is not covered, and it is not in `logic.js`.
-- Move the single `index.html` into separate JS/CSS files once it passes about 600 lines (about 580 lines on main now).
 - Keyboard accessibility and ARIA roles for tree rows and diagram nodes.
 
 ## Schedule tab (added 2026-12-22)
