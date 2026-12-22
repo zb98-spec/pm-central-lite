@@ -1,0 +1,247 @@
+{
+ "_note": "Example Schedule tab cards saved 2026-12-22 from the dev data. 'opps' holds one opportunity (a tie swap) and one risk card (adds a 60-day activity with two ties). 'acts' and 'ties' are the schedule they apply to (card changes use these ids). Not an app import file: copy the entries into plan.opps, plan.acts and plan.ties by hand or use as a reference.",
+ "savedFrom": "feature/guide-sidebar",
+ "plan": {
+  "holidays": [],
+  "acts": [
+   {
+    "id": "85watea",
+    "name": "Design Development",
+    "kind": "bar",
+    "p": "",
+    "start": "2027-01-01",
+    "finish": "2028-02-25"
+   },
+   {
+    "id": "nsh0o48",
+    "name": "Issue for Fabrication (IFF)",
+    "kind": "ms",
+    "p": ""
+   },
+   {
+    "id": "k6vtvle",
+    "name": "Procurement",
+    "kind": "bar",
+    "p": "",
+    "dur": "20"
+   },
+   {
+    "id": "h1lqpu2",
+    "name": "Fabrication",
+    "kind": "bar",
+    "p": ""
+   },
+   {
+    "id": "jadf55e",
+    "name": "FGG Fabrication - Unit 1",
+    "kind": "bar",
+    "p": "h1lqpu2",
+    "dur": "60"
+   },
+   {
+    "id": "9fayfp0",
+    "name": "FGG Fabrication - Unit 2",
+    "kind": "bar",
+    "p": "h1lqpu2",
+    "dur": "60"
+   },
+   {
+    "id": "bbr6ri4",
+    "name": "FGG Fabrication - Unit 3",
+    "kind": "bar",
+    "p": "h1lqpu2",
+    "dur": "60"
+   },
+   {
+    "id": "8hmwkus",
+    "name": "FGG Fabrication - Unit 4",
+    "kind": "bar",
+    "p": "h1lqpu2",
+    "dur": "60"
+   },
+   {
+    "id": "vdqfnxf",
+    "name": "RX Pre-Assembly - Unit 1",
+    "kind": "bar",
+    "p": "ge556pe",
+    "dur": "60"
+   },
+   {
+    "id": "brjink2",
+    "name": "FGG Machine Shop Comissioning",
+    "kind": "bar",
+    "p": "h1lqpu2",
+    "dur": "220"
+   },
+   {
+    "id": "ge556pe",
+    "name": "RX Pre-Assembly",
+    "kind": "bar",
+    "p": ""
+   },
+   {
+    "id": "zxpc14t",
+    "name": "Iteration E Drawings",
+    "kind": "bar",
+    "p": "",
+    "dur": "20",
+    "start": "2027-01-01"
+   }
+  ],
+  "ties": [
+   {
+    "id": "4b8x1xs",
+    "from": "85watea",
+    "to": "k6vtvle",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "a9iih3i",
+    "from": "k6vtvle",
+    "to": "9fayfp0",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "wg4ktn0",
+    "from": "jadf55e",
+    "to": "9fayfp0",
+    "type": "SS",
+    "lag": 20
+   },
+   {
+    "id": "xdvjfcj",
+    "from": "k6vtvle",
+    "to": "bbr6ri4",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "yj7nqx6",
+    "from": "9fayfp0",
+    "to": "bbr6ri4",
+    "type": "SS",
+    "lag": 20
+   },
+   {
+    "id": "ts3981v",
+    "from": "k6vtvle",
+    "to": "8hmwkus",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "3fbl6eo",
+    "from": "bbr6ri4",
+    "to": "8hmwkus",
+    "type": "SS",
+    "lag": 20
+   },
+   {
+    "id": "8wzqoa1",
+    "from": "jadf55e",
+    "to": "vdqfnxf",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "t0x69dm",
+    "from": "85watea",
+    "to": "nsh0o48",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "ssbsbc5",
+    "from": "k6vtvle",
+    "to": "brjink2",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "qchi91h",
+    "from": "k6vtvle",
+    "to": "jadf55e",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "qpxohdq",
+    "from": "brjink2",
+    "to": "jadf55e",
+    "type": "FS",
+    "lag": 0
+   }
+  ],
+  "opps": [
+   {
+    "id": "99eps0i",
+    "name": "Send FGG Drawings Early",
+    "status": "Under review",
+    "decideSource": "act",
+    "changes": [
+     {
+      "op": "tieDel",
+      "tie": "ssbsbc5"
+     },
+     {
+      "op": "tieAdd",
+      "tie": {
+       "id": "adcawti",
+       "from": "zxpc14t",
+       "to": "brjink2",
+       "type": "FS",
+       "lag": 0
+      }
+     }
+    ],
+    "risks": [],
+    "owner": "Zach Burns",
+    "cost": 0,
+    "leadDays": 0
+   },
+   {
+    "id": "q5ux80z",
+    "name": "GCA Drawings Change",
+    "status": "Open",
+    "decideSource": "act",
+    "changes": [
+     {
+      "op": "actAdd",
+      "act": {
+       "id": "01zboqk",
+       "p": "h1lqpu2",
+       "name": "Machine Re-tooling",
+       "kind": "bar",
+       "dur": "60"
+      },
+      "ties": [
+       {
+        "id": "v7z5l6z",
+        "from": "k6vtvle",
+        "to": "01zboqk",
+        "type": "FS",
+        "lag": 0
+       },
+       {
+        "id": "xw6za3x",
+        "from": "01zboqk",
+        "to": "jadf55e",
+        "type": "FS",
+        "lag": 0
+       }
+      ]
+     }
+    ],
+    "owner": "Zach Burns",
+    "scope": "Additional 3 months for machine re-tooling",
+    "kind": "risk",
+    "likelihoodPct": 80,
+    "costLow": 0,
+    "actions": [],
+    "leadDays": 0
+   }
+  ]
+ }
+}

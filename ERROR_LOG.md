@@ -65,6 +65,7 @@ Found by code review. Severity: High = loses data or breaks a feature, Med = wro
 | 62 | Med | Export JSON left out `orgs`, so re-importing an exported project whose people belong to organizations failed validation (shipped in v0.10.0). | `exportText` writes `orgs`; Import of a file without them (a v0.10.0 export) uses the current project's organizations. Tests: `test.js` round trip, `test-page.js` (#62) (`36c5b6a`, fix/export-orgs). |
 | 63 | Low | Import JSON and `cli.js set` rejected a file with a UTF-8 BOM ("This is not a JSON file"); Windows Notepad and PowerShell add one. Found by test-win.js. | `readFile` and `cli.js set` strip a leading BOM (`feature/ponytail-audit`). UTF-16 files (PowerShell 5 `>`) are still not read. |
 | 64 | Low | Startup reset a saved Critical path tab to WBS (the startup tab list missed `cp`), so the app reopened on the wrong tab. | `cp` added; a test checks the startup list against every header tab (`bdf1d42`, fix/cp-tab-startup, shipped in v0.10.2). |
+| 69 | High | Schedule cards: adding a duration change, tie removal or activity removal threw, so nothing was added (found on the Schedule tab before it shipped). | Missing fields are read as blank (feature/guide-sidebar, tested in `test-page.js`). |
 
 ## Open
 

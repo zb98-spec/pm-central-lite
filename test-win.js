@@ -2,7 +2,7 @@
 // Run: node test-win.js. Cannot catch: real file locking, fs.watchFile timing, antivirus, packaging, speed (see BACKLOG Priority 0).
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const { run, finish, loadPage, sample, ROOT } = require('./test-lib.js');
-const store = require('./store.js'), backup = require('./backup.js'), { readFile, writeFile, addDays, addWork } = require('./logic.js');
+const store = require('./store.js'), backup = require('./backup.js'), { readFile, writeFile, addDays, addWork, FILE_SCHEMA } = require('./logic.js');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'pmcl-win-'));
 
 (async () => {
@@ -105,7 +105,7 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'pmcl-win-'));
     await p.ev('fileApi.pick(false)');
     const base = await p.ev('fileApi.load()'), next = JSON.stringify({ ...doc, tab: 'diagram' });
     const r = await p.ev(`fileApi.save({ json: ${JSON.stringify(next)}, base: ${JSON.stringify(base)} })`);
-    assert.equal(r.ok, true); assert.equal(h.writes.length, 1); assert.equal(JSON.parse(h.content).schemaVersion, 7);
+    assert.equal(r.ok, true); assert.equal(h.writes.length, 1); assert.equal(JSON.parse(h.content).schemaVersion, FILE_SCHEMA);
     h.content = writeFile({ ...doc, tab: 'wbs', milestones: [{ id: 'm9', name: 'Outside' }] }); // someone else edits the file
     const stale = await p.ev(`fileApi.save({ json: ${JSON.stringify(next)}, base: ${JSON.stringify(next)} })`);
     assert.equal(stale.ok, false); assert.equal(JSON.parse(stale.json).milestones[0].id, 'm9'); assert.equal(h.writes.length, 1, 'nothing written');

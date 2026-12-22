@@ -7,15 +7,22 @@ html.dark{color-scheme:dark;--k0:#bcc2d0;--k1:#15181d;--k2:#2a3858;--k3:#3d4047;
 
 *{box-sizing:border-box}
 body{margin:0;font:13px/1.4 system-ui,sans-serif;color:var(--k0);background:var(--k1);height:100vh;display:flex;flex-direction:column}
-header{display:flex;gap:6px;align-items:center;padding:8px 12px;background:var(--k2);color:var(--onnavy)}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:var(--k2);color:var(--onnavy)}
 header b{margin-right:16px}
+header button{white-space:nowrap}
 button,select,input{font:inherit}
 button{border:1px solid var(--k3);background:var(--k4);border-radius:4px;padding:3px 9px;cursor:pointer}
 button:hover{background:var(--k5)}
 header button{background:transparent;color:var(--onnavy);border-color:var(--k6)}
 header button.on{background:var(--k4);color:var(--k2)}
+header button[data-act=tab]{width:104px;padding-left:4px;padding-right:4px;text-align:center}
 header .sp{flex:1}
-main{flex:1;display:flex;gap:8px;padding:8px;min-height:0}
+header .menu{position:relative}header .menu summary{list-style:none;cursor:pointer;border:1px solid var(--k6);border-radius:4px;padding:3px 9px;white-space:nowrap}
+header .menu summary::-webkit-details-marker{display:none}header .menu[open] summary{background:#fff;color:var(--k2)}
+header .menu>div{position:absolute;right:0;top:100%;margin-top:4px;z-index:20;background:var(--k2);border:1px solid var(--k6);border-radius:6px;padding:4px;display:flex;flex-direction:column;gap:2px;min-width:150px}
+header .menu>div button{text-align:left;border:0}
+main{flex:1;display:flex;gap:8px;padding:8px;min-height:0;min-width:0}
+main.col{flex-direction:column}main.col .pane{min-height:0}
 .pane{flex:1;min-width:0;background:var(--k4);border:1px solid var(--k7);border-radius:6px;display:flex;flex-direction:column}
 .ph,.tb{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--k8);flex-wrap:wrap}
 .rev{margin-left:auto;color:var(--k9);font-size:12px}
@@ -59,6 +66,9 @@ td input,td select{width:100%}
 .bh{background:var(--k5);padding:5px 10px;font-weight:600;cursor:pointer;display:flex;gap:10px}
 .bh span{font-weight:400;color:var(--k9)}
 .bb{padding:8px;overflow:auto}
+.msx{margin-bottom:12px}.msb button.on{background:var(--k2);color:var(--onnavy)}
+.msxt{border-collapse:collapse;width:100%}.msxt th,.msxt td{border:1px solid var(--k8);padding:6px 8px;text-align:center;vertical-align:middle}.msxt th{background:var(--k31)}.msxt .l{text-align:left}.msxt .d{font-weight:600}.msxt .v{font-size:11px}
+.msxt .late{background:var(--k38);color:var(--k25)}.msxt .watch{background:var(--k39);color:var(--k40)}.msxt .ok,.msxt .done{background:var(--k15);color:var(--k16)}.msxt .none{color:var(--k10)}.msxt .proj>*{border-top:3px solid var(--k2)}
 .mstable textarea{width:100%;min-width:220px;font:inherit;font-size:12px}
 .sheetwrap{overflow:auto;max-height:calc(100vh - 230px);border:1px solid var(--k29);background:var(--k4)}
 .sheet{border-collapse:separate;border-spacing:0;font-size:12px;table-layout:fixed}
@@ -101,6 +111,7 @@ td input,td select{width:100%}
 .ctl tbody tr.sel td{background:var(--k12)}
 .ctl td.odt{background:var(--k38)!important;color:var(--k25);font-weight:600}
 .pill{font-size:11px;font-weight:600;padding:1px 8px;border-radius:10px;white-space:nowrap}
+.pill.in{background:var(--k15);color:var(--k16)}.pill.out{background:var(--k38);color:var(--k25)}
 .pill.ac{background:var(--k19);color:var(--k20)}.pill.oh{background:var(--k39);color:var(--k40)}.pill.cl{background:var(--k27);color:var(--k9)}
 .ctd{margin-top:10px;border:1px solid var(--k7);border-top:4px solid var(--k2);border-radius:6px;padding:4px 12px 10px;background:var(--k4)}
 .ct tr.sel td{background:var(--k12)}
@@ -111,19 +122,25 @@ td input,td select{width:100%}
 /* Overview: summary bar, four boxes split by navy bars, a full-width strip; fills the pane. Red = act, yellow = watch, green = fine. */
 .ovw{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px}
 .ovw .tb{border:0;padding:0}
-.osum{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--k7);border-radius:6px}
+.osum{flex:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--k7);border-radius:6px}
 .osum>div{padding:6px 10px;border-left:1px solid var(--k7);display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;align-items:center}
 .osum>div:first-child{border-left:0}
 .osum .t{grid-column:1/3;font-size:12px;color:var(--k9)}
 .osum .tot{font-size:26px;font-weight:700;line-height:1;grid-row:2/4;font-variant-numeric:tabular-nums;color:var(--k10)}
 .osum .l{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--k10)}
 .osum .l.r,.osum .R .tot{color:var(--k25);font-weight:600}.osum .l.y,.osum .Y .tot{color:var(--k40);font-weight:600}.osum .l.g,.osum .G .tot{color:var(--k16);font-weight:600}
-.oq{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 4px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 4px minmax(0,1fr);gap:8px}
+.oq{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.or2{flex:1 1 0;min-height:0;display:flex;gap:8px;transition:flex .2s}.or2.min{flex:0 0 32px;min-height:32px}
+.or2>.osec{flex:1 1 0;min-width:0}.or2>.obar{flex:none;width:4px}.oq>.obar{flex:none;height:4px}
+.oq.cards .or2:not(.min){min-height:170px} /* six boxes: the page scrolls rather than squeezing a row */
 .obar{border-radius:2px;background:var(--k2)}
 .osec{display:flex;flex-direction:column;min-height:0}
-.osec h4{flex:none;margin:0 0 6px;padding:6px 10px;border-radius:5px;font-size:14px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;background:var(--k31)}
-.osec h4 small{font-weight:400;color:var(--k9);font-size:12px}
-.osec h4 .cnt{font-size:12px;font-weight:600;margin-left:auto;color:var(--k9)}
+.osec h4{flex:none;height:32px;margin:0 0 6px;padding:0 10px;border-radius:5px;font-size:14px;display:flex;gap:10px;align-items:baseline;flex-wrap:nowrap;white-space:nowrap;align-items:center;background:var(--k31)}
+.osec h4 small{font-weight:400;color:#667;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.osec h4 .cnt{flex:none;font-size:12px;font-weight:600;margin-left:auto;color:#667}
+.osec h4 .omin{flex:none;align-self:center;width:22px;height:20px;padding:0;line-height:1;border-radius:4px}
+.osec.min{align-self:start}.osec.min h4{margin-bottom:0}
+.or2>.osec:last-child h4 .omin{order:-1} /* the buttons of the right-hand boxes sit at their top left, so all six meet at the middle */
 .osec.r h4{background:var(--k38)}.osec.r .cnt{color:var(--k25)}
 .osec.y h4{background:var(--k39)}.osec.y .cnt{color:var(--k40)}
 .osec.g h4{background:var(--k15)}.osec.g .cnt{color:var(--k16)}
@@ -186,25 +203,91 @@ td input,td select{width:100%}
 .cpt td.pre{white-space:normal;min-width:180px}
 .cpchip{display:inline-flex;align-items:center;border:1px solid var(--k43);color:var(--k44);background:var(--k45);border-radius:10px;padding:0 0 0 7px;margin:1px 3px 1px 0;font-size:11px}
 .cpchip button{border:0;background:none;padding:0 6px;cursor:pointer;color:var(--k44)}
+/* Schedule tab: a fixed list of rows beside a chart that scrolls sideways; both use the same row height */
+.sch{flex:1;min-height:0;display:flex;flex-direction:column}
+.sch .tb{flex:none}.sch .tb .fin{margin-left:auto;font-weight:600;font-size:14px}
+.sch .tb button.on{background:var(--k2);color:#fff}
+.schbody{flex:1;min-height:0;display:flex}
+.schw{flex:1;min-width:0;overflow:auto;display:flex;align-items:flex-start}
+.schl{flex:none;width:430px;position:sticky;left:0;z-index:2;background:#fff;border-right:1px solid var(--k29)}
+.schh,.schr{display:grid;grid-template-columns:minmax(0,1fr) 40px 74px 74px;gap:4px;align-items:center;padding:0 6px;white-space:nowrap}
+.schh{height:34px;font-size:11px;font-weight:600;color:#667;background:var(--k31);border-bottom:1px solid var(--k29);position:sticky;top:0;z-index:3}
+.schr{height:26px;border-bottom:1px solid #eef0f4;font-size:12px;cursor:pointer}
+.schr .nm{overflow:hidden;text-overflow:ellipsis}.schr .nm .code{margin:0 6px 0 2px;min-width:0}
+.schr.sum{font-weight:600}.schr.sel{background:var(--k12)}
+.schr .flag{color:#b45309;font-weight:400}
+.schr .chev{display:inline-block}
+.schc{flex:none}.schc svg{display:block}.schc .hd{position:sticky;top:0;z-index:1;background:var(--k31)}
+.schc g[data-act]{cursor:pointer}
+#card .tierow{display:grid;grid-template-columns:minmax(0,1fr) 70px 70px 28px;gap:6px;align-items:end;margin:4px 0}
+#card .tierow select,#card .tierow input{margin:0}
+.schbody>.schcol{flex:1;min-width:0;display:flex;flex-direction:column}
+.schbody>.schcol+.schcol{border-left:4px solid var(--k2)}
+.schcol .schl{width:230px}.schcol .schh,.schcol .schr{grid-template-columns:minmax(0,1fr) 44px}
+.schcol .sum-box{padding:6px 10px;border-bottom:1px solid var(--k8);font-size:12px}
+.sum-box .big{font-size:18px;font-weight:700;margin-right:8px}.good{color:var(--k16);font-weight:600}.badc{color:var(--k25);font-weight:600}
+.sum-box .opchk{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;max-height:92px;overflow:auto}
+.sum-box .opchk button.on,.opc .tog.on{background:var(--k16);border-color:var(--k16);color:#fff}
+.schside{width:290px;flex:none;border-left:1px solid var(--k8);overflow:auto;padding:8px;font-size:12px;background:#f8f9fb}
+.opc{border:1px solid var(--k7);border-radius:6px;background:#fff;padding:6px 8px;margin-top:6px;cursor:pointer}
+.opc.on,.opc.Approved{border-color:var(--k16);background:#eef8f0}.opc.Rejected,.opc.Mitigated{opacity:.65}
+.opc.risk{border-left:4px solid var(--k25)}.opc.risk.on,.opc.risk.Realized{border-color:var(--k25);background:#fdf0ef}.opc.risk .tog.on,.sum-box .opchk button.risk.on{background:var(--k25);border-color:var(--k25)}
+.opc .oph{display:flex;gap:6px;align-items:center}.opc .oph b{flex:1;font-size:13px}.opc .tog{font-size:11px;padding:0 8px}
+.opc dl{display:grid;grid-template-columns:72px minmax(0,1fr);gap:1px 6px;margin:4px 0 0}.opc dt{color:#667}.opc dd{margin:0}
+.schfoot{flex:none;display:flex;justify-content:flex-end;gap:6px;padding:6px 8px;border-top:1px solid var(--k8)}
+.schfoot button.on,.schside .sum-box button.on{background:var(--k2);color:#fff}
+#card .rk{border:1px solid var(--k8);border-radius:4px;padding:6px;margin:4px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px}
+#card .rk label{margin:0;font-size:11px}#card .rk .wide{grid-column:1/-1;display:flex;gap:8px;align-items:end}#card .rk .wide label{flex:1}
+#card .rk button,#card .chg button{width:auto}
+#card .chg{display:flex;gap:6px;justify-content:space-between;align-items:center;padding:2px 0}
+.mid{flex:1;display:flex;min-height:0}
+#guide{width:320px;flex:none;margin:8px 8px 8px 0;background:#fff;border:1px solid var(--k7);border-radius:6px;display:flex;flex-direction:column;min-height:0}
+#guide{transition:width .2s,margin .2s,visibility 0s}
+#guide.closed{width:0;margin-left:0;margin-right:0;border-width:0;overflow:hidden;visibility:hidden;transition:width .2s,margin .2s,visibility 0s .2s}
+#gtab{position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:30;width:20px;height:56px;padding:0;border-radius:6px 0 0 6px;border-right:0;background:var(--k2);color:#fff;border-color:var(--k2);font-size:14px;line-height:1;transition:right .2s}
+#gtab.open{right:329px;border-radius:6px 0 0 6px}
+#guide .gh{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--k8);font-weight:700;font-size:14px}
+#guide .gsum{padding:8px 12px;border-bottom:1px solid var(--k8);color:#556}
+#guide .gbar{height:7px;background:#e6e9f0;border-radius:4px;margin-top:6px}#guide .gbar i{display:block;height:7px;border-radius:4px;background:var(--k13)}
+#guide .gdone{flex:none;padding:10px 12px;border-top:1px solid var(--k8);display:flex;flex-direction:column;gap:4px}#guide .gdone button{background:var(--k16);border-color:var(--k16);color:#fff;padding:6px 10px;font-weight:600}#guide .gdone small{color:#667}
+#guide .gbody{flex:1;min-height:0;overflow:auto;padding:6px 12px 12px}
+#guide h4{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#778;margin:10px 0 2px;font-weight:600}
+#guide .st{display:flex;gap:8px;padding:5px 6px;border:1px solid transparent;border-radius:5px;cursor:pointer}
+#guide .st .c{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--k29);flex:none;text-align:center;font-size:11px;line-height:15px}
+#guide .st.ok .c{background:var(--k16);border-color:var(--k16);color:#fff}#guide .st.ok .t,#guide .st.skip .t{color:#667}
+#guide .st.now{background:#eaf1ff;border-color:var(--k13)}#guide .st small{display:block;color:var(--k18)}
+#guide .gbtn{display:flex;gap:6px;margin:6px 0 2px;flex-wrap:wrap}
+#guide .gmode{display:flex;flex-wrap:wrap;gap:4px;padding:6px 12px;border-bottom:1px solid var(--k8)}#guide .gmode button.on{background:var(--k2);color:#fff}
+#guide .dh{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:12px 0 2px}#guide .dh h4{margin:0}#guide .dh button,#guide .di button{white-space:nowrap;flex:none}
+#guide .di{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--k27)}
+#guide .di .t{flex:1;min-width:0;cursor:pointer}#guide .di small{display:block;color:#667}#guide .di small b{color:var(--k25);font-weight:600}
+#guide .none{color:var(--k16);padding:2px 0}
+#guide .sdate{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid var(--k8)}#guide .warn{color:var(--k25);flex-basis:100%}
+#guide textarea,#guide .why input{width:100%;box-sizing:border-box;font:inherit}#guide .why{padding:5px 0;border-bottom:1px solid var(--k27)}#guide .why small{display:block;color:#667;margin-bottom:3px}
 </style>
 <header>
-  <b>PM-Central Lite</b>
   <button data-act="tab" data-v="ov">Overview</button>
   <button data-act="tab" data-v="wbs">WBS</button>
-  <button data-act="tab" data-v="base">Baseline control</button>
+  <button data-act="tab" data-v="base">Baselines</button>
   <button data-act="tab" data-v="del">Deliverables</button>
   <button data-act="tab" data-v="ms">Milestones</button>
   <button data-act="tab" data-v="ct">Contracts</button>
   <button data-act="tab" data-v="rs">Resources</button>
   <button data-act="tab" data-v="if">Interfaces</button>
   <button data-act="tab" data-v="cp">Critical path</button>
+  <button data-act="tab" data-v="sch">Schedule</button>
   <button data-act="tab" data-v="fv">Flow</button>
   <span class="sp"></span>
-  <button data-act="undo" title="Ctrl/Cmd+Z">Undo</button><button data-act="redo" title="Ctrl/Cmd+Shift+Z">Redo</button>
-  <button data-act="split">Side by side</button><button id="dk" title="Toggle dark mode">Dark mode</button>
-  <button data-act="export" title="Save the whole project as a JSON file">Export JSON</button><button data-act="import" title="Replace the whole project with a JSON file (a backup is written first)">Import JSON</button>
+  <button data-act="split">Side by side</button><button data-act="stackv" title="Two views, one above the other (good for the Schedule chart)">Stacked</button>
+  <details class="menu"><summary>File ▾</summary><div>
+  <button data-act="schpdf" id="filepdf" title="Print the schedule and what-if schedules to a PDF" hidden>Export schedule PDF…</button>
+  <button data-act="export" title="Save the whole project as a JSON file">Export JSON…</button>
+  <button data-act="import" title="Replace the whole project with a JSON file (a backup is written first)">Import JSON…</button>
+</div></details>
+  <button data-act="settings" title="Project and system settings">Settings</button>
 </header>
-<main id="main"></main>
+<div class="mid"><main id="main"></main><aside id="guide" aria-label="Guide" class="closed"></aside></div>
+<button id="gtab" data-act="guide" title="Open the Guide" aria-label="Open or close the Guide">«</button>
 <dialog id="dlg"><form method="dialog"><p id="dl"></p><input id="di"> <button value="ok">OK</button> <button value="" formnovalidate>Cancel</button></form></dialog>
 <dialog id="pdlg"><form method="dialog"><h3 id="pdh" style="margin:0 0 8px"></h3><div id="pdb"></div><p><button value="save">Add person</button> <button value="" formnovalidate>Cancel</button></p></form></dialog>
 <dialog id="card"><form method="dialog" id="cardform"><div id="cardbody"></div><p><button value="save">Save</button> <button value="cancel" formnovalidate>Cancel</button></p></form></dialog>
@@ -228,11 +311,16 @@ const fileApi = (() => {
       return { ok: true, json };
     },
     onReload: f => { cb = f; setInterval(async () => { const j = await text(); if (j !== null && j !== known) { known = j; cb(j); } }, 2000); },
-    importFile: async () => { const [h] = await showOpenFilePicker({ types: [{ description: 'PM-Central export', accept: { 'application/json': ['.json'] } }] }); return (await h.getFile()).text(); },
+    importFile: async kind => { const sched = kind === 'sched'; const [h] = await showOpenFilePicker({ types: [sched ? { description: 'P6 or Project', accept: { 'text/plain': ['.xer', '.xml'] } } : { description: 'PM-Central export', accept: { 'application/json': ['.json'] } }] }); const f = await h.getFile(); return sched ? { name: f.name, text: await f.text() } : f.text(); },
     backupNow: async text => { // asks for a backup folder once per run (Chrome drops folder access between sessions)
       dir ||= await showDirectoryPicker({ mode: 'readwrite' });
       const f = await dir.getFileHandle(`pmcl-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`, { create: true });
       const w = await f.createWritable(); await w.write(text); await w.close();
+    },
+    exportPdf: (name, html) => { // the browser's own print dialog, with "Save as PDF"
+      const f = Object.assign(document.createElement('iframe'), { style: 'position:fixed;width:0;height:0;border:0' });
+      f.onload = () => { f.contentWindow.print(); setTimeout(() => f.remove(), 60000); };
+      f.srcdoc = html; document.body.append(f); return true;
     },
     exportCsv: (name, t) => { Object.assign(document.createElement('a'), { href: t.startsWith('data:') ? t : URL.createObjectURL(new Blob([t], { type: 'text/csv' })), download: name }).click(); return true; },
   };
@@ -241,12 +329,13 @@ const io = globalThis.api || fileApi; // Electron's preload sets window.api; the
 const $ = s => document.querySelector(s), main = $('#main');
 let S; // loaded from SQLite via Electron (main.js) at startup, see init at bottom
 let synced; // raw json string we believe is on disk; sent with each save as its conflict-check base
+let lastTog = null; // the last card switched by a click: a double-click puts it back, then opens it
 const uid = () => Math.random().toString(36).slice(2, 9);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const newSys = name => ({ id: uid(), name, nodes: [], baselines: [] });
 // Whole state is saved: systems (WBS, deliverables with milestone tags, baselines) and milestones.
 // A system list is never empty: a page with no systems gets "System 1" (#48)
-const applyState = j => { const J = JSON.parse(j); S.systems = J.systems?.length ? J.systems : [newSys('System 1')]; S.milestones = J.milestones || []; if (J.orgs) S.orgs = J.orgs; else delete S.orgs; fixFilters(); refreshChanges(); };
+const applyState = j => { const J = JSON.parse(j); S.systems = J.systems?.length ? J.systems : [newSys('System 1')]; S.milestones = J.milestones || []; if (J.guide) S.guide = J.guide; else delete S.guide; if (J.orgs) S.orgs = J.orgs; else delete S.orgs; if (J.plan) S.plan = J.plan; else delete S.plan; fixFilters(); refreshChanges(); };
 // A Show filter that names a milestone which no longer exists (after an undo or an outside change) goes back to All (#43)
 const fixFilters = () => S.panes.forEach(p => { if (p.msf && p.msf !== 'none' && !S.milestones.some(m => m.id === p.msf)) p.msf = ''; });
 // One save in flight at a time. A save requested meanwhile runs after it, from the latest state and the base the last reply gave.
@@ -274,7 +363,7 @@ const doSave = () => {
 const hist = { undo: [], redo: [], last: null };
 // After an outside change the page is in step with the data: keep the current state as the comparison point (so new items are still stamped) and drop the old undo steps
 const resetHist = () => Object.assign(hist, { undo: [], redo: [], last: snap() });
-const snap = () => JSON.stringify([S.systems, S.milestones, S.orgs]); // organizations are data too (undo, save)
+const snap = () => JSON.stringify([S.systems, S.milestones, S.orgs, S.plan, S.guide]); // organizations and the schedule are data too (undo, save)
 // "Last updated" on a deliverable: set when its content changes. Selection and view changes do not count.
 // "Last updated" uses stampChanged() from logic.js (shared with the command-line tool)
 // Pending change log (systems[].changes): the changes since each system's last baseline. Worked out from the data,
@@ -282,6 +371,7 @@ const snap = () => JSON.stringify([S.systems, S.milestones, S.orgs]); // organiz
 function refreshChanges() {
   const now = new Date().toISOString();
   S.systems.forEach(s => { s.changes = pendingOf(s, now); });
+  if (S.plan?.baselines?.length) S.plan.changes = planPending(S.plan, now);
 }
 // Returns true when the data (systems or milestones) changed.
 function track() {
@@ -318,7 +408,7 @@ function askHandoffs() {
 function step(from, to) {
   const prev = from.pop();
   if (prev === undefined) return;
-  to.push(snap()); const [sy, ms, og] = JSON.parse(prev); S.systems = sy; S.milestones = ms; if (og) S.orgs = og; else delete S.orgs; fixFilters(); hist.last = prev; save(); render();
+  to.push(snap()); const [sy, ms, og, pl, gd] = JSON.parse(prev); S.systems = sy; S.milestones = ms; if (og) S.orgs = og; else delete S.orgs; if (pl) S.plan = pl; else delete S.plan; if (gd) S.guide = gd; else delete S.guide; fixFilters(); hist.last = prev; save(); render();
 }
 const undo = () => step(hist.undo, hist.redo), redo = () => step(hist.redo, hist.undo);
 const sysOf = p => S.systems.find(s => s.id === p.sys) || S.systems[0];
@@ -328,7 +418,7 @@ const sysOf = p => S.systems.find(s => s.id === p.sys) || S.systems[0];
 // so hiding deliverables with the Show filter never renumbers anything.
 // Show filter (per pane): '' = all deliverables, 'none' = untagged, or a milestone id. WBS elements always show.
 // p.hideD hides deliverables on the WBS page only (the Deliverables tab still lists them)
-const showN = (p, n) => n.t === 'w' || ((S.tab !== 'wbs' || !p.hideD) && (!p.msf || (p.msf === 'none' ? !n.ms : n.ms === p.msf)));
+const showN = (p, n) => n.t === 'w' || (S.tab === 'wbs' ? !p.hideD : !p.msf || (p.msf === 'none' ? !n.ms : n.ms === p.msf)); // the WBS page has no milestone filter
 const visible = (p, I) => { const o = [], w = (pid, d) => (I.kids[pid] || []).forEach(n => { if (!showN(p, n)) return; o.push([n, d]); if (!p.collapsed[n.id]) w(n.id, d + 1); }); w('', 0); return o; };
 const msName = id => id === 'none' ? 'Untagged' : (S.milestones.find(m => m.id === id)?.name ?? '(deleted milestone)');
 const tagChips = n => n.ms ? `<span class="bd ms">${esc(msName(n.ms))}</span>` : '';
@@ -408,8 +498,10 @@ const KIND_LABEL = { added: 'Added', removed: 'Removed', moved: 'Moved', reorder
 const FIELD_NAME = k => ({ name: 'Name', note: 'Notes', ms: 'Milestone', t: 'Type', cam: 'CAM', status: 'Status', number: 'Number', vendor: 'Vendor', pm: 'PM', value: 'Value', start: 'Start', end: 'End', freq: 'Reporting frequency', lastReport: 'Last report', notes: 'Notes', wbs: 'WBS elements', due: 'Contracted date', done: 'Delivered on', links: 'Linked deliverables', need: 'Need date', fromOrg: 'From organization', toOrg: 'To organization', fromPerson: 'From person', toPerson: 'To person', keptOpen: 'Kept open', crit: 'Critical items', dur: 'Duration (working days)', ...Object.fromEntries([...CARD_TEXT, ...CARD_DATES]) })[k] ?? k;
 const chgVal = (e, v) => (v === null ? '<i>(empty)</i>' : e.field === 'ms' ? esc(msName(v)) : PERSON_KEYS.includes(e.field) || ['pm', 'fromPerson', 'toPerson'].includes(e.field) ? esc(anyName(v)) : ['fromOrg', 'toOrg'].includes(e.field) ? esc(orgName(v) || v) : esc(v));
 // One row per change: when, item (code and name), what changed, old and new value
+let chgOff = {}; // change types the Baselines tab is hiding (set by baseHTML)
 function changeTable(L) {
-  if (!L.length) return '<p class="empty">No changes.</p>';
+  const all = L; L = L.filter(e => !chgOff[changeType(e)]);
+  if (!L.length) return `<p class="empty">${all.length ? 'No changes of the types shown.' : 'No changes.'}</p>`;
   const row = e => {
     const plain = e.kind === 'added' || e.kind === 'removed';
     return `<tr><td>${esc(fmtStamp(e.at))}</td><td>${esc(e.code)} ${esc(e.name)}</td><td>${e.kind === 'changed' ? 'Changed ' + esc(FIELD_NAME(e.field)) : KIND_LABEL[e.kind]}</td><td>${plain ? '' : chgVal(e, e.old)}</td><td>${plain ? '' : chgVal(e, e.new)}</td></tr>`;
@@ -502,31 +594,60 @@ const tagBox = (p) => {
   return `<label class="tags">Milestone <select data-tagsel><option value="">(none)</option>${S.milestones.map(m => `<option value="${m.id}" ${c.ms === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>`;
 };
 
+// WBS depth: "level N" shows WBS levels 1 to N (the elements at level N are folded). The stepper and Focus work on the tree and the diagram alike.
+const wbsMaxLv = s => { const I = info(s.nodes); return Math.max(1, ...s.nodes.filter(n => n.t === 'w' && (I.kids[n.id] || []).length).map(n => I.lvl[n.id] + 1)); };
+const wbsLevel = (p, s) => { const have = Object.keys(p.collapsed || {}).filter(k => p.collapsed[k]).sort().join(); for (let L = 1; L <= wbsMaxLv(s); L++) if (collapseIds(s.nodes, L).sort().join() === have) return L; return null; };
+const lvLabel = (p, s) => { if (p.focusBack) return 'Level ' + p.focusLv; const L = wbsLevel(p, s); return L === null ? 'Custom' : L === wbsMaxLv(s) && !Object.keys(p.collapsed || {}).length ? 'All levels' : 'Level ' + L; };
+function lvStep(p, s, dir) {
+  const max = wbsMaxLv(s), I = info(s.nodes);
+  if (p.focusBack) { p.focusLv = Math.max(1, Math.min(max, p.focusLv + dir)); return applyFocus(p, s); } // in focus the stepper sets how deep the focused item shows
+  let cur = wbsLevel(p, s) ?? Math.max(1, ...visible(p, I).filter(([n]) => n.t === 'w').map(([n]) => I.lvl[n.id])); // custom: start from the deepest level on show
+  const L = Math.max(1, Math.min(max, cur + dir));
+  p.collapsed = Object.fromEntries(collapseIds(s.nodes, L).map(x => [x, 1])); delete p.focusBack;
+}
+// Focus: show the selected item, its path to the root and everything under it down to the stepper level; fold the rest. Exit focus brings the old folds back.
+function applyFocus(p, s) {
+  const I = info(s.nodes), id = p.focusId, path = new Set(), sub = new Set(), L = p.focusLv;
+  for (let q = s.nodes.find(x => x.id === id)?.p; q; q = s.nodes.find(x => x.id === q)?.p) path.add(q);
+  const down = x => (I.kids[x] || []).forEach(k => { sub.add(k.id); down(k.id); }); down(id);
+  p.collapsed = Object.fromEntries(s.nodes.filter(n => n.t === 'w' && (I.kids[n.id] || []).length && !path.has(n.id) && (n.id === id || sub.has(n.id) ? I.lvl[n.id] >= L : true)).map(n => [n.id, 1]));
+}
+function wbsFocus(p, s) {
+  if (p.focusBack) { p.collapsed = p.focusBack; delete p.focusBack; delete p.focusId; delete p.focusLv; return; }
+  const c = cur(p); if (!c) return;
+  const I = info(s.nodes);
+  p.focusLv = wbsLevel(p, s) ?? Math.max(1, ...visible(p, I).filter(([n]) => n.t === 'w').map(([n]) => I.lvl[n.id]));
+  p.focusBack = { ...p.collapsed }; p.focusId = c.id; applyFocus(p, s);
+}
 function wbsHTML(p, s) {
   const I = info(s.nodes), B = badges(s);
   return `<div class="tb">
     <button data-act="view" data-v="tree" ${p.view === 'tree' ? 'style="background:var(--k12)"' : ''}>Tree</button>
     <button data-act="view" data-v="map" ${p.view === 'map' ? 'style="background:var(--k12)"' : ''}>Diagram</button>
-    <span>|</span><button data-act="addc">+ Child</button><button data-act="adds">+ Sibling</button><button data-act="addd">+ Deliverable</button><button data-act="rm">Delete</button>
-    <button data-act="exp">Expand all</button><label title="Collapses every WBS element at this level that has children, so deeper items are hidden">Collapse to level <select data-lvsel><option value="">pick…</option>${[1, 2, 3, 4, 5, 6].map(l => `<option value="${l}">${l}</option>`).join('')}</select></label><button data-act="hided" style="${p.hideD ? 'background:var(--k12)' : ''}" title="Hides deliverables on this WBS page (the Deliverables tab is not affected)">${p.hideD ? 'Show deliverables' : 'Hide deliverables'}</button>${p.view === 'tree' ? `<button data-act="sum" style="${p.nosum ? '' : 'background:var(--k12)'}">Summary</button><button data-act="shared" style="${p.shared ? 'background:var(--k12)' : ''}">One root for all systems</button>` : `<button data-act="stack" style="${p.stack ? 'background:var(--k12)' : ''}">Stack all systems</button>`}
-    <span>|</span>${showSelect(p)}${tagBox(p)}</div>
+    <span>|</span><button data-act="addc">+ Child</button><button data-act="addd">+ Deliverable</button>
+    <span>|</span><span class="seg" title="Fold or open the WBS one level at a time, in the tree and the diagram ( [ and ] )"><button data-act="lvstep" data-v="-1">−</button><button class="lvnow" style="cursor:default;min-width:78px">${lvLabel(p, s)}</button><button data-act="lvstep" data-v="1">+</button></span><button data-act="focus" class="${p.focusBack ? 'on' : ''}" title="Show only the selected item, its path to the root and everything under it down to the stepper level; press again to go back">${p.focusBack ? 'Exit focus' : 'Focus on selection'}</button><button data-act="hided" style="${p.hideD ? 'background:var(--k12)' : ''}" title="Hides deliverables on this WBS page (the Deliverables tab is not affected)">${p.hideD ? 'Show deliverables' : 'Hide deliverables'}</button>${p.view === 'tree' ? `<button data-act="sum" style="${p.nosum ? '' : 'background:var(--k12)'}">Summary</button><button data-act="shared" style="${p.shared ? 'background:var(--k12)' : ''}">One root for all systems</button>` : `<button data-act="stack" style="${p.stack ? 'background:var(--k12)' : ''}">Stack all systems</button>`}
+    <span>|</span>${tagBox(p)}</div>
     <div class="bodyrow"><div class="wrap" tabindex="0">${p.view === 'tree' ? treeHTML(p, s, I, B) : mapHTML(p, s, I, B)}</div>${p.view === 'tree' && !p.shared && !p.nosum ? summaryHTML(p, s, I) : ''}</div>
     <div class="hint">↑↓←→ move · F2/Enter rename · Tab add child · Shift+Enter add sibling · Del delete · drag onto a row/node to re-parent · L1–L6 WBS, L7 deliverables (can hang off any level) · select a deliverable to tag milestones</div>`;
 }
 
 function baseHTML(p, s) {
   const last = s.baselines.at(-1), nb = s.baselines.length, L = s.changes || [];
+  chgOff = p.chgOff || {};
+  const kinds = CHANGE_TYPES.map(([k, l]) => `<button data-act="chgtype" data-v="${k}" class="${chgOff[k] ? '' : 'on'}" title="Show or hide ${l.toLowerCase()} changes everywhere on this page">${l}${L.length || s.baselines.length ? ` (${L.filter(e => changeType(e) === k).length})` : ''}</button>`).join('');
   const hist = [...s.baselines].reverse().map(b => {
     const k = b.rev - 1, ch = b.changes || [];
-    return `<details><summary><b>Baseline ${b.rev}</b> · ${new Date(b.date).toLocaleString()} · ${b.nodes.filter(n => n.t === 'w').length} elements, ${b.nodes.filter(n => n.t === 'd').length} deliverables · ${k ? sum(ch) : 'initial'}${b.note ? ' · ' + esc(b.note) : ''}</summary>${k ? changeTable(ch) : '<p class="empty">First baseline, nothing to compare.</p>'} <button data-act="startfrom" data-rev="${b.rev}" title="Replaces the working data with a copy of this baseline (a backup is written first; Undo brings it back)">Start from baseline ${b.rev}</button></details>`;
+    return `<details><summary><b>Baseline ${b.rev}</b> · ${new Date(b.date).toLocaleString()} · ${b.nodes.filter(n => n.t === 'w').length} elements, ${b.nodes.filter(n => n.t === 'd').length} deliverables · ${k ? sum(ch) : 'initial'}${b.note ? ' · ' + esc(b.note) : ''}</summary>${k ? changeTable(ch) : '<p class="empty">First baseline, nothing to compare.</p>'} <button data-act="startfrom" data-rev="${b.rev}" title="Replaces the working data with a copy of this baseline (a backup is written first; Undo brings it back)">Revert to baseline ${b.rev}</button></details>`;
   }).join('');
   const opts = v => `<option value="0" ${+v ? '' : 'selected'}>current</option>` + s.baselines.map(b => `<option value="${b.rev}" ${+v === b.rev ? 'selected' : ''}>${b.rev}</option>`).join('');
   const ca = p.cmpA ?? 1, cb = p.cmpB ?? 0, H = itemHistory(s, p.hq);
   const cmp = nb ? `<h3>Compare</h3><p>Baseline <select data-cmp="cmpA">${s.baselines.map(b => `<option value="${b.rev}" ${+ca === b.rev ? 'selected' : ''}>${b.rev}</option>`).join('')}</select> against baseline <select data-cmp="cmpB">${opts(cb)}</select> ${changeTable(compareRevs(s, ca, cb))}</p>
     <h3>Item history</h3><p><input data-hq placeholder="Item code or name, then Enter" value="${esc(p.hq || '')}" size="30">${p.hq ? (H.length ? `<table><tr><th>Rev</th><th>When</th><th>Item</th><th>Change</th><th>From</th><th>To</th></tr>${H.map(e => `<tr><td>${e.rev === 'pending' ? 'pending' : e.rev}</td>${changeTable([e]).match(/<tr><td>.*<\/tr>/)[0].slice(4)}`).join('')}</table>` : '<p class="empty">No logged changes for that item.</p>') : ''}</p>` : '';
-  return `<div class="pb"><h3>Working revision ${nb + 1}</h3>
+  return `<div class="pb"><h3>Working revision ${nb + 1} <span class="lv">· ${esc(s.name)}</span></h3>
+    <div class="tb" style="border:0;padding:0 0 6px"><span>Show changes:</span>${kinds}<span class="lv">(counts are for the pending changes)</span></div>
     <p>${last ? `Pending changes since baseline ${last.rev}: ${sum(L)}` : 'No baseline yet.'}</p>${last ? changeTable(L) : ''}
     <input class="note" placeholder="Note (optional)" size="30"> <button data-act="snap">Approve as baseline ${nb + 1}</button> <button data-act="reject" ${last && L.length ? '' : 'disabled'} title="Puts the data back to the last baseline">Reject all changes</button>
+    ${nb > 1 ? `<span style="margin-left:12px">or revert to <select data-revsel>${[...s.baselines].reverse().map(b => `<option value="${b.rev}">Baseline ${b.rev}</option>`).join('')}</select> <button data-act="startfrom" title="Replaces the working data with a copy of that baseline (a backup is written first; Undo brings it back)">Revert</button></span>` : ''}
     ${cmp}<h3>History</h3>${hist || '<p class="empty">No baselines snapped.</p>'}</div>`;
 }
 
@@ -631,32 +752,73 @@ function dcard(n, I, s) {
     <div class="dmeta">Planned: ${esc(n.plannedStart || "—")} → ${esc(n.plannedFinish || "—")}</div>
     <div class="dmeta">Last updated: ${esc(fmtStamp(n.updated))}</div></div>`;
 }
-function msHTML() {
-  const count = m => S.systems.reduce((c, s) => c + s.nodes.filter(n => n.t === 'd' && n.ms === m.id).length, 0);
-  const field = (m, k) => `<textarea rows="2" data-ms-field="${k}" data-ms-id="${m.id}" placeholder="${k === 'goal' ? 'What success looks like' : 'What this milestone covers'}">${esc(m[k])}</textarea>`;
-  const fcast = m => { const f = msForecast(S, m); return f.forecast ? `${esc(f.forecast)}${f.days != null ? ` <span class="${f.late ? 'cpr' : 'lv'}" style="margin:0">${f.late ? f.days + ' days late' : -f.days + ' days to spare'}</span>` : ''}` : '<span class="lv" style="margin:0">no planned finish yet</span>'; };
-  return `<div class="pb"><h3>Milestones</h3>
-    <table class="mstable"><tr><th>Milestone<th>Description<th>Goal<th>Target date<th>Forecast<th>Deliverables tagged<th></tr>
-    ${S.milestones.map(m => `<tr><td><input data-ms-name="${m.id}" value="${esc(m.name)}"><td>${field(m, 'description')}<td>${field(m, 'goal')}<td><input type="date" data-ms-target="${m.id}" value="${esc(m.target)}"><td>${fcast(m)}<td>${count(m)}<td><button data-act="delms" data-id="${m.id}">Delete</button></tr>`).join('')}
-    <tr><td><input class="newms" placeholder="New milestone name"><td><textarea class="newmsdesc" rows="2" placeholder="Description"></textarea><td><textarea class="newmsgoal" rows="2" placeholder="Goal"></textarea><td><td><td><td><button data-act="addms">Add milestone</button></tr></table>
-    <p class="empty">Tag deliverables in the WBS tab: select a deliverable, then pick its milestone. Use “Show” on the WBS or Deliverables tab to filter by milestone. Tags are not part of baseline diffs.</p></div>`;
+// ---- Milestones by system: the same milestones for every system, each with its own date; the project meets one when the last system does ----
+const MSV = [['matrix', 'Matrix'], ['lane', 'Swimlane'], ['dots', 'Dot plot']];
+function msByHTML(p) {
+  const R = msBySystem(S), v = MSV.some(x => x[0] === p.msv) ? p.msv : 'matrix', today = localDay();
+  const head = `<div class="tb msb" style="border:0;padding:0 0 6px"><b>Milestones by system</b><button data-act="msedit">Edit milestones…</button><span>${MSV.map(([k, l]) => `<button data-act="msv" data-v="${k}" class="${v === k ? 'on' : ''}">${l}</button>`).join('')}</span><span class="lv">A system's date is the latest finish of its deliverables tagged with the milestone; the project's is the last system's.</span></div>`;
+  if (!R.ms.length || !R.rows.length) return `<div class="msx">${head}<p class="empty">Add milestones below and tag deliverables with them on the WBS tab.</p></div>`;
+  const tone = c => (c.done ? 'done' : c.days === null ? '' : c.days > 7 ? 'late' : c.days > 0 ? 'watch' : 'ok'), col = c => (c.done ? '#177a37' : c.days === null ? '#3b5998' : c.days > 7 ? '#b42318' : c.days > 0 ? '#d97706' : '#3b5998');
+  const vt = d => (d === null ? '' : d > 0 ? `${d} days late` : d < 0 ? `${-d} days to spare` : 'on target');
+  const cell = (c, ps) => (c.n ? `<td class="${tone(c)}" title="${c.nDone} of ${c.n} deliverables complete"><div class="d">${c.done ? '✓ ' : ''}${c.forecast ? schDate(c.forecast) : 'no date'}</div><div class="v">${c.done ? 'met' : vt(c.days)}${ps ? ' · ' + esc(ps) : ''}</div><div class="v">${c.nDone}/${c.n} done</div></td>` : '<td class="none">—</td>');
+  let body;
+  if (v === 'matrix') {
+    body = `<table class="msxt"><tr><th class="l">System</th>${R.ms.map(m => `<th>${esc(m.name)}<div class="lv">${m.target ? 'target ' + schDate(m.target) : 'no target'}</div></th>`).join('')}</tr>
+      ${R.rows.map(r => `<tr><th class="l">${esc(r.sys.name)}</th>${r.cells.map(c => cell(c)).join('')}</tr>`).join('')}
+      <tr class="proj"><th class="l">Project (last system)</th>${R.project.map(c => cell(c, c.by)).join('')}</tr></table>`;
+  } else {
+    const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5), all = [...R.ms.map(m => m.target), ...R.rows.flatMap(r => r.cells.map(c => c.forecast)), today].filter(Boolean).sort();
+    const t0 = addDays(all[0], -14), t1 = addDays(all.at(-1), 21), W = Math.max(700, Math.floor((main.clientWidth || 1200) / cols()) - 60), L = v === 'lane' ? 110 : 200, X = d => L + days(t0, d) / Math.max(days(t0, t1), 1) * (W - L - 40);
+    let g = '', H, head2 = '';
+    const axis = (y0, y1) => { let s = ''; for (let d = t0.slice(0, 8) + '01'; d < t1; d = addDays(d, 32).slice(0, 8) + '01') s += `<line x1="${X(d)}" x2="${X(d)}" y1="${y0}" y2="${y1}" stroke="#d5d9e2" stroke-opacity=".6"/><text x="${X(d) + 3}" y="${y0 - 4}" font-size="10" fill="currentColor" opacity=".6">${new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' })}</text>`; return s; };
+    if (v === 'lane') {
+      H = 50 + (R.rows.length + 1) * 38 + 30; g = axis(30, H - 24);
+      R.ms.forEach(m => { if (m.target) g += `<line x1="${X(m.target)}" x2="${X(m.target)}" y1="34" y2="${H - 24}" stroke="currentColor" stroke-dasharray="4 3" opacity=".7"/><text x="${X(m.target) - 12}" y="${H - 8}" font-size="10" font-weight="700" fill="currentColor">${esc(clip(m.name, 12))}</text>`; });
+      if (today >= t0 && today < t1) g += `<line x1="${X(today)}" x2="${X(today)}" y1="34" y2="${H - 24}" stroke="#e11d48" stroke-width="1.5"><title>Today</title></line>`;
+      const lane = (name, cells, y, strong, ps) => { g += `<text x="6" y="${y + 4}" font-size="11" font-weight="${strong ? 700 : 600}" fill="currentColor">${esc(clip(name, 16))}</text><line x1="${L}" x2="${W - 20}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity="${strong ? .8 : .25}" stroke-width="${strong ? 2 : 1}"/>`;
+        cells.forEach((c, j) => { if (c.forecast) g += strong ? `<rect x="${X(c.forecast) - 7}" y="${y - 7}" width="14" height="14" fill="${col(c)}"><title>Project · ${esc(R.ms[j].name)} · ${schDate(c.forecast)} · ${esc(c.by)}</title></rect>` : `<path d="M${X(c.forecast)} ${y - 8}l7 8l-7 8l-7-8z" fill="${col(c)}"><title>${esc(name)} · ${esc(R.ms[j].name)} · ${schDate(c.forecast)} · ${c.done ? 'met' : vt(c.days)}</title></path>`; }); };
+      R.rows.forEach((r, i) => lane(r.sys.name, r.cells, 60 + i * 38, false)); lane('Project', R.project, 60 + R.rows.length * 38, true);
+    } else {
+      const RH = 62, pal = ['#3b5998', '#7f9bd1', '#d97706', '#8a5cf6', '#0d9488', '#be185d'];
+      H = R.ms.length * RH + 50; g = axis(24, H);
+      R.ms.forEach((m, j) => { const y = 44 + j * RH, pj = R.project[j]; g += `<text x="6" y="${y + 4}" font-size="11" font-weight="600" fill="currentColor">${esc(clip(m.name, 26))}</text><text x="6" y="${y + 18}" font-size="10" fill="currentColor" opacity=".6">${m.target ? 'target ' + schDate(m.target) : 'no target'}</text><line x1="${L}" x2="${W - 20}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".2"/>`;
+        if (m.target) g += `<line x1="${X(m.target)}" x2="${X(m.target)}" y1="${y - 14}" y2="${y + 14}" stroke="currentColor" stroke-width="2"/>`;
+        if (m.target && pj.forecast) g += `<line x1="${X(m.target)}" x2="${X(pj.forecast)}" y1="${y}" y2="${y}" stroke="${pj.days > 0 ? '#b42318' : '#177a37'}" stroke-width="3"/>`;
+        R.rows.forEach((r, i) => { const c = r.cells[j]; if (c.forecast) g += `<circle cx="${X(c.forecast)}" cy="${y + (i - (R.rows.length - 1) / 2) * 5}" r="5" fill="${pal[i % pal.length]}"><title>${esc(r.sys.name)} · ${schDate(c.forecast)}</title></circle>`; });
+        if (pj.forecast) g += `<text x="${X(pj.forecast) + 10}" y="${y + 4}" font-size="11" font-weight="700" fill="currentColor">${schDate(pj.forecast)}${pj.by ? ' · ' + esc(pj.by) : ''}</text>`; });
+      head2 = `<div class="lv">${R.rows.map((r, i) => `<span style="color:${pal[i % pal.length]}">● ${esc(r.sys.name)}</span>`).join(' &nbsp; ')}</div>`;
+    }
+    body = (v === 'dots' ? head2 : '<div class="lv">Dashed lines are targets; diamonds are systems, the square is the project (green met, blue on time, amber late by up to 7 days, red later).</div>') + `<svg width="${W}" height="${H}" style="color:inherit">${g}</svg>`;
+  }
+  return `<div class="msx">${head}${body}</div>`;
 }
+function msHTML(p = {}) {
+  return `<div class="pb">${msByHTML(p)}<p class="empty">Tag deliverables on the WBS tab: select a deliverable, then pick its milestone. Tags are not part of baseline diffs.</p></div>`;
+}
+const count = m => S.systems.reduce((c, s) => c + s.nodes.filter(n => n.t === 'd' && n.ms === m.id).length, 0);
+const field = (m, k) => `<textarea rows="2" data-ms-field="${k}" data-ms-id="${m.id}" placeholder="${k === 'goal' ? 'What success looks like' : 'What this milestone covers'}">${esc(m[k])}</textarea>`;
+const fcast = m => { const f = msForecast(S, m); return f.forecast ? `${esc(f.forecast)}${f.days != null ? ` <span class="${f.late ? 'cpr' : 'lv'}" style="margin:0">${f.late ? f.days + ' days late' : -f.days + ' days to spare'}</span>` : ''}` : '<span class="lv" style="margin:0">no planned finish yet</span>'; };
+const msEditHTML = () => `<h3 style="margin:0 0 8px">Edit milestones</h3><div style="max-height:60vh;overflow:auto"><table class="mstable"><tr><th>Milestone<th>Description<th>Goal<th>Target date<th>Forecast<th>Deliverables tagged<th></tr>
+    ${S.milestones.map(m => `<tr><td><input data-ms-name="${m.id}" value="${esc(m.name)}"><td>${field(m, 'description')}<td>${field(m, 'goal')}<td><input type="date" data-ms-target="${m.id}" value="${esc(m.target)}"><td>${fcast(m)}<td>${count(m)}<td><button data-act="delms" data-id="${m.id}">Delete</button></tr>`).join('')}
+    <tr><td><input class="newms" placeholder="New milestone name"><td><textarea class="newmsdesc" rows="2" placeholder="Description"></textarea><td><textarea class="newmsgoal" rows="2" placeholder="Goal"></textarea><td><td><td><td><button data-act="addms">Add milestone</button></tr></table></div>`;
+function openMsCard() { $('#cardbody').innerHTML = msEditHTML(); card.dataset.kind = 'ms'; card.returnValue = ''; card.showModal(); }
+const msRefresh = () => { if (card.open && card.dataset.kind === 'ms') setTimeout(() => { $('#cardbody').innerHTML = msEditHTML(); }); };
 
 // ---- Overview tab: summary bar (one column per area: total, red over yellow), four boxes split by navy bars
 // (scope | WBS deliverables / budget | contracts) and a full-width "not updated" strip. Every row opens its card in place.
-// Filters are per pane: p.ovMs, p.ovSys, p.ovL2, p.ovBy (scope view).
+// Filters are per pane: p.ovMs, p.ovSys, p.ovL1, p.ovBy (scope view).
 const ovSel = (key, val, opts) => `<select data-ov="${key}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
 const ST_GREY = { 'Not started': 'var(--k46)', 'In progress': 'var(--k47)', Complete: 'var(--k48)' }, GAP = s => s === 'On hold';
 const dueTxt = (date, today) => { const d = Math.round((Date.parse(date) - Date.parse(today)) / 864e5); return d < 0 ? `${-d} d overdue` : d === 0 ? 'today' : `in ${d} d`; };
 function ovHTML(p) {
   const today = localDay(), now = Date.now(), sysPick = S.systems.find(x => x.id === p.ovSys), by = p.ovBy || 'count';
-  const f = { ms: p.ovMs || '', sys: sysPick ? sysPick.id : '', l2: sysPick ? p.ovL2 || '' : '' };
+  const f = { ms: p.ovMs || '', sys: sysPick ? sysPick.id : '', l1: sysPick ? p.ovL1 || '' : '' };
   const items = ovItems(S, f), con = ovContractUpcoming(S, f, today), A = ovAlerts(items, con, today, now), hand = handoffRows(S, { sys: f.sys, open: true }).filter(r => r.lv);
-  const I = sysPick && info(sysPick.nodes), L2 = sysPick ? sysPick.nodes.filter(n => n.t === 'w' && I.lvl[n.id] === 2) : [];
+  const I = sysPick && info(sysPick.nodes), L1 = sysPick ? sysPick.nodes.filter(n => n.t === 'w' && I.lvl[n.id] === 1) : [];
   const bar = `<div class="tb">
     <label>Milestone ${ovSel('ovMs', f.ms, [['', 'All milestones'], ...S.milestones.map(m => [m.id, m.name]), ['none', 'No milestone']])}</label>
     <label>System ${ovSel('ovSys', f.sys, [['', 'All systems'], ...S.systems.map(x => [x.id, x.name])])}</label>
-    <label title="${sysPick ? '' : 'Pick a system first'}">Level 2 <select data-ov="ovL2" ${sysPick ? '' : 'disabled'}><option value="">All</option>${L2.map(n => `<option value="${n.id}" ${n.id === f.l2 ? 'selected' : ''}>${I.code[n.id]} ${esc(n.name)}</option>`).join('')}</select></label>
+    <label title="${sysPick ? '' : 'Pick a system first'}">Level 1 <select data-ov="ovL1" ${sysPick ? '' : 'disabled'}><option value="">All</option>${L1.map(n => `<option value="${n.id}" ${n.id === f.l1 ? 'selected' : ''}>${I.code[n.id]} ${esc(n.name)}</option>`).join('')}</select></label>
     <span class="lv">Click any row to edit it</span></div>`;
   const D = A.D, and = (...parts) => parts.filter(x => x[0]).map(x => `${x[0]} ${x[1]}`).join(', ');
   // per area: [red, yellow, red label, yellow label, all-clear label]
@@ -666,6 +828,11 @@ function ovHTML(p) {
     ifc: [hand.filter(r => r.lv === 'r').length, hand.filter(r => r.lv === 'y').length, 'planned after need', 'tight or kept open', 'all on track'],
     stale: [...A.stale, 'over 4 weeks', '2-4 weeks', 'all updated recently'],
   };
+  // Schedule cards belong to the whole schedule, so the filters above do not apply to them
+  const SP = { ...emptyPlan(), ...plan() }, K = ovCards(SP, today), hasCards = SP.opps.some(o => !o.archivedRev && !isClosed(o));
+  const past = list => list.filter(e => e.date < today).length;
+  C.risk = [past(K.risks) + past(K.actions), K.risks.length + K.actions.length - past(K.risks) - past(K.actions), 'overdue', 'due within 30 days', 'nothing due'];
+  C.opp = [past(K.decisions), K.decisions.length - past(K.decisions), 'date passed', 'to decide in 30 days', 'none due'];
   const lv = k => (C[k][0] ? 'r' : C[k][1] ? 'y' : 'g');
   const cnt = k => [C[k][0] && (C[k][2].match(/^\d/) ? C[k][2] : `${C[k][0]} ${C[k][2]}`), C[k][1] && (C[k][3].match(/^\d/) ? C[k][3] : `${C[k][1]} ${C[k][3]}`)].filter(Boolean).join(' · ') || C[k][4];
   const col = (k, title) => {
@@ -673,32 +840,38 @@ function ovHTML(p) {
     return `<div class="${lv(k).toUpperCase()}"><span class="t">${title}</span><span class="tot">${t || '✓'}</span>
       <span class="l ${r ? 'r' : ''}">${r ? lab(r, rl) : t ? '0 red' : ''}</span><span class="l ${y ? 'y' : t ? '' : 'g'}">${y ? lab(y, yl) : t ? '0 yellow' : ok}</span></div>`;
   };
-  const sum = `<div class="osum">${col('wbs', 'WBS deliverables')}${col('con', 'Contracts')}${col('ifc', 'Interfaces')}${col('stale', 'Not updated')}</div>`;
+  const sum = `<div class="osum">${col('wbs', 'WBS deliverables')}${col('con', 'Contracts')}${col('ifc', 'Interfaces')}${col('stale', 'Not updated')}${hasCards ? col('risk', 'Risks and actions') + col('opp', 'Opportunity decisions') : ''}</div>`;
   const none = t => `<div class="orows"><div class="orow" style="cursor:default"><span></span><span class="n k">${t}</span><span></span></div></div>`;
   const nodeRow = (x, cls, right, extra = '') => `<div class="orow ${cls}" data-act="ovcard" data-kind="node" data-sys="${x.s.id}" data-id="${x.n.id}" title="Click to edit"><span class="c">${esc(x.code)}</span><span class="n">${esc(x.n.name)} <span class="k">· ${esc(x.s.name)}${x.n.manager ? ' · ' + esc(personName(x.s, x.n.manager)) : ''}${extra}</span></span><span class="d">${right}</span></div>`;
-  // status: one stacked bar (all deliverables) or one row per Level 2 element / system; On hold is the only yellow status
+  // status: one stacked bar (all deliverables) or one row per Level 1 element / system; On hold is the only yellow status
   const stack = r => `<div class="ostack" role="img" aria-label="${STATUS_BUCKETS.map(b => `${b} ${r.counts[b]}`).join(', ')}">${STATUS_BUCKETS.map(b => r.counts[b] ? `<i style="width:${(100 * r.counts[b]) / r.total}%;background:${GAP(b) ? 'var(--k49)' : ST_GREY[b]}"></i>` : '').join('')}</div>`;
   const rows = ovCounts(items, by), all = rows[0];
-  const views = `${[['count', 'All'], ['l2', 'By Level 2'], ['sys', 'By system']].map(([v, l]) => `<a data-act="ovby" data-v="${v}" style="cursor:pointer;${by === v ? 'font-weight:600;color:var(--k0)' : 'color:var(--k13)'}">${l}</a>`).join(' · ')}`;
+  const views = `${[['count', 'All'], ['l1', 'By Level 1'], ['sys', 'By system']].map(([v, l]) => `<a data-act="ovby" data-v="${v}" style="cursor:pointer;${by === v ? 'font-weight:600;color:var(--k0)' : 'color:var(--k13)'}">${l}</a>`).join(' · ')}`;
   const status = by === 'count'
     ? `${all.total ? stack(all) : ''}<div class="oleg">${STATUS_BUCKETS.map(b => `<span class="${GAP(b) && all.counts[b] ? 'y' : ''}">${b} <b>${all.counts[b]} · ${all.total ? Math.round((100 * all.counts[b]) / all.total) : 0}%</b></span>`).join('')}</div>`
     : `<table class="otab">${rows.map(r => `<tr><td>${esc(r.label)}</td><td style="width:40%">${stack(r)}</td><td class="${r.counts['On hold'] ? 'y' : ''}">${r.counts['On hold']} on hold</td><td><b>${r.total}</b></td></tr>`).join('')}</table>`;
   const due = ovUpcoming(items, today), stale = ovStale(items, now), clash = items.filter(x => roleClash(x.n));
   const sub = t => `<div class="lv" style="margin:8px 2px 3px">${t}</div>`;
   const B = {
-    wbs: ['WBS deliverables', `${items.length} in the filters · ${views}`, status
+    wbs: ['WBS deliverables', views, status
       + (clash.length ? sub('Same person in two of preparer, reviewer, approver') + `<div class="orows">${clash.map(x => nodeRow(x, 'r', 'sign-off clash')).join('')}</div>` : '')
       + sub('Overdue and due in the next 30 days') + (due.length ? `<div class="orows">${due.map(e => nodeRow(e.item, dueLv(e.date, today), dueTxt(e.date, today), ` · ${esc(statusOf(e.item.n))}`)).join('')}</div>` : none('Nothing due in the next 30 days, and nothing overdue.'))],
     con: ['Contracts', 'deliverables and reports, next 30 days', con.length ? `<div class="orows">${con.map(e => `<div class="orow ${dueLv(e.date, today) || (e.flag ? 'y' : '')}" data-act="ovcard" data-kind="${e.type === 'report' ? 'creport' : 'citem'}" data-sys="${e.sys.id}" data-cid="${e.cid}" data-iid="${e.iid || ''}" title="Click to edit"><span class="c">${e.type === 'report' ? 'Report' : 'Deliverable'}</span><span class="n">${esc(e.label)} <span class="k">· ${esc(e.sys.name)} · ${esc(e.detail || '')}</span></span><span class="d">${dueTxt(e.date, today)}</span></div>`).join('')}</div>` : none('No contract deliverable or report due in the next 30 days.')],
     ifc: ['Interfaces', 'late, tight or kept open · system filter only', hand.length ? `<div class="orows">${hand.map(r => hRow(r, true)).join('')}</div>` : none('No interface is late, tight or kept open.')],
     stale: ['Not updated recently', `not updated this week (Mon-Sun), oldest first${stale.length === 16 ? ' · 16 shown' : ''}`, stale.length ? `<div class="orows">${stale.map(x => { const d = daysSince(x.n.updated, now); return nodeRow(x, ageLv(d), d === null ? 'never updated' : `${d} d`); }).join('')}</div>` : none('Every open deliverable was updated this week.')],
   };
-  const sec = (k, place) => `<div class="osec ${lv(k)}" style="${place}"><h4>${B[k][0]} <small>${B[k][1]}</small><span class="cnt">${cnt(k)}</span></h4><div class="ob">${B[k][2]}</div></div>`;
-  const nav = (c, r) => `<div class="obar" style="grid-column:${c};grid-row:${r}"></div>`;
-  return `<div class="ovw">${bar}${sum}<div class="oq">
-    ${sec('wbs', 'grid-column:1;grid-row:1')}${nav(2, 1)}${sec('con', 'grid-column:3;grid-row:1')}
-    ${nav(1, 2)}${nav(2, 2)}${nav(3, 2)}
-    ${sec('ifc', 'grid-column:1;grid-row:3')}${nav(2, 3)}${sec('stale', 'grid-column:3;grid-row:3')}</div></div>`;
+  const cardRow = (o, date, label, detail) => `<div class="orow ${date < today ? 'r' : dueLv(date, today)}" data-act="oppedit" data-id="${esc(o.id)}" title="Click to edit"><span class="c">${label}</span><span class="n">${detail}</span><span class="d">${dueTxt(date, today)}</span></div>`;
+  const csc = hasCards && planSchedule(SP), who = w => (w ? ' · ' + esc(w) : '');
+  const riskList = [...K.risks.map(e => ({ ...e, label: 'Risk', detail: `${esc(e.o.name)} <span class="k">· ${esc(e.o.status)}${who(e.o.owner)} · ${likeText(e.o)} · ${rangeText(e.o)}</span>` })),
+    ...K.actions.map(e => ({ ...e, label: 'Action', detail: `${esc(e.m.desc || 'Action')} <span class="k">· ${esc(e.o.name)}${who(e.m.owner)}</span>` }))].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const noDate = K.undated ? sub(`${K.undated} open card${K.undated === 1 ? ' has' : 's have'} no date, so cannot be flagged.`) : '';
+  B.risk = ['Risks and mitigating actions', 'overdue or due in 30 days · whole schedule', (riskList.length ? `<div class="orows">${riskList.map(e => cardRow(e.o, e.date, e.label, e.detail)).join('')}</div>` : none('No risk or mitigating action is overdue or due in 30 days.')) + noDate];
+  B.opp = ['Opportunity decisions', 'date passed or in the next 30 days · whole schedule', K.decisions.length ? `<div class="orows">${K.decisions.map(e => cardRow(e.o, e.date, schDate(e.date), `${esc(e.o.name)} <span class="k">· ${cardSchedule(SP, e.o, csc, [])}${e.o.cost === undefined ? '' : ' · ' + money(e.o.cost)}${who(e.o.owner)}</span>`)).join('')}</div>` : none('No opportunity needs a decision in the next 30 days.')];
+  const mn = k => p.ovMin?.[k];
+  const sec = k => `<div class="osec ${lv(k)}${mn(k) ? ' min' : ''}"><h4>${B[k][0]} <small>${B[k][1]}</small><span class="cnt">${k === 'wbs' ? `${items.length} item${items.length === 1 ? '' : 's'} · ` : ''}${cnt(k)}</span><button class="omin" data-act="ovmin" data-id="${k}" title="${mn(k) ? 'Show this box' : 'Minimize this box'}">${mn(k) ? '+' : '−'}</button></h4>${mn(k) ? '' : `<div class="ob">${B[k][2]}</div>`}</div>`;
+  // Rows of two boxes. Every open row gets an equal share of the height; a row whose boxes are both minimized shrinks to a heading. The change is animated (flex), so boxes glide.
+  const pair = (a, b) => `<div class="or2${mn(a) && mn(b) ? ' min' : ''}">${sec(a)}<div class="obar v"></div>${sec(b)}</div>`;
+  return `<div class="ovw">${bar}${sum}<div class="oq ${hasCards ? 'cards' : ''}">${pair('wbs', 'con')}<div class="obar"></div>${pair('ifc', 'stale')}${hasCards ? `<div class="obar"></div>${pair('risk', 'opp')}` : ''}</div></div>`;
 }
 // Card for a contract deliverable or a contract report, opened from the Overview (the deliverable card is openCard)
 function openCtCard(kind, s, c, it) {
@@ -883,7 +1056,7 @@ function cpHTML(p, s) {
   if (rows.length) {
     const ds = [...rows.flatMap(n => [sc.es[n.id], sc.lf[n.id] || sc.ef[n.id]]), ...MS.flatMap(x => [x.m.target, x.forecast])].filter(Boolean).sort();
     const t0 = ds[0], span = days(t0, ds.at(-1)) + 21, LW = 270, RH = 24, TOP = 30, H = TOP + rows.length * RH + 34;
-    const px = Math.max(1.5, (Math.max((main.clientWidth || 1200) / S.panes.length, 700) - LW - 50) / span), X = d => LW + days(t0, d) * px, W = LW + span * px;
+    const px = Math.max(1.5, (Math.max((main.clientWidth || 1200) / cols(), 700) - LW - 50) / span), X = d => LW + days(t0, d) * px, W = LW + span * px;
     const y = {}; rows.forEach((n, i) => (y[n.id] = TOP + i * RH));
     let g = '';
     for (let d = t0.slice(0, 8) + '01'; d <= ds.at(-1); d = addDays(d, 32).slice(0, 8) + '01') if (d >= t0)
@@ -927,6 +1100,745 @@ function cpHTML(p, s) {
     <span class="lv">Working days (Mon–Fri). Dates with a duration are worked out and written into Planned start/finish.</span></div>
     ${MS.length ? `<div class="cpms">${msBox}</div>` : ''}${chart}${table}</div>`;
 }
+// ---- Schedule tab (Level 1 and 2): S.plan, apart from the systems. planSchedule() in logic.js works out the dates. ----
+const SCH_ROW = 26, SCH_HDR = 34, SCH_PX = { m: 6, q: 2 };
+const plan = () => S.plan || emptyPlan();
+const schOpts = p => (p.sch ||= { closed: {} });
+// The zoom a pane uses: a second pane with Link zoom on follows the first pane's, so both zoom and scroll together
+const zoomOpts = p => (p.sch?.linked && S.panes[1] === p ? schOpts(S.panes[0]) : schOpts(p));
+const schDate = d => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit', timeZone: 'UTC' }) : '');
+const clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+// The days the chart covers: from the start of the first month to a month past the last finish, at least six months
+function ganttRange(scheds, today) {
+  const starts = scheds.map(x => x.start).filter(Boolean).sort(), ends = scheds.map(x => x.finish).filter(Boolean).sort();
+  const t0 = (starts[0] || today).slice(0, 8) + '01', last = ends.at(-1) || t0;
+  return { t0, t1: addDays(last, 30) > addDays(t0, 182) ? addDays(last, 30) : addDays(t0, 182) };
+}
+// Bars, milestones and ties for the given rows, as SVG. o = {t0, t1, px (per day), ties, today, base (schedule drawn as outlines behind),
+// hi (ids to highlight), labelW (draw the names inside the SVG, for print), head (month header)}. Returns {head, body, width, height}.
+function ganttSVG(rows, P, sc, o) {
+  const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5), LW = o.labelW || 0;
+  const X = d => LW + days(o.t0, d) * o.px, W = Math.ceil(LW + days(o.t0, o.t1) * o.px), H = rows.length * SCH_ROW + 4;
+  const Y = new Map(rows.map((r, i) => [r.a.id, i * SCH_ROW + SCH_ROW / 2]));
+  let months = '', grid = '';
+  for (let d = o.t0; d < o.t1; d = addDays(d, 32).slice(0, 8) + '01') {
+    const m = +d.slice(5, 7), q = m % 3 === 1, x = X(d);
+    grid += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${q ? '#d5d9e2' : '#eceef2'}"/>`;
+    months += `<line x1="${x}" y1="${m === 1 ? 0 : 17}" x2="${x}" y2="${SCH_HDR}" stroke="#c5c9d3"/>`;
+    if (o.px * 30 >= 36) months += `<text x="${x + 3}" y="29" font-size="10" fill="#475467">${new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })}</text>`;
+    else if (q) months += `<text x="${x + 3}" y="29" font-size="10" fill="#475467">Q${(m + 2) / 3}</text>`;
+    if (m === 1 || d === o.t0) months += `<text x="${x + 3}" y="13" font-size="11" font-weight="700" fill="#1f2a44">${d.slice(0, 4)}</text>`;
+  }
+  let body = grid;
+  rows.forEach((r, i) => {
+    body += `<line x1="0" y1="${(i + 1) * SCH_ROW}" x2="${W}" y2="${(i + 1) * SCH_ROW}" stroke="#eef0f4"/>`;
+  });
+  if (o.today && o.today >= o.t0 && o.today < o.t1) body += `<line x1="${X(o.today)}" y1="0" x2="${X(o.today)}" y2="${H}" stroke="#e11d48" stroke-width="1.5"><title>Today</title></line>`;
+  const span = d => ({ x1: X(d.start), x2: X(d.finish) + (d.ms ? 0 : o.px) });
+  if (o.ties) for (const t of P.ties || []) {
+    const a = sc.dates[t.from], b = sc.dates[t.to], ya = Y.get(t.from), yb = Y.get(t.to);
+    if (!a || !b || ya === undefined || yb === undefined) continue;
+    const x1 = t.type === 'SS' ? span(a).x1 : span(a).x2, x2 = t.type === 'FF' ? span(b).x2 : span(b).x1;
+    const bend = t.type === 'SS' ? Math.min(x1, x2) - 7 : t.type === 'FF' ? Math.max(x1, x2) + 7 : x1 + 4;
+    body += `<path d="M${x1} ${ya}H${bend}V${yb}H${x2}" fill="none" stroke="${o.crit?.ties.has(t.id) ? '#b42318' : '#8a93a6'}" stroke-width="${o.crit?.ties.has(t.id) ? 2 : 1}" marker-end="url(#scha)"><title>${t.type}${t.lag ? (t.lag > 0 ? ' +' : ' ') + t.lag : ''}</title></path>`;
+  }
+  rows.forEach((r, i) => {
+    const d = sc.dates[r.a.id], was = o.base?.dates[r.a.id], top = i * SCH_ROW;
+    let g = '';
+    if (was && (!d || was.start !== d.start || was.finish !== d.finish)) {
+      const b = span(was);
+      g += was.ms ? `<path d="M${b.x1} ${top + 6}l7 7l-7 7l-7-7z" fill="none" stroke="#667085" stroke-dasharray="2 2"/>`
+        : `<rect x="${b.x1}" y="${top + 4}" width="${Math.max(b.x2 - b.x1, 3)}" height="18" rx="3" fill="#e4e7ec" fill-opacity=".55" stroke="#667085" stroke-dasharray="3 2"/>`;
+    }
+    if (d) {
+      const b = span(d), w = Math.max(b.x2 - b.x1, 3);
+      const hi = o.hi?.has(r.a.id), late = o.late?.has(r.a.id);
+      if (d.ms) g += `<path d="M${b.x1} ${top + 6}l7 7l-7 7l-7-7z" fill="${late || o.crit?.acts.has(r.a.id) ? '#b42318' : hi ? '#177a37' : '#1f2a44'}"/><text x="${b.x1 + 10}" y="${top + 17}" font-size="10" fill="#1f2430">${schDate(d.start)}</text>`;
+      else if (d.summary) g += `<path d="M${b.x1} ${top + 8}h${w}v10l-5-4h${-(w - 10)}l-5 4z" fill="${late ? '#8f1c13' : hi ? '#0f5c28' : '#1f2a44'}"/>`;
+      else g += `<rect x="${b.x1}" y="${top + 6}" width="${w}" height="14" rx="3" fill="${late || o.crit?.acts.has(r.a.id) ? '#b42318' : hi ? '#177a37' : levelOf(r.a, r.depth) === 1 ? '#3b5998' : '#7f9bd1'}"/>${w > 34 ? `<text x="${b.x1 + 5}" y="${top + 17}" font-size="10" fill="#fff">${d.dur}d</text>` : ''}`;
+      body += `<g data-act="schbar" data-id="${esc(r.a.id)}"><title>${esc(actName(r.a))}\n${schDate(d.start)}${d.ms ? '' : ` to ${schDate(d.finish)} · ${d.dur} working days`}</title>${g}</g>`;
+    } else body += g;
+    if (LW) body += `<rect x="0" y="${top}" width="${LW - 2}" height="${SCH_ROW - 1}" fill="${o.late?.has(r.a.id) ? '#fdecea' : o.hi?.has(r.a.id) ? '#e6f4ea' : '#fff'}"/><text x="${4 + (r.depth - 1) * 12}" y="${top + 17}" font-size="11" font-weight="${r.kids ? 700 : 400}" fill="#1f2430">${esc(r.code + '  ' + clip(actName(r.a), 34 - r.depth * 2))}</text><text x="${LW - 128}" y="${top + 17}" font-size="10" fill="#475467">${d ? schDate(d.start) : ''}</text><text x="${LW - 64}" y="${top + 17}" font-size="10" fill="#475467">${d && !d.ms ? schDate(d.finish) : ''}</text>`;
+  });
+  const defs = '<defs><marker id="scha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8a93a6"/></marker></defs>';
+  return { head: months, body: defs + body, width: W, height: H };
+}
+// The rows list and the chart side by side. o: see ganttSVG; plus sel, closed.
+function ganttHTML(P, sc, rows, o) {
+  const g = ganttSVG(rows, P, sc, o);
+  const list = rows.map(r => {
+    const d = sc.dates[r.a.id], bad = sc.issues[r.a.id], was = o.base?.dates[r.a.id], gone = o.gone?.has(r.a.id), hi = o.hi?.has(r.a.id);
+    const moved = o.base && d && was ? planDays(o.cal, was.finish, d.finish) : 0;
+    const cells = o.compact ? `<span class="${moved < 0 ? 'good' : moved > 0 ? 'badc' : ''}" title="Working days the finish moves">${moved ? (moved > 0 ? '+' : '') + moved + 'd' : ''}</span>`
+      : `<span>${d && !d.ms ? d.dur + 'd' : ''}</span><span title="${was && d && was.start !== d.start ? 'Was ' + schDate(was.start) : ''}">${d ? schDate(d.start) : ''}</span><span title="${was && d && was.finish !== d.finish ? 'Was ' + schDate(was.finish) : ''}">${d && !d.ms ? schDate(d.finish) : ''}</span>`;
+    return `<div class="schr ${r.kids ? 'sum' : ''} ${o.sel === r.a.id ? 'sel' : ''}" ${o.compact || gone ? '' : `data-act="schsel" data-id="${esc(r.a.id)}"`} ${o.drag && !gone ? 'draggable="true"' : ''} style="${o.late?.has(r.a.id) ? 'background:#fdecea' : hi ? 'background:#e6f4ea' : ''}">
+      <span class="nm" style="padding-left:${(r.depth - 1) * (o.compact ? 9 : 14)}px" title="${esc(bad ? bad.msg : actName(r.a))}">${r.kids ? `<span class="chev" data-act="schtog" data-id="${esc(r.a.id)}">${o.closed?.[r.a.id] ? '▸' : '▾'}</span>` : '<span class="chev"></span>'}<span class="code">${r.code}</span>${r.a.kind === 'ms' ? '◆ ' : ''}${gone ? `<s>${esc(actName(r.a))}</s> (removed)` : esc(actName(r.a))}${bad && !gone ? ` <span class="flag">⚠ ${esc(bad.msg)}</span>` : ''}</span>${cells}</div>`;
+  }).join('');
+  return `<div class="schw"><div class="schl"><div class="schh">${o.compact ? '<span>Activity</span><span>Moved</span>' : '<span>Activity</span><span>Days</span><span>Start</span><span>Finish</span>'}</div>${list}</div>
+    <div class="schc"><svg class="hd" width="${g.width}" height="${SCH_HDR}">${g.head}</svg><svg width="${g.width}" height="${g.height}">${g.body}</svg></div></div>`;
+}
+// A what-if (a set of cards) laid over a base schedule: the rows to show (removed rows kept, struck out) and which ones differ
+function whatIf(base, baseSc, set) {
+  const have = new Set(set.plan.acts.map(a => a.id)), acts = [...set.plan.acts], gone = new Set();
+  base.acts.forEach((a, i) => { if (!have.has(a.id)) { acts.splice(Math.min(i, acts.length), 0, a); gone.add(a.id); } });
+  const hi = new Set(), late = new Set(); // late: finishes later than the base (a risk at work)
+  for (const a of set.plan.acts) {
+    const d = set.sc.dates[a.id], w = baseSc.dates[a.id];
+    if (set.changed.has(a.id) || d?.start !== w?.start || d?.finish !== w?.finish) hi.add(a.id);
+    if (d && (!w || d.finish > w.finish)) late.add(a.id);
+  }
+  return { view: { ...set.plan, acts }, hi, gone, late };
+}
+// ---- Opportunity cards and the two what-if sets ----
+const setsOf = () => ({ a: [], b: [], ...(plan().sets || {}) });
+const money = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-US');
+const moneyRange = (a, b) => (a === b ? money(a) : `${money(a)}–${money(b)}`);
+const gainText = n => (n ? `${Math.abs(n)} working day${Math.abs(n) === 1 ? '' : 's'} ${n > 0 ? 'earlier' : 'later'}` : 'No change to finish');
+const perDay = (cost, gain) => (cost > 0 && gain > 0 ? ` · ${money(cost / gain)} per day gained` : '');
+const riskText = t => (t.count ? `${t.count} risk${t.count === 1 ? '' : 's'}${t.rating ? ', highest ' + t.rating : ''}${t.high ? ` · ${moneyRange(t.low, t.high)} (weighted ${moneyRange(t.wLow, t.wHigh)})` : ''}` : 'None listed');
+const openOpps = P => P.opps.filter(o => !o.archivedRev);
+// Each card and set costs a full reschedule, so results are kept until the schedule or a card changes (a click then redraws quickly)
+const setCache = new Map(); // plan text -> results; two kept, for before and after mitigation
+function setFor(P, ids, sc) {
+  const key = JSON.stringify([P.acts, P.ties, P.holidays, P.opps]);
+  if (!setCache.has(key)) { if (setCache.size > 1) setCache.delete(setCache.keys().next().value); setCache.set(key, new Map()); }
+  const m = setCache.get(key), k = ids.join();
+  if (!m.has(k)) m.set(k, oppSet(P, ids, sc));
+  return m.get(k);
+}
+function toggleOpp(key, id) {
+  const P = plan(), sets = setsOf(), list = sets[key], o = P.opps.find(x => x.id === id);
+  if (!o || isClosed(o)) return false;
+  if (list.includes(id)) sets[key] = list.filter(x => x !== id);
+  else {
+    const R = asResidual(P), mine = R.opps.find(x => x.id === id);
+    const clash = P.opps.find(x => list.includes(x.id) && (oppConflict(P, x, o) || oppConflict(R, R.opps.find(y => y.id === x.id), mine)));
+    if (clash) return void alert(`“${o.name}” and “${clash.name}” change the same item, so they cannot both be on. Turn “${clash.name}” off first.`);
+    sets[key] = [...list, id];
+  }
+  S.plan = { ...P, sets };
+  return true;
+}
+function setSummary(set, sc, vsBase) {
+  const g = set.gain.finish;
+  return `<span class="big">${set.sc.finish ? schDate(set.sc.finish) : '—'}</span><span class="${g > 0 ? 'good' : g < 0 ? 'badc' : ''}">${set.on.length || vsBase ? gainText(g) + (vsBase && g ? ' than the baseline' : '') : 'Base schedule'}</span>
+    <div>Selected cost: ${money(set.cost)}${perDay(set.cost, g)}</div><div>Risk: ${riskText(set.risk)}</div>
+    ${set.gain.ms.length ? `<div>Milestones: ${set.gain.ms.map(m => `${esc(m.name)} ${m.days > 0 ? '−' : '+'}${Math.abs(m.days)}d`).join(', ')}</div>` : ''}
+    ${set.problems.length ? `<div class="badc">${set.problems.map(esc).join('<br>')}</div>` : ''}`;
+}
+// A card's own effect on the working schedule, and the pair it needs when it gains nothing alone
+function cardSchedule(P, o, sc, onIds) {
+  if (isApplied(o)) return `${o.kind === 'risk' ? 'In the schedule' : 'Applied'}: ${gainText(o.applied?.gain?.finish || 0).toLowerCase()}`;
+  if (!(o.changes || []).length) return 'Notes only';
+  const alone = setFor(P, [o.id], sc), g = isClosed(o) ? planGain(planCalendar(P.holidays), sc, planSchedule(applyOpps(P, [o]).plan), P).finish : alone.gain.finish;
+  let t = gainText(g) + perDay(o.cost, g);
+  if (!g && o.kind !== 'risk') for (const id of onIds) {
+    if (id === o.id) continue;
+    const other = setFor(P, [id], sc), both = setFor(P, [id, o.id], sc);
+    if (both.gain.finish > other.gain.finish) { t += ` alone. With “${other.on[0]?.name}”: ${gainText(both.gain.finish)}${perDay(both.cost, both.gain.finish)} for the pair`; break; }
+  }
+  return esc(t);
+}
+// Mitigating actions in one line: how many are done, what they cost, and the next one due
+function actionText(o, today) {
+  const all = o.actions || [], open = all.filter(m => !m.done).sort((a, b) => ((a.due || '9999') < (b.due || '9999') ? -1 : 1)), cost = all.reduce((n, m) => n + (m.cost || 0), 0), next = open[0];
+  if (!all.length) return 'None listed';
+  return `${all.length - open.length} of ${all.length} done${cost ? ' · ' + money(cost) : ''}${next ? `<br>Next: ${esc(next.desc || 'Action')}${next.due ? ` <span class="${next.due < today ? 'badc' : ''}">(${next.due < today ? 'overdue, ' : ''}due ${schDate(next.due)})</span>` : ''}` : ''}`;
+}
+const likeText = o => (o.likelihoodPct === undefined ? '—' : `${o.likelihoodPct}% (${riskRating(o.likelihoodPct)})`);
+// "before<br>After mitigation: after", only when the card says something different for after
+const both = (o, fn) => `${fn(o)}${o.residual && !isClosed(o) ? `<br><span class="good">After mitigation: ${fn(residualOf(o))}</span>` : ''}`;
+const rangeText = o => (o.costLow === undefined && o.costHigh === undefined ? '—' : moneyRange(o.costLow ?? o.costHigh, o.costHigh ?? o.costLow));
+function cardHTML(P, o, sc, onIds, today) {
+  const on = onIds.includes(o.id), d = decideInfo(P, o, sc, today), t = riskTotals(o.risks), locked = isClosed(o), risk = o.kind === 'risk';
+  const when = `<dd title="${esc(d.from)}" class="${d.flag === 'past' ? 'badc' : ''}" style="${d.flag === 'soon' ? 'color:#b45309;font-weight:600' : ''}">${d.date ? schDate(d.date) : '—'}${d.flag === 'past' ? (risk ? ' (passed: mitigated or realized?)' : ' (missed: check the days still count)') : d.flag === 'soon' ? ' (within 30 days)' : ''}${d.warn ? `<br><span class="badc">${esc(d.warn)}</span>` : ''}</dd>`;
+  const clash = P.opps.filter(x => x !== o && onIds.includes(x.id) && oppConflict(P, x, o)).map(x => x.name);
+  return `<div class="opc ${risk ? 'risk' : ''} ${on ? 'on' : ''} ${o.status.replace(' ', '')}" data-act="${locked ? 'oppedit' : 'opptog'}" data-id="${esc(o.id)}" title="${locked ? 'Click to open' : 'Click to switch on or off, double-click to edit'}">
+    <div class="oph"><b>${risk ? '⚠ ' : ''}${esc(o.name)}</b>${locked ? `<span class="pill ${o.status === 'Approved' ? 'ac' : 'cl'}">${o.status}</span>` : `<button class="tog ${on ? 'on' : ''}" data-act="opptog" data-id="${esc(o.id)}">${on ? 'ON' : 'OFF'}</button>`}</div>
+    <dl><dt>Status</dt><dd>${esc(o.status)}${o.decidedOn ? ` · ${schDate(o.decidedOn)}${o.decidedBy ? ' by ' + esc(o.decidedBy) : ''}` : ''}</dd>
+    <dt>Owner</dt><dd>${esc(o.owner || '—')}</dd>
+    <dt>${risk ? 'Expected by' : 'Decide by'}</dt>${when}
+    ${risk ? `<dt>Likelihood</dt><dd>${both(o, likeText)}</dd>` : ''}
+    <dt>Cost</dt><dd>${risk ? both(o, rangeText) : o.cost === undefined ? '—' : (o.cost > 0 ? '+' : '') + money(o.cost)}${o.costNote ? ` <span style="color:#667">${esc(o.costNote)}</span>` : ''}</dd>
+    <dt>Schedule</dt><dd>${cardSchedule(P, o, sc, onIds)}${risk && o.residual && !locked ? `<br><span class="good">After mitigation: ${gainText(setFor(asResidual(P), [o.id], sc).gain.finish).toLowerCase()}</span>` : ''}${clash.length && !on ? `<br><span class="badc">Conflicts with ${esc(clash.join(', '))}</span>` : ''}</dd>
+    <dt>Scope</dt><dd>${esc(o.scope || '—')}</dd>
+    ${risk ? `<dt>Mitigation</dt><dd>${actionText(o, today)}</dd>` : `<dt>Risk</dt><dd>${riskText(t)}</dd>`}</dl></div>`;
+}
+// The schedule a what-if is compared with: the working one, or the last official baseline
+function compareBase(P, o) {
+  const b = o.vsBase && P.baselines.at(-1);
+  return b ? { ...P, acts: b.acts, ties: b.ties || [] } : P;
+}
+function compareCol(p, key, P, sc, today) {
+  const o = schOpts(p), ids = setsOf()[key], base = compareBase(P, o), baseSc = base === P ? sc : planSchedule(base);
+  let set = setFor(o.mit ? asResidual(P) : P, ids, sc);
+  if (base !== P) set = { ...set, gain: planGain(planCalendar(P.holidays), baseSc, set.sc, set.plan) }; // the figures are against what the chart shows
+  const w = whatIf(base, baseSc, set), rows = planRows(w.view, o), range = ganttRange([baseSc, set.sc], today);
+  const avail = (main.clientWidth || 1200) / cols() / 2 - 250, px = Math.max(1, Math.min(6, avail / ((Date.parse(range.t1) - Date.parse(range.t0)) / 864e5)));
+  const chips = openOpps(P).filter(x => !isClosed(x)).map(x => `<button data-act="opptog" data-v="${key}" data-id="${esc(x.id)}" class="${x.kind === 'risk' ? 'risk ' : ''}${ids.includes(x.id) ? 'on' : ''}">${ids.includes(x.id) ? '☑' : '☐'} ${x.kind === 'risk' ? '⚠ ' : ''}${esc(x.name)}</button>`).join('');
+  return `<div class="schcol"><div class="sum-box"><b>Set ${key.toUpperCase()}</b> ${setSummary(set, sc, base !== P)}<div class="opchk">${chips || 'No open cards'}</div></div>
+    <div class="schbody">${ganttHTML(w.view, set.sc, rows, { ...range, px, ties: !o.noties, today, closed: o.closed, base: baseSc, hi: w.hi, late: w.late, gone: w.gone, compact: true, cal: planCalendar(P.holidays) })}</div></div>`;
+}
+// ---- Schedule baseline control ----
+const PLAN_FIELDS = { residual: 'after-mitigation impact', realizeAs: 'impact applied when realized', actions: 'mitigating actions', likelihoodPct: 'likelihood', costLow: 'cost low', costHigh: 'cost high', p: 'parent row', dur: 'duration', start: 'start', finish: 'finish', kind: 'type', level: 'level', name: 'name', lag: 'lag', type: 'tie type', status: 'status', cost: 'cost', changes: 'schedule changes', risks: 'risks', archivedRev: 'moved to History' };
+function planChangeTable(list) {
+  if (!list.length) return '<p class="empty">No changes.</p>';
+  const val = (c, v) => (v === null || v === undefined ? '—' : c.field === 'changes' || c.field === 'risks' || c.field === 'actions' || c.field === 'residual' || c.field === 'decideRef' ? 'edited' : esc(clip(String(v), 60)));
+  return `<table><tr><th>When</th><th>Code</th><th>Item</th><th>Change</th></tr>${list.map(c => `<tr><td>${esc(fmtStamp(c.at))}</td><td>${esc(c.code || '')}</td><td>${esc(c.name)}</td><td>${c.kind === 'changed' ? `${esc(PLAN_FIELDS[c.field] || c.field)}: ${val(c, c.old)} → ${val(c, c.new)}` : c.kind === 'moved' ? `moved: ${esc(c.old)} → ${esc(c.new)}` : esc(c.kind)}</td></tr>`).join('')}</table>`;
+}
+const signed = n => (n === undefined ? '—' : n > 0 ? '+' + n + 'd' : n + 'd');
+function cardRecord(o, d) {
+  return `<details><summary><b>${esc(d.name)}</b> · ${esc(d.status)}${d.decidedOn ? ' ' + schDate(d.decidedOn) : ''}${d.decidedBy ? ' by ' + esc(d.decidedBy) : ''}${d.decideBy ? ` · ${d.kind === 'risk' ? 'expected' : 'decide'} by ${schDate(d.decideBy)}${d.passed ? ' <span class="badc">(passed)</span>' : ''}` : ''}</summary>
+    ${d.kind === 'risk' ? `<p>Owner: ${esc(o?.owner || '—')} · Likelihood: ${likeText(o || {})} · Cost: ${rangeText(o || {})}${o?.residual ? `<br>After mitigation: ${likeText(residualOf(o))} · ${rangeText(residualOf(o))}` : ''}<br>Scope: ${esc(o?.scope || '—')}
+    ${(o?.actions || []).map(m => `<br>• ${m.done ? '☑' : '☐'} ${esc(m.desc || 'Action')}${m.owner ? ' · ' + esc(m.owner) : ''}`).join('')}
+    ${o?.applied ? `<br>Schedule: ${gainText(o.applied.gain.finish).toLowerCase()} when realized` : ''}</p></details>` : `<p>Owner: ${esc(o?.owner || '—')} · Cost: ${o?.cost === undefined ? '—' : money(o.cost)}${o?.costNote ? ' (' + esc(o.costNote) + ')' : ''}<br>Scope: ${esc(o?.scope || '—')}<br>Risk: ${riskText(riskTotals(o?.risks))}
+    ${(o?.risks || []).map(r => `<br>• ${esc(r.desc || 'Risk')} ${r.likelihoodPct !== undefined ? `(${r.likelihoodPct}%, ${riskRating(r.likelihoodPct)})` : ''} ${r.mitigation ? '· ' + esc(r.mitigation) : ''}`).join('')}
+    ${o?.applied ? `<br>Schedule: ${gainText(o.applied.gain.finish).toLowerCase()} when approved` : ''}</p></details>`}`;
+}
+function schBaseHTML(p, P) {
+  const last = P.baselines.at(-1), nb = P.baselines.length, L = planPending(P, new Date().toISOString());
+  const hist = [...P.baselines].reverse().map(b => {
+    const group = (title, list) => (list.length ? `<h4>${title}</h4>${list.map(d => cardRecord(b.opps.find(o => o.id === d.oppId), d)).join('')}` : '');
+    return `<details><summary><b>Baseline ${b.rev}</b> · ${esc(fmtStamp(b.date))} · ${b.acts.length} rows · ${b.rev > 1 ? `${b.changes.length} change(s)` : 'initial'}${b.note ? ' · ' + esc(b.note) : ''}</summary>
+      <h4>Major milestones</h4>${b.milestones.length ? `<table><tr><th>Milestone</th><th>Date</th><th>Working days from previous</th><th>Date moved</th><th>Duration change</th></tr>${b.milestones.map(m => `<tr><td>${esc(m.name)}</td><td>${schDate(m.date)}</td><td>${m.dur}</td><td>${signed(m.dateChange)}</td><td>${signed(m.durChange)}</td></tr>`).join('')}</table>` : '<p class="empty">No Level 1 milestones.</p>'}
+      ${group('Accepted', b.decisions.filter(d => d.status === 'Approved'))}${group('Declined', b.decisions.filter(d => d.status === 'Rejected'))}${group('Open, no decision yet', b.decisions.filter(d => d.kind !== 'risk' && !isClosed(d)))}
+      ${group('Risks realized', b.decisions.filter(d => d.status === 'Realized'))}${group('Risks mitigated', b.decisions.filter(d => d.status === 'Mitigated'))}${group('Risks still open', b.decisions.filter(d => d.kind === 'risk' && !isClosed(d)))}
+      <h4>Changes</h4>${b.rev > 1 ? planChangeTable(b.changes) : '<p class="empty">First baseline, nothing to compare.</p>'}</details>`;
+  }).join('');
+  return `<div class="pb"><h3>Schedule: working revision ${nb + 1}</h3>
+    <p>${last ? `Pending changes since baseline ${last.rev}: ${L.length}` : 'No schedule baseline yet.'}</p>${last ? planChangeTable(L) : ''}
+    <input class="note" placeholder="Note (optional)" size="30"> <button data-act="schsnap" ${P.acts.length ? '' : 'disabled'}>Approve as baseline ${nb + 1}</button> <button data-act="schreject" ${last && L.length ? '' : 'disabled'} title="Puts the schedule back to the last baseline">Reject all changes</button>
+    <h3>History</h3>${hist || '<p class="empty">No baselines yet.</p>'}</div>`;
+}
+
+function schHTML(p) {
+  const P = { ...emptyPlan(), ...plan() }, o = schOpts(p), sc = planSchedule(P), today = localDay(), cmp = o.view === 'cmp', baseView = o.view === 'base', msView = o.view === 'ms', key = o.set || 'a';
+  if (p.act && !P.acts.some(a => a.id === p.act)) p.act = null;
+  const zo = zoomOpts(p), flags = Object.keys(sc.issues).length, pxOf = r => { const days = (Date.parse(r.t1) - Date.parse(r.t0)) / 864e5; // fit: the whole range in the width left after the row list and the side bar
+    const z = zoomOpts(p);
+    return z.pxv || (z.zoom === 'f' ? Math.max(0.3, Math.min(12, ((main.clientWidth || 1200) / cols() - 430 - 290 - 40) / days)) : SCH_PX[z.zoom || 'm']); };
+  const btn = (act, v, label, on) => `<button data-act="${act}" data-v="${v}" class="${on ? 'on' : ''}">${label}</button>`;
+  let tools = `<div class="tb">${cmp ? (P.baselines.length ? `<span>Compare with ${btn('schvs', '', 'Working schedule', !o.vsBase)}${btn('schvs', '1', 'Official baseline', o.vsBase)}</span>` : '<span class="lv" style="margin:0">Grey: working schedule · green: what-if</span>')
+      : `<button data-act="schadd" data-v="bar">+ Activity</button><button data-act="schadd" data-v="ms">+ Milestone</button>
+    <button data-act="schedit" ${p.act ? '' : 'disabled'}>Edit</button><button data-act="schcopy" title="Copy the selected row and the rows under it (Ctrl/Cmd+C)" ${p.act ? '' : 'disabled'}>Copy</button><button data-act="schpaste" title="Paste after the selected row (Ctrl/Cmd+V)" ${schClip ? '' : 'disabled'}>Paste</button><button data-act="schin" title="Indent: put under the row above" ${p.act ? '' : 'disabled'}>→</button><button data-act="schout" title="Outdent" ${p.act ? '' : 'disabled'}>←</button>`}
+    <span>${btn('schlv', '1', 'Level 1', o.lv1)}${btn('schlv', '2', 'Level 1 + 2', !o.lv1)}</span>
+    ${cmp ? '' : `<span title="Mouse wheel over the chart zooms too">${btn('schzoom', 'm', 'Month', !zo.pxv && (zo.zoom || 'm') === 'm')}${btn('schzoom', 'q', 'Quarter', !zo.pxv && zo.zoom === 'q')}${btn('schzoom', 'f', 'Fit', !zo.pxv && zo.zoom === 'f')}</span>${S.panes[1] === p ? btn('schlink', '', 'Match zoom', o.linked).replace('<button', '<button title="Use the first view\'s zoom and move both views together"') : ''}`}
+    ${openOpps(P).some(x => x.residual && !isClosed(x)) ? `<span title="What switched-on risks do to the schedule">Risks: ${btn('schmit', '', 'Unmitigated', !o.mit)}${btn('schmit', '1', 'After mitigation', o.mit)}</span>` : ''}
+    ${cmp ? '' : `<select data-sch="cpto" title="Highlight in red the rows and ties that decide this milestone's date">${[['', 'Critical path to…'], ...P.acts.filter(a => a.kind === 'ms').map(a => [a.id, a.name || '(unnamed)'])].map(([v, l]) => `<option value="${esc(v)}" ${v === (o.cpto || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><!--cp-->`}
+    <button data-act="schties">${o.noties ? 'Show ties' : 'Hide ties'}</button><button data-act="schhol">Holidays (${P.holidays.length})</button>
+    ${flags ? `<span class="clash" title="Rows marked ⚠ draw no bar">${flags} row(s) need attention</span>` : ''}
+    <span class="fin">${sc.finish ? 'Completion: ' + schDate(sc.finish) : ''}</span></div>`;
+  const foot = `<div class="schfoot">${btn('schview', 'tl', 'Timeline', !cmp && !baseView && !msView)}${btn('schview', 'ms', 'Milestones', msView)}${btn('schview', 'cmp', 'Compare', cmp)}${btn('schview', 'base', `Baseline${planPending(P).length ? ` (${planPending(P).length})` : ''}`, baseView)}</div>`;
+  if (baseView) return `<div class="sch">${schBaseHTML(p, P)}${foot}</div>`;
+  if (msView) return `<div class="sch"><div class="pb" style="flex:1;overflow:auto">${msByHTML(p)}</div>${foot}</div>`; // the same milestones, by system
+  let body;
+  if (cmp) body = compareCol(p, 'a', P, sc, today) + compareCol(p, 'b', P, sc, today);
+  else {
+    const ids = setsOf()[key], set = setFor(o.mit ? asResidual(P) : P, ids, sc), w = whatIf(P, sc, set), on = set.on.length > 0;
+    const view = on ? w.view : P, vsc = on ? set.sc : sc, rows = planRows(view, o);
+    const rng = ganttRange(on ? [sc, vsc] : [sc], today), px = o.pxcur = pxOf(rng);
+    const crit = o.cpto && vsc.dates[o.cpto] ? criticalTo(view, vsc, o.cpto) : null;
+    if (crit) tools = tools.replace('<!--cp-->', `<span class="clash" style="background:#fdecea;color:#b42318" title="Red bars and ties">${crit.acts.size} rows, ${crit.days} working days from the first start to ${esc(actName(view.acts.find(a => a.id === o.cpto)))}</span>`);
+    const chart = P.acts.length ? ganttHTML(view, vsc, rows, { ...rng, px, crit, ties: !o.noties, today, sel: p.act, closed: o.closed, drag: !on, ...(on ? { base: sc, hi: w.hi, late: w.late, gone: w.gone, cal: planCalendar(P.holidays) } : {}) })
+      : '<p class="empty">No schedule yet. Start with “+ Activity” for a plant or system, then add rows under it.</p>';
+    const cards = risk => openOpps(P).filter(x => (x.kind === 'risk') === risk).map(x => cardHTML(P, x, sc, ids, today)).join('');
+    const files = P.opps.some(x => x.decideSource === 'file') ? '<button data-act="oppfile" title="Load a newer P6 or Project file and update decide-by and expected-by dates">Reload dates file</button>' : '';
+    body = `${chart}<aside class="schside"><div class="sum-box">Show ${btn('schset', 'a', 'Set A', key === 'a')}${btn('schset', 'b', 'Set B', key === 'b')}<div style="margin-top:6px">${setSummary(set, sc)}</div></div>
+      <div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap"><button data-act="oppadd">+ Opportunity</button><button data-act="riskcard">+ Risk card</button>${files}</div>
+      <h4 style="margin:8px 0 0">Opportunities</h4>${cards(false) || '<p class="lv">No opportunities yet.</p>'}<h4 style="margin:10px 0 0">Risks</h4>${cards(true) || '<p class="lv">No risk cards yet.</p>'}</aside>`;
+  }
+  return `<div class="sch">${tools}<div class="schbody">${body}</div>${foot}</div>`;
+}
+// ---- activity card and holiday card ----
+let actDraft = null; // {id, ties: [{from, type, lag}]} of the open activity card
+function tieRows() {
+  const P = plan(), I = info(P.acts), parents = planParents(P);
+  const opts = v => '<option value="">(pick a predecessor)</option>' + dfs(I).filter(a => a.id !== actDraft.id && !parents.has(a.id) && (a.id === v || !tieProblem({ ...P, ties: P.ties.filter(t => t.to !== actDraft.id) }, a.id, actDraft.id || '', 'FS')?.includes('loop')))
+    .map(a => `<option value="${a.id}" ${a.id === v ? 'selected' : ''}>${I.code[a.id]} ${esc(actName(a))}</option>`).join('');
+  return actDraft.ties.map((t, i) => `<div class="tierow"><select id="tfrom${i}">${opts(t.from)}</select><select id="ttype${i}">${TIE_TYPES.map(x => `<option ${x === t.type ? 'selected' : ''}>${x}</option>`).join('')}</select>
+    <input id="tlag${i}" type="number" step="1" value="${esc(t.lag || 0)}" title="Lag in working days (negative to overlap)"><button type="button" data-tie="rm" data-i="${i}" title="Remove this tie">✕</button></div>`).join('');
+}
+const readTies = () => actDraft.ties.map((t, i) => ({ from: $('#tfrom' + i).value, type: $('#ttype' + i).value || 'FS', lag: $('#tlag' + i).value }));
+function openActCard(id, kind = 'bar', parent = '') {
+  const P = plan(), a = P.acts.find(x => x.id === id), I = info(P.acts), sc = planSchedule(P), d = a && sc.dates[a.id];
+  const k = a?.kind || kind, kids = a && P.acts.some(x => x.p === a.id), par = a ? a.p : parent, under = a ? new Set(planUnder(P, a.id)) : new Set();
+  actDraft = { id: a?.id || uid(), isNew: !a, ties: P.ties.filter(t => a && t.to === a.id).map(t => ({ from: t.from, type: t.type, lag: t.lag })) };
+  const parents = `<option value="">(top level)</option>` + dfs(I).filter(x => x.id !== a?.id && !under.has(x.id) && x.kind !== 'ms').map(x => `<option value="${x.id}" ${x.id === par ? 'selected' : ''}>${I.code[x.id]} ${esc(actName(x))}</option>`).join('');
+  const succ = a ? P.ties.filter(t => t.from === a.id).map(t => `${actName(P.acts.find(x => x.id === t.to))} (${t.type})`) : [];
+  $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">${a ? esc(actName(a)) : k === 'ms' ? 'New milestone' : 'New activity'}</h3>
+    ${d ? `<p class="lv" style="margin:0">${d.ms ? schDate(d.start) : `${schDate(d.start)} to ${schDate(d.finish)} · ${d.dur} working days`}</p>` : ''}
+    ${a && sc.issues[a.id] ? `<p class="clash">${esc(sc.issues[a.id].msg)}</p>` : ''}
+    <label>Name<input id="aname" value="${esc(a?.name)}"></label>
+    <div class="cgrid"><label>Under<select id="apar">${parents}</select></label><label>Level<select id="alevel"><option value="">By position</option>${[1, 2].map(n => `<option value="${n}" ${a?.level === n ? 'selected' : ''}>Level ${n}</option>`).join('')}</select></label>
+    <label>Type<select id="akind"><option value="bar" ${k === 'bar' ? 'selected' : ''}>Bar</option><option value="ms" ${k === 'ms' ? 'selected' : ''}>Milestone</option></select></label></div>
+    ${kids ? '<p class="lv">Dates come from the rows under this one.</p><input type="hidden" id="astart"><input type="hidden" id="afinish"><input type="hidden" id="adur">' : `
+    <div class="cgrid"><label>${k === 'ms' ? 'Date' : 'Start'}<input type="date" id="astart" value="${esc(a?.start)}"></label>
+    <label ${k === 'ms' ? 'hidden' : ''}>Finish<input type="date" id="afinish" value="${esc(a?.finish)}"></label>
+    <label ${k === 'ms' ? 'hidden' : ''}>Duration (working days)<input type="number" min="1" step="1" id="adur" value="${esc(a?.dur)}"></label></div>
+    <p class="lv" style="margin:0">With a predecessor, enter the duration only. Without one, any two of start, finish and duration.</p>
+    <fieldset><legend>Comes after</legend><div id="ties">${tieRows()}</div><button type="button" data-tie="add">+ Tie</button></fieldset>`}
+    ${succ.length ? `<p class="lv">Drives: ${esc(succ.join(', '))}</p>` : ''}
+    ${a ? `<p><button type="button" data-tie="del">Delete this row</button></p>` : ''}`;
+  card.dataset.kind = 'act'; card.returnValue = '';
+  card.showModal(); $('#aname').select();
+}
+function saveActCard() {
+  const P = plan(), kids = P.acts.some(x => x.p === actDraft.id);
+  const r = editAct(P, { id: actDraft.id, name: $('#aname').value, kind: $('#akind').value || 'bar', p: $('#apar').value, level: +$('#alevel').value,
+    start: $('#astart').value, finish: $('#afinish').value, dur: $('#adur').value, ties: kids ? [] : readTies() }, uid);
+  if (r.error) { alert(r.error); card.returnValue = ''; return card.showModal(); } // nothing lost: the card opens again as typed
+  if (r.clears.length && !confirm(`This clears ${r.clears.join(' and ')}. Continue?`)) { card.returnValue = ''; return card.showModal(); }
+  S.plan = r.plan;
+  if (S.panes[S.fp || 0]) S.panes[S.fp || 0].act = r.id;
+  commit();
+}
+function deleteAct(id) {
+  const r = removeAct(plan(), id);
+  const msg = `Delete ${r.gone.length === 1 ? `“${r.gone[0]}”` : `${r.gone.length} rows (${r.gone.slice(0, 5).join(', ')}${r.gone.length > 5 ? '…' : ''})`} and their ties?${r.left.length ? `\n\nThese will be left without logic or dates: ${r.left.join(', ')}` : ''}`;
+  if (!confirm(msg)) return false;
+  S.plan = r.plan;
+  return true;
+}
+// Applies a move from moveAct, asking first when it clears typed dates
+function applyMove(r) {
+  if (r.error) return alert(r.error);
+  if (r.clears.length && !confirm(`This clears ${r.clears.join(' and ')}. Continue?`)) return;
+  S.plan = r.plan; commit();
+}
+// ---- drop a row into an activity: build the rows under it and decide each of its ties (tab "Table" or "Diagram") ----
+let dropDraft = null; // {pane, id, tid, tab, rows: [{k, id?, name, dur, follow}], tieTo: {tieId: row key | 'x'}, sel: tie id, n}
+function openDropCard(pane, id, tid) {
+  const P = plan(), d = P.acts.find(a => a.id === id), t = P.acts.find(a => a.id === tid);
+  dropDraft = { pane, id, tid, tab: 't', rows: [{ k: id, id, name: actName(d), dur: d.dur || '', follow: '' }], tieTo: {}, sel: null, n: 0 };
+  drawDrop(); card.dataset.kind = 'drop'; card.returnValue = ''; card.showModal();
+}
+const dropTies = () => plan().ties.filter(t => (t.from === dropDraft.tid || t.to === dropDraft.tid) && t.from !== dropDraft.id && t.to !== dropDraft.id);
+const dropKey = t => dropDraft.tieTo[t.id] ?? (t.to === dropDraft.tid ? dropDraft.rows[0].k : dropDraft.rows.at(-1).k); // default: in to the first row, out from the last
+function drawDrop() {
+  const D = dropDraft, P = plan(), T = P.acts.find(a => a.id === D.tid), N = id => actName(P.acts.find(a => a.id === id)), ties = dropTies();
+  const lost = P.ties.filter(t => (t.from === D.tid || t.to === D.tid) && (t.from === D.id || t.to === D.id)).length;
+  const rowsT = `<table><tr><th>Row under “${esc(actName(T))}”</th><th>Days</th><th>Starts after the row above</th><th></th></tr>${D.rows.map((r, i) => `<tr><td>${r.id ? `<b>${esc(r.name)}</b> <span class="pill">dropped</span>` : `<input data-dk="${i}" data-df="name" value="${esc(r.name)}">`}</td>
+    <td>${r.id ? esc(r.dur || '—') : `<input type="number" min="1" step="1" style="width:60px" data-dk="${i}" data-df="dur" value="${esc(r.dur)}">`}</td>
+    <td>${i ? `<select data-dk="${i}" data-df="follow">${[['FS', 'Finish to start (FS)'], ['SS', 'Start to start (SS)'], ['', 'No tie']].map(([v, l]) => `<option value="${v}" ${r.follow === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : '—'}</td>
+    <td><button type="button" data-drop="up" data-i="${i}" ${i ? '' : 'disabled'}>↑</button><button type="button" data-drop="down" data-i="${i}" ${i < D.rows.length - 1 ? '' : 'disabled'}>↓</button>${r.id ? '' : `<button type="button" data-drop="del" data-i="${i}">✕</button>`}</td></tr>`).join('')}</table>
+    <button type="button" data-drop="add">+ New activity</button>`;
+  const opt = (t, key) => D.rows.map(r => `<option value="${esc(r.k)}" ${r.k === key ? 'selected' : ''}>${t.to === D.tid ? 'Now starts' : 'Now follows'} “${esc(r.name || 'New activity')}”</option>`).join('') + `<option value="x" ${key === 'x' ? 'selected' : ''}>Delete this tie</option>`;
+  const tiesT = ties.length ? `<table><tr><th>Tie on “${esc(actName(T))}”</th><th>What happens to it</th></tr>${ties.map(t => `<tr><td><span class="pill ${t.to === D.tid ? 'in' : 'out'}">${t.to === D.tid ? 'in' : 'out'}</span> ${esc(N(t.from))} → ${esc(N(t.to))} (${t.type}${t.lag ? ' ' + (t.lag > 0 ? '+' : '') + t.lag : ''})</td><td><select data-dt="${t.id}">${opt(t, dropKey(t))}</select></td></tr>`).join('')}</table><p class="lv">Default: ties in go to the first row, ties out leave from the last.</p>` : `<p class="lv">“${esc(actName(T))}” has no ties.</p>`;
+  const body = D.tab === 't' ? `<h4 style="margin:6px 0 0">1. Rows under “${esc(actName(T))}”</h4>${rowsT}<h4 style="margin:10px 0 0">2. Ties</h4>${tiesT}` : dropDiagram(ties, P, T);
+  $('#cardbody').innerHTML = `<h3 style="margin:0 0 4px">Put “${esc(D.rows[0].name)}” under “${esc(actName(T))}”</h3>
+    <p class="lv" style="margin:0 0 6px">“${esc(actName(T))}” becomes a summary bar: it takes its dates from the rows under it${T.dur || T.start || T.finish ? `, so its typed ${[T.start && 'start', T.finish && 'finish', T.dur && 'duration'].filter(Boolean).join(', ')} will be cleared` : ''}.${lost ? ` ${lost} tie${lost === 1 ? '' : 's'} between the two ${lost === 1 ? 'goes' : 'go'} away.` : ''}</p>
+    <div class="tb" style="padding:0 0 6px;border:0"><button type="button" data-drop="tab" data-v="t" class="${D.tab === 't' ? 'on' : ''}">Table</button><button type="button" data-drop="tab" data-v="d" class="${D.tab === 'd' ? 'on' : ''}">Diagram</button></div>${body}`;
+}
+// The same decisions as a picture: pick a tie (a grey box), then click the row that should take it
+function dropDiagram(ties, P, T) {
+  const D = dropDraft, ins = ties.filter(t => t.to === D.tid), outs = ties.filter(t => t.from === D.tid), RH = 40, H = Math.max(D.rows.length * RH + 20, Math.max(ins.length, outs.length) * 34 + 20), W = 720;
+  const ry = i => 20 + i * RH, ty = (i, n) => (H - n * 34) / 2 + i * 34 + 14, key = new Map(D.rows.map((r, i) => [r.k, i]));
+  const box = (t, x, y, lab) => `<g data-drop="pick" data-id="${t.id}" style="cursor:pointer"><rect x="${x}" y="${y - 13}" width="190" height="26" rx="4" fill="${D.sel === t.id ? '#ffe9a8' : '#dbe4f5'}" stroke="${D.sel === t.id ? '#b45309' : '#8ea3c7'}" stroke-width="${D.sel === t.id ? 2 : 1}"/><text x="${x + 6}" y="${y + 4}" font-size="11">${esc(clip(lab, 30))}</text></g>`;
+  let svg = `<rect x="240" y="4" width="240" height="${H - 8}" rx="6" fill="#f0f3fa" stroke="#aab2c0" stroke-dasharray="4"/><text x="248" y="16" font-size="10" fill="#667">${esc(clip(actName(T), 34))} (summary)</text>`;
+  D.rows.forEach((r, i) => { svg += `<g data-drop="assign" data-k="${esc(r.k)}" style="cursor:${D.sel ? 'pointer' : 'default'}"><rect x="260" y="${ry(i)}" width="200" height="28" rx="4" fill="${r.id ? '#fff8e1' : '#e6f4ea'}" stroke="#667"/><text x="268" y="${ry(i) + 18}" font-size="11">${esc(clip(r.name || 'New activity', 30))}</text></g>`; });
+  ins.forEach((t, i) => { const k = dropKey(t), y = ty(i, ins.length); svg += box(t, 10, y, `${actName(P.acts.find(a => a.id === t.from))} (${t.type})`) + (k === 'x' ? `<text x="206" y="${y + 4}" font-size="11" fill="#b42318">deleted</text>` : `<path d="M200 ${y} C230 ${y} 230 ${ry(key.get(k)) + 14} 260 ${ry(key.get(k)) + 14}" fill="none" stroke="#177a37" stroke-width="2"/>`); });
+  outs.forEach((t, i) => { const k = dropKey(t), y = ty(i, outs.length); svg += box(t, 520, y, `${actName(P.acts.find(a => a.id === t.to))} (${t.type})`) + (k === 'x' ? `<text x="440" y="${y + 4}" font-size="11" fill="#b42318">deleted</text>` : `<path d="M460 ${ry(key.get(k)) + 14} C490 ${ry(key.get(k)) + 14} 490 ${y} 520 ${y}" fill="none" stroke="#b42318" stroke-width="1.5"/>`); });
+  return `<p class="lv" style="margin:0 0 4px">Click a grey box (a tie), then the row that should take it. ${D.sel ? '<b>Now click a row.</b>' : ''}</p>
+    <svg width="${W}" height="${H}" style="background:#fafbfc;border:1px solid #e3e6ec;border-radius:6px">${svg}</svg>
+    <p style="margin:6px 0 0"><button type="button" data-drop="add">+ New activity</button> <button type="button" data-drop="auto">Auto (in to the first row, out from the last)</button> <button type="button" data-drop="deltie" ${D.sel ? '' : 'disabled'}>Delete selected tie</button></p>`;
+}
+document.addEventListener('click', e => {
+  const b = dropDraft && card.dataset.kind === 'drop' && e.target.closest?.('[data-drop]');
+  if (!b) return;
+  const D = dropDraft, i = +b.dataset.i, v = b.dataset.drop;
+  if (v === 'tab') D.tab = b.dataset.v;
+  else if (v === 'add') D.rows.push({ k: 'new' + ++D.n, name: 'New activity', dur: '5', follow: 'FS' });
+  else if (v === 'del') { const k = D.rows[i].k; D.rows.splice(i, 1); for (const t in D.tieTo) if (D.tieTo[t] === k) delete D.tieTo[t]; }
+  else if (v === 'up' || v === 'down') { const j = i + (v === 'up' ? -1 : 1); [D.rows[i], D.rows[j]] = [D.rows[j], D.rows[i]]; }
+  else if (v === 'pick') D.sel = D.sel === b.dataset.id ? null : b.dataset.id;
+  else if (v === 'assign') { if (!D.sel) return; D.tieTo[D.sel] = b.dataset.k; D.sel = null; }
+  else if (v === 'deltie') { if (!D.sel) return; D.tieTo[D.sel] = 'x'; D.sel = null; }
+  else if (v === 'auto') { D.tieTo = {}; D.sel = null; }
+  drawDrop();
+});
+document.addEventListener('input', e => { const t = e.target; if (dropDraft && card.dataset.kind === 'drop' && t.dataset.dk && t.tagName === 'INPUT') dropDraft.rows[+t.dataset.dk][t.dataset.df] = t.value; });
+document.addEventListener('change', e => {
+  const t = e.target; if (!dropDraft || card.dataset.kind !== 'drop') return;
+  if (t.dataset.dt) dropDraft.tieTo[t.dataset.dt] = t.value;
+  else if (t.dataset.dk && t.tagName === 'SELECT') dropDraft.rows[+t.dataset.dk][t.dataset.df] = t.value;
+  else return;
+  drawDrop();
+});
+function saveDropCard() {
+  const D = dropDraft, tieTo = {}, ix = new Map(D.rows.map((r, i) => [r.k, i]));
+  for (const t of dropTies()) { const k = dropKey(t); tieTo[t.id] = k === 'x' ? -1 : ix.get(k); }
+  const r = dropInto(plan(), D.id, D.tid, { rows: D.rows.map(x => ({ id: x.id, name: x.name, dur: x.dur, follow: x.follow })), tieTo }, uid);
+  if (r.error) { alert(r.error); card.returnValue = ''; return card.showModal(); } // nothing lost: the card opens again as it was
+  S.plan = r.plan;
+  if (S.panes[D.pane]) S.panes[D.pane].act = D.id;
+  dropDraft = null; commit();
+}
+// ---- Settings: project (holidays, project start per system, status date) and system (dark mode) ----
+function openSettings() {
+  const fin = x => x.nodes.filter(n => n.t === 'd').map(finishOf).filter(Boolean).sort().at(-1) || '';
+  $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">Settings</h3>
+    <h4 style="margin:8px 0 4px">Project</h4>
+    <table class="mstable"><tr><th>System<th>Project start<th>Finish (worked out)</tr>${S.systems.map(x => `<tr><td>${esc(x.name)}<td><input type="date" data-setstart="${x.id}" value="${esc(x.cp?.start)}"><td>${fin(x) ? esc(fin(x)) : '<span class="lv">no dates yet</span>'}`).join('')}</table>
+    <label>Status date <input type="date" id="setstatus" value="${esc(S.guide?.statusDate)}" max="${localDay()}"></label>
+    <p class="lv" style="margin:6px 0 0">Schedule logic: working days are Monday to Friday, less the holidays below. A deliverable with a duration gets its dates from the project start and its links; a Complete one keeps its dates.</p>
+    <label>Holidays (one per line: date, then a name)<textarea id="hols" rows="7" placeholder="2027-01-01 New Year">${esc(plan().holidays.map(x => `${x.date} ${x.name || ''}`.trim()).join('\n'))}</textarea></label>
+    <h4 style="margin:8px 0 4px">System</h4><button type="button" id="dk" title="Toggle dark mode">Dark mode</button>`;
+  card.dataset.kind = 'set'; card.returnValue = ''; card.showModal();
+}
+function saveSettings() {
+  const r = parseHolidays($('#hols').value);
+  if (r.error) { alert(r.error); card.returnValue = ''; return card.showModal(); }
+  document.querySelectorAll('[data-setstart]').forEach(i => { const x = S.systems.find(y => y.id === i.dataset.setstart); if (x && (x.cp?.start || '') !== i.value) { x.cp = { ...(x.cp || {}) }; setOpt(x.cp, 'start', i.value); } });
+  const st = $('#setstatus').value; if ((S.guide?.statusDate || '') !== st) setOpt((S.guide ||= {}), 'statusDate', st > localDay() ? localDay() : st);
+  if (S.plan || r.holidays.length) S.plan = { ...emptyPlan(), ...plan(), holidays: r.holidays };
+  commit();
+}
+function openHolCard() {
+  $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">Holidays</h3><p class="lv" style="margin:0">One per line: date, then a name. They are skipped by every duration and lag on this tab.</p>
+    <label><textarea id="hols" rows="12" placeholder="2027-01-01 New Year">${esc(plan().holidays.map(h => `${h.date} ${h.name || ''}`.trim()).join('\n'))}</textarea></label>`;
+  card.dataset.kind = 'hol'; card.returnValue = '';
+  card.showModal();
+}
+function saveHolCard() {
+  const r = parseHolidays($('#hols').value);
+  if (r.error) { alert(r.error); card.returnValue = ''; return card.showModal(); }
+  if (!S.plan && !r.holidays.length) return;
+  S.plan = { ...emptyPlan(), ...plan(), holidays: r.holidays };
+  commit();
+}
+document.addEventListener('click', e => { // buttons inside the activity card
+  const b = e.target.closest?.('[data-tie]');
+  if (!b) return;
+  if (b.dataset.tie === 'del') { card.returnValue = ''; card.close(); if (deleteAct(actDraft.id)) commit(); return; }
+  actDraft.ties = readTies();
+  if (b.dataset.tie === 'add') actDraft.ties.push({ from: '', type: 'FS', lag: 0 }); else actDraft.ties.splice(+b.dataset.i, 1);
+  $('#ties').innerHTML = tieRows();
+});
+// ---- PDF export: one HTML document, a summary page then schedule pages, turned into a PDF by Electron (printToPDF) ----
+// Paper in inches (landscape). Pages are cut here, so every page repeats its title, legend and month header.
+const PAPER = { letter: { w: 11, h: 8.5, name: '8.5 x 11' }, tabloid: { w: 17, h: 11, name: '11 x 17' } };
+function pdfHTML(P, o, today) {
+  const paper = PAPER[o.paper] || PAPER.letter, W = Math.floor((paper.w - .8) * 96), H = Math.floor((paper.h - .8) * 96);
+  const sc = planSchedule(P), sets = { a: [], b: [], ...(P.sets || {}) }, Q = o.mit ? asResidual(P) : P, card = q => P.opps.find(x => x.id === q.id);
+  const picks = [...(o.base ? [{ key: 'base', title: 'Base schedule', plan: P, sc, on: [] }] : []),
+    ...['a', 'b'].filter(k => o[k]).map(k => { const set = oppSet(Q, sets[k], sc), w = whatIf(P, sc, set);
+      return { key: k, title: `What-if Set ${k.toUpperCase()}${o.mit ? ' (risks after mitigation)' : ''}`, plan: w.view, sc: set.sc, on: set.on, set, hi: w.hi, late: w.late, gone: w.gone }; })];
+  const included = x => (x.key === 'base' ? 'No cards' : x.on.length ? x.on.map(q => (q.kind === 'risk' ? 'Risk: ' : '') + q.name).join(', ') : 'No cards switched on');
+  const head = (x, page) => `<div class="ph"><b>Level 1 and 2 schedule: ${esc(x ? x.title : 'Summary')}</b><span>Printed ${schDate(today)}${page ? ` · page ${page}` : ''}</span></div>
+    ${x ? `<div class="inc">Cards: ${esc(included(x))}</div>
+    <div class="leg"><i style="background:#3b5998"></i>Level 1<i style="background:#7f9bd1"></i>Level 2<i style="background:#1f2a44;height:5px"></i>Summary<b>◆</b>Milestone${o.ties ? '<b>→</b>Tie' : ''}<i style="background:#e11d48;width:2px"></i>Today${x.key === 'base' ? '' : '<i style="background:#177a37"></i>Changed<i style="background:#b42318"></i>Later<i class="dash"></i>Base'}</div>` : ''}`;
+  // ---- summary ----
+  const milestones = sc.dates ? planRows(P, {}).filter(r => r.a.kind === 'ms' && levelOf(r.a, r.depth) === 1 && sc.dates[r.a.id]) : [];
+  const cells = fn => picks.map(x => `<td>${fn(x)}</td>`).join('');
+  const oppLines = x => x.on.map(q => {
+    if (q.kind === 'risk') { const d = decideInfo(P, card(q), sc, today); return `<div class="op"><b>Risk: ${esc(q.name)}</b><br>Owner: ${esc(q.owner || '—')} · Expected by: ${d.date ? schDate(d.date) : '—'}<br>Likelihood: ${likeText(q)} · Cost: ${rangeText(q)}${q.scope ? `<br>Scope: ${esc(q.scope)}` : ''}${(q.actions || []).map(m => `<br>&nbsp;&nbsp;${m.done ? '☑' : '☐'} ${esc(m.desc || 'Action')}`).join('')}</div>`; }
+    const d = decideInfo(P, card(q), sc, today), t = riskTotals(q.risks), main = [...(q.risks || [])].sort((a, b) => (b.likelihoodPct || 0) * (b.costHigh || 0) - (a.likelihoodPct || 0) * (a.costHigh || 0)).slice(0, 3);
+    return `<div class="op"><b>${esc(q.name)}</b><br>Owner: ${esc(q.owner || '—')} · Decide by: ${d.date ? schDate(d.date) : '—'}<br>Cost: ${q.cost === undefined ? '—' : money(q.cost)}${q.scope ? `<br>Scope: ${esc(q.scope)}` : ''}
+      <br>Risk: ${riskText(t)}${main.map(r => `<br>&nbsp;&nbsp;• ${esc(r.desc || 'Risk')}${r.likelihoodPct !== undefined ? ` (${r.likelihoodPct}%, ${riskRating(r.likelihoodPct)})` : ''}`).join('')}</div>`;
+  }).join('') || '—';
+  const summary = !picks.length ? '' : `<div class="page sum">${head(null)}<table><tr><th></th>${picks.map(x => `<th>${x.title}</th>`).join('')}</tr>
+    <tr><th>Completion</th>${cells(x => `<b>${x.sc.finish ? schDate(x.sc.finish) : '—'}</b>${x.set && x.on.length ? '<br>' + gainText(x.set.gain.finish) : ''}`)}</tr>
+    ${milestones.map(r => `<tr><th>◆ ${esc(actName(r.a))}</th>${cells(x => { const d = x.sc.dates[r.a.id], m = x.set?.gain.ms.find(q => q.id === r.a.id); return `${d ? schDate(d.start) : '—'}${m ? ` (${gainText(m.days).toLowerCase()})` : ''}`; })}</tr>`).join('')}
+    <tr><th>Cost</th>${cells(x => (x.set ? money(x.set.cost) + perDay(x.set.cost, x.set.gain.finish) : '—'))}</tr>
+    <tr><th>Risk</th>${cells(x => (x.set ? riskText(x.set.risk) : '—'))}</tr>
+    <tr><th>Cards</th>${cells(oppLines)}</tr></table></div>`;
+  // ---- risk register: every risk card on screen, open ones first by likelihood-weighted cost. Long lists run on, repeating the header. ----
+  const weight = r => (r.likelihoodPct || 0) * (r.costHigh ?? r.costLow ?? 0);
+  const risks = P.opps.filter(r => r.kind === 'risk' && !r.archivedRev).sort((a, b) => isClosed(a) - isClosed(b) || weight(b) - weight(a));
+  const later = r => {
+    if (r.status === 'Mitigated') return '—';
+    const g = r.status === 'Realized' ? r.applied?.gain?.finish || 0 : planGain(planCalendar(P.holidays), sc, planSchedule(applyOpps(P, [r]).plan), P).finish;
+    return g ? `${g < 0 ? '+' : '−'}${Math.abs(g)}d` : '0d';
+  };
+  const pair = (r, fn) => `${fn(r)}${r.residual && !isClosed(r) ? `<br>→ ${fn(residualOf(r))}` : ''}`;
+  const register = !o.reg ? '' : `<div class="page reg"><div class="ph"><b>Risk register</b><span>Printed ${schDate(today)}</span></div>
+    <div class="inc">→ shows the figure after mitigation. Delay is in working days on project completion, each risk on its own.</div>
+    <table><colgroup>${[22, 9, 11, 10, 14, 7, 10, 17].map(n => `<col style="width:${n}%">`).join('')}</colgroup><thead><tr>${['Risk', 'Status', 'Owner', 'Likelihood', 'Cost if realized', 'Delay', 'Expected by', 'Mitigating actions'].map(h => `<th>${h}</th>`).join('')}</tr></thead>
+    <tbody>${risks.map(r => { const d = decideInfo(P, r, sc, today); return `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.status)}</td><td>${esc(r.owner || '—')}</td><td>${pair(r, likeText)}</td><td>${pair(r, rangeText)}</td><td>${pair(r, later)}</td><td>${d.date ? schDate(d.date) : '—'}${d.flag === 'past' ? '<br>(passed)' : ''}</td><td>${(r.actions || []).map(m => `${m.done ? '☑' : '☐'} ${esc(m.desc || 'Action')}${!m.done && m.due ? ` (${schDate(m.due)})` : ''}`).join('<br>') || '—'}</td></tr>`; }).join('') || '<tr><td colspan="8">No risk cards.</td></tr>'}</tbody></table></div>`;
+  // ---- schedule pages ----
+  const perPage = Math.max(1, Math.floor((H - 62 - SCH_HDR - 6) / SCH_ROW)), LW = Math.min(440, Math.round(W * .4));
+  const pages = picks.map(x => {
+    const rows = planRows(x.plan, { lv1: o.lv1 }), range = ganttRange(x.key === 'base' ? [x.sc] : [sc, x.sc], today);
+    const px = (W - LW) / ((Date.parse(range.t1) - Date.parse(range.t0)) / 864e5), out = [];
+    for (let i = 0; i < rows.length; i += perPage) {
+      const g = ganttSVG(rows.slice(i, i + perPage), x.plan, x.sc, { ...range, px, labelW: LW, ties: o.ties, today, base: x.key === 'base' ? null : sc, hi: x.hi, late: x.late });
+      out.push(`<div class="page">${head(x, rows.length > perPage ? `${i / perPage + 1} of ${Math.ceil(rows.length / perPage)}` : '')}
+        <svg width="${W}" height="${SCH_HDR}" style="background:#eef1f6"><text x="4" y="22" font-size="11" font-weight="700">Activity</text><text x="${LW - 128}" y="22" font-size="11" font-weight="700">Start</text><text x="${LW - 64}" y="22" font-size="11" font-weight="700">Finish</text>${g.head}</svg>
+        <svg width="${W}" height="${g.height}">${g.body}</svg></div>`);
+    }
+    return out.join('') || `<div class="page">${head(x)}<p>No activities.</p></div>`;
+  }).join('');
+  return `<!doctype html><meta charset="utf-8"><title>Schedule</title><style>
+    @page{size:${paper.w}in ${paper.h}in;margin:.4in}
+    body{margin:0;font:12px system-ui,sans-serif;color:#1f2430;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .reg table{font-size:10.5px}.reg tr{break-inside:avoid}
+    .page{width:${W}px;break-after:page}.page:last-child{break-after:auto}svg{display:block;overflow:hidden}
+    .ph{display:flex;justify-content:space-between;font-size:14px;border-bottom:3px solid #1f2a44;padding-bottom:2px}
+    .inc{margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .leg{display:flex;gap:4px;align-items:center;margin:3px 0 5px;font-size:11px}.leg i{display:inline-block;width:16px;height:9px;margin-left:10px}.leg b{margin-left:10px}
+    .leg i.dash{background:#e4e7ec;border:1px dashed #667085}
+    table{border-collapse:collapse;width:100%;margin-top:10px;table-layout:fixed}th,td{border:1px solid #d5d8e0;padding:4px 6px;text-align:left;vertical-align:top;overflow-wrap:break-word}
+    tr>th:first-child{width:150px;background:#eef1f6}thead th,tr:first-child th{background:#1f2a44;color:#fff}.op{margin-bottom:8px;break-inside:avoid}
+  </style>${summary}${register}${pages}`;
+}
+function openPdfCard(p) {
+  const P = { ...emptyPlan(), ...plan() }, o = schOpts(p), sets = setsOf();
+  if (!P.acts.length) return alert('There is no schedule to export yet.');
+  const names = k => P.opps.filter(x => sets[k].includes(x.id)).map(x => x.name).join(', ') || 'nothing switched on';
+  const chk = (id, label, on) => `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="${id}" style="width:auto;margin:0" ${on ? 'checked' : ''}>${esc(label)}</label>`;
+  $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">Export PDF</h3>
+    ${chk('pdfbase', 'Base schedule', true)}${chk('pdfa', 'Set A: ' + names('a'), sets.a.length > 0)}${chk('pdfb', 'Set B: ' + names('b'), sets.b.length > 0)}${chk('pdfreg', 'Risk register', openOpps(P).some(x => x.kind === 'risk'))}${chk('pdfmit', 'Sets A and B: show risks after mitigation', !!o.mit)}
+    <div class="cgrid"><label>Detail<select id="pdflv"><option value="2" ${o.lv1 ? '' : 'selected'}>Level 1 and 2</option><option value="1" ${o.lv1 ? 'selected' : ''}>Level 1 only</option></select></label>
+    <label>Paper (landscape)<select id="pdfpaper">${Object.entries(PAPER).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}</select></label></div>
+    ${chk('pdfties', 'Show tie arrows', !o.noties)}<p class="lv">Press Save to make the PDF.</p>`;
+  card.dataset.kind = 'pdf'; card.returnValue = '';
+  card.showModal();
+}
+async function savePdfCard() {
+  const o = { base: $('#pdfbase').checked, a: $('#pdfa').checked, b: $('#pdfb').checked, reg: $('#pdfreg').checked, mit: $('#pdfmit').checked, lv1: $('#pdflv').value === '1', paper: $('#pdfpaper').value || 'letter', ties: $('#pdfties').checked };
+  if (!o.base && !o.a && !o.b && !o.reg) { alert('Tick at least one thing to export.'); card.returnValue = ''; return card.showModal(); }
+  const today = localDay();
+  try { await io.exportPdf(`schedule-${today}.pdf`, pdfHTML({ ...emptyPlan(), ...plan() }, o, today), o.paper); }
+  catch (e) { alert('The PDF was not made: ' + e.message); }
+}
+
+// ---- opportunity card dialog. oppDraft holds what is typed, so lists can be redrawn without losing it ----
+let oppDraft = null, schFile = null; // schFile: {name, activities} of the P6/Project file loaded this session
+const OPS = { dur: 'Change a duration', tieAdd: 'Add a tie', tieEdit: 'Change a tie', tieDel: 'Remove a tie', actAdd: 'Add an activity', actDel: 'Remove an activity' };
+const draftList = () => ($('#copto')?.value === 'residual' ? oppDraft.resChanges : oppDraft.changes); // which impact the change editor adds to
+const draftPlan = (list = draftList()) => { const P = { ...emptyPlan(), ...plan() }; return oppDraft.locked ? P : applyOpps(P, [{ changes: list }]).plan; };
+const actOptions = (P, keep, first) => { const I = info(P.acts); return (first === undefined ? '' : `<option value="">${first}</option>`) + dfs(I).filter(keep).map(a => `<option value="${a.id}">${I.code[a.id]} ${esc(actName(a))}</option>`).join(''); };
+function changeFields(op) {
+  const P = draftPlan(), parents = planParents(P), leaf = a => !parents.has(a.id), ties = `<select id="ctie">${P.ties.map(t => `<option value="${t.id}">${esc(tieText(P, t))}</option>`).join('')}</select>`;
+  const type = `<select id="ctype">${TIE_TYPES.map(x => `<option>${x}</option>`).join('')}</select><input id="clag" type="number" step="1" value="0" title="Lag in working days">`;
+  if (op === 'dur') return `<label>Activity<select id="cact">${actOptions(P, a => leaf(a) && a.kind !== 'ms')}</select></label><label>New duration (working days)<input id="cdur" type="number" min="1" step="1"></label>`;
+  if (op === 'tieAdd') return `<label>From<select id="cfrom">${actOptions(P, leaf)}</select></label><label>To<select id="cto">${actOptions(P, leaf)}</select></label><label>Type and lag<span style="display:flex;gap:6px">${type}</span></label>`;
+  if (op === 'tieEdit') return `<label>Tie${ties}</label><label>New type and lag<span style="display:flex;gap:6px">${type}</span></label>`;
+  if (op === 'tieDel') return `<label>Tie${ties}</label>`;
+  if (op === 'actDel') return `<label>Activity<select id="cact">${actOptions(P, () => true)}</select></label>`;
+  return `<label>Name<input id="cname2"></label><label>Under<select id="cparent">${actOptions(P, a => a.kind !== 'ms' && !P.ties.some(t => t.from === a.id || t.to === a.id), '(top level)')}</select></label>
+    <label>Duration (working days)<input id="cdur" type="number" min="1" step="1"></label><label>Comes after<select id="cfrom">${actOptions(P, leaf, '(nothing: give a start)')}</select></label>
+    <label>Type and lag<span style="display:flex;gap:6px">${type}</span></label><label>Start (only with nothing before it)<input id="cstart" type="date"></label><label>Drives<select id="cto">${actOptions(P, leaf, '(nothing)')}</select></label>`;
+}
+// The change built from the fields, or a message saying what is missing
+function readChange(op) {
+  const v = id => $('#' + id)?.value ?? '', lag = Number(v('clag') || 0), type = v('ctype') || 'FS', P = draftPlan();
+  if ((op === 'tieAdd' || op === 'tieEdit' || (op === 'actAdd' && (v('cfrom') || v('cto')))) && !Number.isInteger(lag)) return 'Lag is a whole number of working days.';
+  if (op === 'dur') return v('cact') && /^[1-9]\d*$/.test(v('cdur')) ? { op, act: v('cact'), dur: v('cdur') } : 'Pick an activity and a duration of 1 day or more.';
+  if (op === 'tieAdd') return tieProblem(P, v('cfrom'), v('cto'), type) || { op, tie: { id: uid(), from: v('cfrom'), to: v('cto'), type, lag } };
+  if (op === 'tieEdit') return v('ctie') ? { op, tie: v('ctie'), type, lag } : 'There is no tie to change.';
+  if (op === 'tieDel') return v('ctie') ? { op, tie: v('ctie') } : 'There is no tie to remove.';
+  if (op === 'actDel') return v('cact') ? { op, act: v('cact') } : 'Pick an activity.';
+  const name = v('cname2').trim(), dur = v('cdur'), from = v('cfrom'), to = v('cto'), start = v('cstart');
+  if (!name || !/^[1-9]\d*$/.test(dur)) return 'Give the new activity a name and a duration.';
+  if (!from && !start) return 'Pick what it comes after, or give it a start date.';
+  const act = { id: uid(), p: v('cparent'), name, kind: 'bar', dur, ...(from ? {} : { start }) };
+  const ties = [...(from ? [{ id: uid(), from, to: act.id, type, lag }] : []), ...(to ? [{ id: uid(), from: act.id, to, type: 'FS', lag: 0 }] : [])];
+  return { op, act, ties };
+}
+const changeList = (list = oppDraft.changes, name = 'main') => { const P = draftPlan(list), base = { ...emptyPlan(), ...plan() }; const all = { ...base, acts: [...base.acts, ...P.acts.filter(a => !base.acts.some(b => b.id === a.id))] };
+  return list.map((c, i) => `<div class="chg"><span>${esc(opText(all, c))}</span>${oppDraft.locked ? '' : `<button type="button" data-opp="chgrm" data-list="${name}" data-i="${i}" title="Remove this change">✕</button>`}</div>`).join('') || `<div class="lv">${name === 'main' ? 'None: notes, cost and risk only' : 'None listed'}</div>`; };
+const riskRows = () => oppDraft.risks.map((r, i) => `<div class="rk"><div class="wide"><label>Risk<input id="rd${i}" value="${esc(r.desc)}"></label><button type="button" data-opp="riskrm" data-i="${i}" title="Remove this risk">✕</button></div>
+  <label>Likelihood %<input id="rp${i}" type="number" min="0" max="100" value="${esc(r.likelihoodPct)}"></label><label>Impact<select id="ri${i}">${['', ...RISK_IMPACTS].map(x => `<option ${x === (r.impact || '') ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+  <label>Dollars, low<input id="rlo${i}" type="number" value="${esc(r.costLow)}"></label><label>Dollars, high<input id="rhi${i}" type="number" value="${esc(r.costHigh)}"></label>
+  <label style="grid-column:1/4">Mitigation<input id="rm${i}" value="${esc(r.mitigation)}"></label><label>Owner<input id="ro${i}" value="${esc(r.owner)}"></label></div>`).join('');
+const num = v => (String(v).trim() === '' ? undefined : Number(v));
+const readRisks = () => oppDraft.risks.map((r, i) => {
+  const out = { id: r.id, desc: $('#rd' + i).value.trim(), likelihoodPct: num($('#rp' + i).value), impact: $('#ri' + i).value, costLow: num($('#rlo' + i).value), costHigh: num($('#rhi' + i).value), mitigation: $('#rm' + i).value.trim(), owner: $('#ro' + i).value.trim() };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined && v !== ''));
+});
+const fileOptions = ref => (schFile ? schFile.activities : ref?.uid ? [{ uid: ref.uid, name: ref.name, date: oppDraft.fileDate }] : []).map(a => `<option value="${esc(a.uid)}" ${a.uid === ref?.uid ? 'selected' : ''}>${esc(a.uid)} ${esc(a.name)} (${schDate(a.date)})</option>`).join('');
+const actionRows = () => oppDraft.actions.map((m, i) => `<div class="rk"><div class="wide"><label>Action<input id="md${i}" value="${esc(m.desc)}"></label><button type="button" data-opp="mitrm" data-i="${i}" title="Remove this action">✕</button></div>
+  <label>Owner<input id="mo${i}" value="${esc(m.owner)}"></label><label>Due<input id="mu${i}" type="date" value="${esc(m.due)}"></label><label>Cost, $<input id="mc${i}" type="number" value="${esc(m.cost)}"></label><label>Done<input id="mx${i}" type="checkbox" style="width:auto" ${m.done ? 'checked' : ''}></label></div>`).join('');
+const readActions = () => oppDraft.actions.map((m, i) => {
+  const out = { id: m.id, desc: $('#md' + i).value.trim(), owner: $('#mo' + i).value.trim(), due: $('#mu' + i).value, cost: num($('#mc' + i).value), done: $('#mx' + i).checked };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined && v !== '' && v !== false));
+});
+function openOppCard(id, kind) {
+  const P = { ...emptyPlan(), ...plan() }, o = P.opps.find(x => x.id === id), locked = !!o && isApplied(o), risk = (o?.kind || kind) === 'risk';
+  oppDraft = { id: o?.id || uid(), isNew: !o, locked, kind: risk ? 'risk' : '', actions: copy(o?.actions || []), resChanges: copy(o?.residual?.changes || []), changes: copy(o?.changes || []), risks: copy(o?.risks || []), fileRef: o?.decideRef?.uid ? o.decideRef : null, fileDate: o?.decideBy };
+  const src = o?.decideSource || 'act', sel = (v, cur) => (v === cur ? 'selected' : ''), d = o && decideInfo(P, o, planSchedule(P), localDay());
+  const acts = dfs(info(P.acts)), I = info(P.acts);
+  $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">${o ? esc(o.name) : risk ? 'New risk' : 'New opportunity'}</h3>
+    <label>Name<input id="oname" value="${esc(o?.name)}"></label><label>Description<textarea id="odesc" rows="2">${esc(o?.desc)}</textarea></label>
+    <div class="cgrid"><label>Status<select id="ostatus">${(risk ? RISK_STATUSES : OPP_STATUSES).map(x => `<option ${sel(x, o?.status || (risk ? 'Open' : 'Idea'))}>${x}</option>`).join('')}</select></label><label>Owner<input id="oowner" value="${esc(o?.owner)}"></label>
+    <label>${risk ? 'Date mitigated or realized' : 'Date decided'}<input type="date" id="odecidedon" value="${esc(o?.decidedOn)}"></label><label>${risk ? 'Closed by' : 'Decided by'}<input id="odecidedby" value="${esc(o?.decidedBy)}"></label>
+    ${risk ? `<label>Likelihood %<input type="number" min="0" max="100" id="opct" value="${esc(o?.likelihoodPct)}"></label><label>Note on the estimate<input id="ocostnote" value="${esc(o?.costNote)}"></label>
+    <label>Cost if realized, $ low<input type="number" id="olo" value="${esc(o?.costLow)}"></label><label>Cost if realized, $ high<input type="number" id="ohi" value="${esc(o?.costHigh)}"></label></div>`
+    : `<label>Cost impact, $ (negative = saving)<input type="number" id="ocost" value="${esc(o?.cost)}"></label><label>Note on the estimate<input id="ocostnote" value="${esc(o?.costNote)}"></label></div>`}
+    <label>Scope impact<textarea id="oscope" rows="2">${esc(o?.scope)}</textarea></label>
+    <fieldset><legend>${risk ? 'Expected to be mitigated or realized by' : 'Decide by'}</legend>${d?.date ? `<p class="lv" style="margin:0">Now ${schDate(d.date)}: ${esc(d.from)}</p>` : ''}
+      <label>Date comes from<select id="odsrc"><option value="act" ${sel('act', src)}>A schedule activity, less a lead time</option><option value="date" ${sel('date', src)}>A fixed date</option><option value="file" ${sel('file', src)}>A P6 or Project file</option></select></label>
+      <div class="cgrid"><label>Activity<select id="odact"><option value="">(earliest changed activity)</option>${acts.map(a => `<option value="${a.id}" ${sel(a.id, o?.decideRef)}>${I.code[a.id]} ${esc(actName(a))}</option>`).join('')}</select></label><label>Lead time (working days)<input type="number" min="0" step="1" id="olead" value="${esc(o?.leadDays ?? 0)}"></label>
+      <label>Fixed date<input type="date" id="odate" value="${esc(src === 'date' ? o?.decideBy : '')}"></label><label>Activity in the file<select id="ofile">${fileOptions(oppDraft.fileRef)}</select></label></div>
+      <button type="button" data-opp="load">Load a P6 XER, P6 XML or Project XML file</button></fieldset>
+    <fieldset><legend>${risk ? 'Schedule impact if realized' : 'Schedule changes'}</legend><div id="chgs">${changeList()}</div>${locked ? `<p class="lv">${o.status}: these are in the working schedule. Set the status back to change them.</p>` : `
+      ${risk ? '<label>Add the change to<select id="copto"><option value="main">If realized (unmitigated)</option><option value="residual">After mitigation</option></select></label>' : ''}
+      <label>New change<select id="cop"><option value="">(pick one)</option>${Object.entries(OPS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label><div id="copfields" class="cgrid"></div><button type="button" data-opp="chgadd">+ Add this change</button>`}</fieldset>
+    ${risk ? `<fieldset><legend>Mitigating actions</legend><div id="mits">${actionRows()}</div><button type="button" data-opp="mitadd">+ Action</button></fieldset>
+    <fieldset><legend>After mitigation (leave blank if not estimated)</legend>
+      <div class="cgrid"><label>Likelihood %<input type="number" min="0" max="100" id="orpct" value="${esc(o?.residual?.likelihoodPct)}"></label><label>Schedule impact<select id="orsched">${[['same', 'Same delay as unmitigated'], ['none', 'No delay'], ['changes', 'The changes listed below']].map(([k, t]) => `<option value="${k}" ${sel(k, o?.residual?.schedule || 'same')}>${t}</option>`).join('')}</select></label>
+      <label>Cost if realized, $ low<input type="number" id="orlo" value="${esc(o?.residual?.costLow)}"></label><label>Cost if realized, $ high<input type="number" id="orhi" value="${esc(o?.residual?.costHigh)}"></label></div>
+      <div id="reschgs">${changeList(oppDraft.resChanges, 'residual')}</div>
+      <label>If marked realized, put into the schedule<select id="orealize" ${locked ? 'disabled' : ''}><option value="">The unmitigated impact</option><option value="residual" ${sel('residual', o?.realizeAs)}>The after-mitigation impact</option></select></label></fieldset>`
+    : `<fieldset><legend>Risks</legend><div id="risks">${riskRows()}</div><button type="button" data-opp="riskadd">+ Risk</button></fieldset>`}
+    ${o ? `<p><button type="button" data-opp="del">Delete this ${risk ? 'risk card' : 'opportunity'}</button></p>` : ''}`;
+  card.dataset.kind = 'opp'; card.returnValue = '';
+  card.showModal(); $('#oname').select();
+}
+function saveOppCard() {
+  const P = { ...emptyPlan(), ...copy(plan()) }, v = id => $('#' + id).value.trim(), again = msg => { if (msg) alert(msg); card.returnValue = ''; card.showModal(); };
+  let o = P.opps.find(x => x.id === oppDraft.id);
+  const risk = oppDraft.kind === 'risk', first = risk ? 'Open' : 'Idea', was = o?.status || first, status = v('ostatus') || was, src = v('odsrc') || 'act';
+  const applies = risk ? 'Realized' : 'Approved', closes = isClosed({ status });
+  if (!v('oname')) return again(risk ? 'Give the risk a name.' : 'Give the opportunity a name.');
+  if (!o) { o = { id: oppDraft.id }; P.opps.push(o); }
+  Object.assign(o, { name: v('oname'), status: was, decideSource: src, changes: oppDraft.changes, risks: readRisks().filter(r => Object.keys(r).length > 1) }); // an untouched risk row is dropped
+  for (const [k, id] of [['desc', 'odesc'], ['owner', 'oowner'], ['costNote', 'ocostnote'], ['scope', 'oscope'], ['decidedOn', 'odecidedon'], ['decidedBy', 'odecidedby']]) setOpt(o, k, v(id));
+  if (risk) {
+    o.kind = 'risk'; delete o.risks;
+    for (const [k, id] of [['likelihoodPct', 'opct'], ['costLow', 'olo'], ['costHigh', 'ohi']]) if (v(id) === '') delete o[k]; else o[k] = Number(v(id));
+    o.actions = readActions().filter(m => Object.keys(m).length > 1);
+    const res = { schedule: v('orsched') || 'same' };
+    for (const [k, id] of [['likelihoodPct', 'orpct'], ['costLow', 'orlo'], ['costHigh', 'orhi']]) if (v(id) !== '') res[k] = Number(v(id));
+    if (res.schedule === 'changes') res.changes = oppDraft.resChanges;
+    if (Object.keys(res).length > 1 || res.schedule !== 'same') { o.residual = res; setOpt(o, 'realizeAs', v('orealize')); } else { delete o.residual; delete o.realizeAs; }
+  } else if (v('ocost') === '') delete o.cost; else o.cost = Number(v('ocost'));
+  delete o.decideRef; delete o.decideBy; delete o.leadDays;
+  if (src === 'act') { setOpt(o, 'decideRef', v('odact')); o.leadDays = Number(v('olead') || 0); }
+  else if (src === 'date') setOpt(o, 'decideBy', v('odate'));
+  else {
+    const a = schFile?.activities.find(x => x.uid === v('ofile')), ref = a ? { uid: a.uid, name: a.name, file: schFile.name } : oppDraft.fileRef;
+    if (ref) { o.decideRef = ref; o.decideBy = a ? a.date : oppDraft.fileDate; }
+  }
+  if (closes) o.decidedOn ||= localDay(); else { delete o.decidedOn; delete o.decidedBy; }
+  let next = P;
+  if (was === applies && status !== applies) {
+    const r = revertOpp(next, o.id, status);
+    if (r.edited.length && !confirm(`These were edited again since this went into the schedule, and go back to how they were before it: ${r.edited.join(', ')}. Continue?`)) return again();
+    next = r.plan;
+  } else if (status === applies && was !== applies) {
+    const r = approveOpp(next, o.id);
+    const warn = r.problems.length ? `\n\nCheck these:\n${r.problems.join('\n')}` : '';
+    const n = (o.realizeAs === 'residual' ? residualOf(o) : o).changes.length;
+    if ((n || warn) && !confirm(`${risk ? 'Mark as realized' : 'Approve'} “${o.name}”? Its ${n} change(s) go into the working schedule. The official baseline does not change.${warn}`)) return again();
+    next = r.plan;
+  } else next.opps.find(x => x.id === o.id).status = status;
+  if (closes) next.sets = Object.fromEntries(Object.entries(setsOf()).map(([k, l]) => [k, l.filter(x => x !== o.id)]));
+  const bad = [];
+  checkPlan(next, bad);
+  if (bad.length) return again(bad.slice(0, 6).join('\n'));
+  S.plan = next;
+  commit();
+}
+async function loadSchFile() {
+  try {
+    const f = await io.importFile('sched');
+    if (!f) return null;
+    const r = parseScheduleFile(f.text);
+    if (r.error) { alert(r.error); return null; }
+    return (schFile = { name: f.name, activities: r.activities });
+  } catch (e) { if (e.name !== 'AbortError') alert('Could not read the file: ' + e.message); return null; }
+}
+document.addEventListener('click', e => { // buttons inside the opportunity card
+  const b = e.target.closest?.('[data-opp]');
+  if (!b) return;
+  const act = b.dataset.opp;
+  if (act === 'del') {
+    const o = plan().opps.find(x => x.id === oppDraft.id);
+    card.returnValue = ''; card.close();
+    if (isApplied(o)) return alert(`This one is ${o.status.toLowerCase()} and in the schedule. Set its status back first, then delete it.`);
+    if (!confirm(`Delete the ${o.kind === 'risk' ? 'risk card' : 'opportunity'} “${o.name}”?`)) return;
+    S.plan = { ...plan(), opps: plan().opps.filter(x => x.id !== o.id), sets: Object.fromEntries(Object.entries(setsOf()).map(([k, l]) => [k, l.filter(x => x !== o.id)])) };
+    return commit();
+  }
+  if (act === 'load') return loadSchFile().then(f => { if (f) { $('#ofile').innerHTML = fileOptions(oppDraft.fileRef); $('#odsrc').value = 'file'; } });
+  oppDraft.risks = readRisks().map((r, i) => ({ ...r, id: oppDraft.risks[i].id }));
+  oppDraft.actions = readActions().map((m, i) => ({ ...m, id: oppDraft.actions[i].id }));
+  if (act === 'mitadd') oppDraft.actions.push({ id: uid() });
+  if (act === 'mitrm') oppDraft.actions.splice(+b.dataset.i, 1);
+  if (act === 'mitadd' || act === 'mitrm') { $('#mits').innerHTML = actionRows(); return; }
+  if (act === 'riskadd') oppDraft.risks.push({ id: uid() });
+  if (act === 'riskrm') oppDraft.risks.splice(+b.dataset.i, 1);
+  if (act === 'riskadd' || act === 'riskrm') { $('#risks').innerHTML = riskRows(); return; }
+  if (act === 'chgrm') (b.dataset.list === 'residual' ? oppDraft.resChanges : oppDraft.changes).splice(+b.dataset.i, 1);
+  if (act === 'chgadd') {
+    const op = $('#cop').value;
+    if (!op) return alert('Pick the kind of change first.');
+    const c = readChange(op);
+    if (typeof c === 'string') return alert(c);
+    draftList().push(c);
+    if (draftList() === oppDraft.resChanges) $('#orsched').value = 'changes';
+    $('#cop').value = ''; $('#copfields').innerHTML = '';
+  }
+  $('#chgs').innerHTML = changeList();
+  if (oppDraft.kind === 'risk') $('#reschgs').innerHTML = changeList(oppDraft.resChanges, 'residual');
+});
+document.addEventListener('change', e => { if (e.target.id === 'copto') { $('#cop').value = ''; $('#copfields').innerHTML = ''; } });
+document.addEventListener('change', e => { if (e.target.id === 'cop') $('#copfields').innerHTML = e.target.value ? changeFields(e.target.value) : ''; });
+
+// Schedule rows drag on their own (the WBS handlers work on system nodes): top or bottom quarter = before or after, middle = under
+let schDrag = null;
+// Delete or Backspace on the Schedule tab deletes the selected row after a confirm (deleteAct asks)
+document.addEventListener('keydown', e => {
+  if (S.tab !== 'sch' || !/^(Delete|Backspace)$/.test(e.key) || e.metaKey || e.ctrlKey || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName) || e.target.closest?.('#card, dialog[open]')) return;
+  const p = S.panes[S.fp || 0];
+  if (!p?.act || !plan().acts.some(a => a.id === p.act)) return;
+  e.preventDefault();
+  if (deleteAct(p.act)) { p.act = null; commit(); }
+});
+// Copy and paste of schedule rows (Ctrl/Cmd+C, Ctrl/Cmd+V with a row selected, or the Copy and Paste buttons)
+let schClip = null;
+function schCopy(p) { const c = p.act && clipActs(plan(), p.act); if (c) { schClip = c; render(); } }
+function schPaste(p) {
+  if (!schClip) return;
+  const r = pasteActs(plan(), schClip, p.act || '', uid);
+  S.plan = r.plan; p.act = r.id; commit();
+}
+document.addEventListener('keydown', e => {
+  if (S.tab !== 'sch' || !(e.metaKey || e.ctrlKey) || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.closest?.('#card') || getSelection().toString()) return;
+  const k = e.key.toLowerCase(), p = S.panes[S.fp || 0];
+  if (k === 'c' && p?.act) { e.preventDefault(); schCopy(p); } else if (k === 'v' && schClip) { e.preventDefault(); schPaste(p); }
+});
+// Mouse wheel over the chart (not the row list) zooms the time scale; the side bar and row list are outside it
+main.addEventListener('wheel', e => {
+  const c = e.target.closest?.('.schc'), pe = c?.closest('.pane');
+  if (!c || !pe) return;
+  const o = zoomOpts(S.panes[+pe.dataset.pane]), w = c.closest('.schw'), cur = o.pxv || o.pxcur || SCH_PX[o.zoom || 'm'];
+  e.preventDefault();
+  const px = Math.max(0.3, Math.min(24, cur * (e.deltaY < 0 ? 1.15 : 1 / 1.15))), x = e.clientX - c.getBoundingClientRect().left;
+  o.pxv = px; render();
+  const w2 = main.querySelector(`[data-pane="${pe.dataset.pane}"] .schw`); // keep the date under the pointer where it was
+  if (w2) w2.scrollLeft += x * (px / cur - 1);
+  syncScroll(w2);
+}, { passive: false });
+// With Link zoom on, the other view scrolls to the same place
+let syncing = false;
+function syncScroll(w) {
+  if (syncing || !w || !S.panes[1]?.sch?.linked) return;
+  const other = [...main.querySelectorAll('.schw')].find(x => x !== w);
+  if (other && other.scrollLeft !== w.scrollLeft) { syncing = true; other.scrollLeft = w.scrollLeft; syncing = false; }
+}
+document.addEventListener('scroll', e => { if (e.target.classList?.contains('schw')) syncScroll(e.target); }, true);
+document.addEventListener('dragstart', e => { const el = e.target.closest?.('.schr[draggable]'); if (el) { schDrag = el.dataset.id; e.dataTransfer.setData('text', 'x'); e.dataTransfer.effectAllowed = 'move'; } });
+// zones: top and bottom thirds drop between rows, the narrow middle drops into the row
+const schZone = (e, el) => { const r = el.getBoundingClientRect(), y = (e.clientY - r.top) / r.height; return y < .35 ? 'before' : y > .65 ? 'after' : 'in'; };
+document.addEventListener('dragover', e => { const el = schDrag && e.target.closest?.('.schr'); if (!el) return; e.preventDefault(); clearMarks(); el.classList.add('d-' + schZone(e, el)); });
+document.addEventListener('dragend', () => { schDrag = null; });
+document.addEventListener('drop', e => {
+  const el = schDrag && e.target.closest?.('.schr');
+  if (!el) return;
+  e.preventDefault(); clearMarks();
+  const id = schDrag, z = schZone(e, el), T = plan().acts.find(a => a.id === el.dataset.id);
+  schDrag = null;
+  if (!T || T.id === id) return;
+  const sibs = plan().acts.filter(a => a.p === T.p), next = sibs[sibs.indexOf(T) + 1];
+  if (z !== 'in') { if (z === 'after' && next?.id === id) return; return applyMove(moveAct(plan(), id, T.p, z === 'before' ? T.id : next?.id ?? null)); }
+  const leaf = !plan().acts.some(a => a.p === T.id) && T.kind !== 'ms' && T.id !== plan().acts.find(a => a.id === id)?.p;
+  if (leaf) return openDropCard(+el.closest('[data-pane]').dataset.pane, id, T.id); // a leaf becomes a summary: build its rows and decide its ties
+  applyMove(moveAct(plan(), id, T.id));
+});
+
 // ---- Flow tab: pick a deliverable or milestone; every deliverable that feeds it (cp.links, backward) as WBS-style boxes, left to right by dependency depth.
 let fvLast = null;
 // PNG of the Flow view, drawn on a canvas in fixed light colours (so it reads the same from either theme). 2x for sharpness.
@@ -967,22 +1879,153 @@ const byIdName = (s, id) => s.nodes.find(n => n.id === id)?.name || '';
 function paneHTML(p) {
   const s = sysOf(p); p.sys = s.id;
   if (p.sel && !s.nodes.some(n => n.id === p.sel)) p.sel = null;
-  return `<div class="ph"><select data-act="sys">${S.systems.map(x => `<option value="${x.id}" ${x.id === s.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-    <button data-act="newsys">+ System</button><button data-act="rensys">Rename</button><button data-act="delsys">Delete</button><span class="rev">Rev ${s.baselines.length + 1}</span></div>
+  if (S.tab === 'sch') return schHTML(p);
+  const sysBar = S.tab === 'wbs' ? `<div class="ph"><select data-act="sys">${S.systems.map(x => `<option value="${x.id}" ${x.id === s.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+    <button data-act="newsys">+ System</button><button data-act="rensys">Rename</button><button data-act="delsys">Delete</button><span class="rev">Rev ${s.baselines.length + 1}</span></div>`
+    : S.tab === 'ov' || S.tab === 'base' ? '' // the system is chosen on the WBS tab only (the Overview has its own system filter)
+    : `<div class="ph"><span class="lv">System: <b>${esc(s.name)}</b> (change it on the WBS tab)</span><span class="rev">Rev ${s.baselines.length + 1}</span></div>`;
+  return `${sysBar}
     ${{ ov: ovHTML, wbs: wbsHTML, base: baseHTML, del: delHTML, ms: msHTML, ct: ctHTML, rs: rsHTML, if: ifHTML, cp: cpHTML, fv: fvHTML }[S.tab](p, s)}`;
 }
 
+// Guide side bar. Whether it is open is a per-computer convenience; skipped steps are project data (S.guide.skip).
+let guideOpen = false, guideSel = null, guideMode = 'new';
+try { guideOpen = localStorage.getItem('pmcl.guide') === '1'; guideMode = localStorage.getItem('pmcl.guideMode') || 'new'; } catch {}
+function setGuideMode(m) { guideMode = m; try { localStorage.setItem('pmcl.guideMode', m); } catch {} }
+const GUIDE_MODES = [['new', 'New project'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']];
+const CHECKS = { daily: { log: 'log', title: 'daily check', done: 'Today is done', finish: 'today’s', label: d => shortDay(d) },
+  weekly: { log: 'week', title: 'weekly check', done: 'This week is done', finish: 'this week’s', label: d => `Week of ${shortDay(d)}` },
+  monthly: { log: 'month', title: 'monthly check', done: 'This month is done', finish: 'this month’s', label: d => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) } };
+const guideFrame = (title, body) => `<div class="gh"><span>${title}</span><button data-act="guide" title="Close">✕</button></div>
+  <div class="gmode">${GUIDE_MODES.filter(([m]) => m !== 'new' || !S.guide?.setup).map(([m, t]) => `<button data-act="gmode" data-id="${m}" class="${guideMode === m ? 'on' : ''}">${t}</button>`).join('')}</div>${body}`;
+const GUIDE_FIX = { deliv: 'Complete', start: 'Start', actions: 'Done', citems: 'Delivered', reports: 'Received', handoffs: 'Complete' }; // the rest are updated on their own screen
+const shortDay = d => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+function checkHTML(mode) {
+  const M = CHECKS[mode], today = localDay(), key = periodKey(mode, today), groups = checkItems(mode, S, today), log = S.guide?.[M.log] || {}, t = log[key] || {}, seen = t.seen || {};
+  const open = groups.reduce((n, x) => n + x.items.length, 0), checked = groups.filter(x => !x.items.length || seen[x.id]).length;
+  const when = d => { const n = Math.round((Date.parse(today) - Date.parse(d)) / 864e5); return n > 0 ? `<b>${n} day${n === 1 ? '' : 's'} late</b>` : n ? `due ${shortDay(d)}` : '<b>due today</b>'; };
+  const rows = groups.map(x => {
+    const head = `<div class="dh"><h4>${x.title}${x.items.length ? ` (${x.items.length})` : ''}</h4>${x.items.length ? `<button data-act="gseen" data-id="${x.id}">${seen[x.id] ? '✓ Checked' : 'Mark checked'}</button>` : ''}</div>`;
+    return head + (x.id === 'bases' && x.items.length ? '<div class="lv" style="margin:0 0 4px">The baseline stays your target until you choose to approve a new one.</div>' : '') + (x.items.map(i => {
+      const kind = i.kind || x.id, data = `data-kind="${kind}" data-id="${i.id}" data-sys="${i.sys || ''}" data-sub="${i.sub || ''}"`;
+      const sub = [i.date ? when(i.date) : '', ...[i.note, i.where, i.who].filter(Boolean).map(esc)].filter(Boolean).join(' · ');
+      return `<div class="di"><span class="t" data-act="gopen" ${data} title="Open">${esc(i.name)}<small>${sub}</small></span>${GUIDE_FIX[kind] ? `<button data-act="gfix" ${data}>${GUIDE_FIX[kind]}</button>` : ''}</div>`;
+    }).join('') || '<div class="none">✓ Nothing due</div>');
+  }).join('');
+  const past = Object.keys(log).filter(d => log[d].done).sort().reverse().slice(0, 7);
+  return guideFrame(`Guide: ${M.title}`, `${mode === 'daily' ? '' : statusDateHTML(today)}<div class="gsum">${M.label(key)} · ${open} open item${open === 1 ? '' : 's'} · ${checked} of ${groups.length} groups checked<div class="gbar"><i style="width:${Math.round(100 * checked / groups.length)}%"></i></div></div>
+    <div class="gbody">${rows}${mode === 'monthly' ? reportNotesHTML() : ''}
+    <div class="gbtn"><button data-act="gday" ${checked === groups.length && !t.done ? '' : 'disabled'}>${t.done ? `✓ ${M.done}` : `Finish ${M.finish} check`}</button><button data-act="gpdf">Status report PDF</button></div>
+    <h4>History</h4>${past.map(d => `<div class="di"><span>${M.label(d)}</span><span class="lv">${esc(log[d].open || '0')} left open</span></div>`).join('') || '<div class="lv" style="margin:0">No checks finished yet.</div>'}</div>`);
+}
+function statusDateHTML(today) {
+  const set = S.guide?.statusDate, date = statusDateOf(S, today), age = Math.round((Date.parse(today) - Date.parse(date)) / 864e5);
+  return `<div class="sdate"><label>Status date <input type="date" data-gdate value="${date}" max="${today}"></label>${set ? '<button data-act="gtoday">Use today</button>' : ''}${age > 7 ? `<span class="warn">${age} days old: update it when you record progress.</span>` : ''}</div>`;
+}
+// What the status report needs in your words: a summary, and why each key date or piece of scope moved
+function reportNotesHTML() {
+  const g = S.guide || {}, changes = keyChanges(S);
+  return `<div class="dh"><h4>Summary for the report</h4>${g.summaryDate ? `<span class="lv">written ${shortDay(g.summaryDate)}</span>` : ''}</div>
+    <textarea data-gsum rows="4" placeholder="Where the project stands, in a few sentences">${esc(g.summary || '')}</textarea>
+    <div class="dh"><h4>Reasons for changes${changes.length ? ` (${changes.filter(c => g.reasons?.[c.key]?.was === c.what).length} of ${changes.length})` : ''}</h4></div>
+    ${changes.map(c => { const r = g.reasons?.[c.key]; return `<div class="why">${esc(c.name)}<small>${esc(c.where)} · ${esc(c.what)}${r && r.was !== c.what ? ' · <b>moved again</b>' : ''}</small><input data-greason="${c.key}" data-was="${esc(c.what)}" value="${esc(r?.text || '')}" placeholder="Why?"></div>`; }).join('') || '<div class="none">✓ Nothing has moved since the baselines</div>'}`;
+}
+// This period's entry in the check history (kept with the project data); only the last 400 entries of each list are kept
+function periodEntry(mode) {
+  const log = ((S.guide ||= {})[CHECKS[mode].log] ||= {});
+  for (const d of Object.keys(log).sort().slice(0, -400)) delete log[d];
+  return (log[periodKey(mode, localDay())] ||= {});
+}
+// ---- Status report: one document for people outside the app, printed through the same PDF path as the schedule ----
+function statusHTML(S, today) {
+  const g = S.guide || {}; today = statusDateOf(S, today); // the report is as of the status date
+  const items = ovItems(S, {}), from = addDays(today, -30), to = addDays(today, 30), P = { ...emptyPlan(), ...(S.plan || {}) };
+  const day = d => (d ? schDate(d) : '—'), isDone = x => x.n.status === 'Complete';
+  const table = (title, heads, rows, none) => `<h2>${title}</h2>${rows.length ? `<table><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : `<p>${none}</p>`}`;
+  const late = items.filter(x => isOverdue(x.n, today)), miles = [...(S.milestones || [])].sort((a, b) => (a.target || '9').localeCompare(b.target || '9')).map(m => ({ m, ...msForecast(S, m) }));
+  const sc = P.acts.length ? planSchedule(P) : null, cards = P.opps.filter(o => !o.archivedRev && !isClosed(o)).map(o => ({ o, d: decideInfo(P, o, sc || planSchedule(P), today).date }));
+  const risks = cards.filter(c => c.o.kind === 'risk'), opps = cards.filter(c => c.o.kind !== 'risk');
+  const due = ovCards(P, today), decisions = [...due.decisions, ...due.risks.filter(x => x.date < today), ...cards.filter(c => c.o.kind !== 'risk' && !c.d).map(c => ({ o: c.o, date: '' }))];
+  const critical = S.systems.map(s => {
+    const c = criticalSummary(s);
+    if (!c) return `<p><b>${esc(s.name)}:</b> no logic links entered, so there is no critical path.</p>`;
+    const I = info(s.nodes), row = x => [esc(`${I.code[x.n.id]} ${x.n.name}`), day(x.finish), x.float, x.isNew ? 'New since baseline' : x.float ? 'Near-critical' : 'Critical'];
+    return `<p><b>${esc(s.name)}:</b> finishes ${day(c.end)}${c.baseEnd ? `, baseline ${day(c.baseEnd)}` : ''}.${c.left.length ? ` Off the critical path since the baseline: ${c.left.map(n => esc(n.name)).join(', ')}.` : ''}</p>
+      ${[...c.crit, ...c.near].length ? `<table><thead><tr><th>Deliverable</th><th>Finish</th><th>Float (working days)</th><th>Path</th></tr></thead><tbody>${[...c.crit, ...c.near].map(x => `<tr>${row(x).map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p>No unfinished critical or near-critical work.</p>'}`;
+  }).join('') || '<p>No systems.</p>';
+  const tiles = [[`${items.filter(isDone).length} of ${items.length}`, 'deliverables complete'], [late.length, 'overdue'], [miles.filter(m => m.late).length, 'milestones forecast late'], [risks.length, 'open risks'], [opps.length, 'open opportunities']];
+  const soon = items.filter(x => !isDone(x) && x.n.plannedFinish && x.n.plannedFinish <= to).sort((a, b) => a.n.plannedFinish.localeCompare(b.n.plannedFinish));
+  const deliv = x => [esc(`${x.code} ${x.n.name}`), esc(x.s.name), esc(personName(x.s, x.n.manager) || '—'), statusOf(x.n)];
+  const handoffs = S.systems.flatMap(s => { const byId = Object.fromEntries(s.nodes.map(n => [n.id, n])); return (s.handoffs || []).filter(h => h.status !== 'Complete').map(h => ({ h, s, planned: handoffPlanned(h, byId) })); })
+    .sort((a, b) => (a.h.need || '9').localeCompare(b.h.need || '9'));
+  return `<!doctype html><meta charset="utf-8"><title>Status report</title><style>
+    @page{size:11in 8.5in;margin:.5in}
+    body{margin:0;font:11px system-ui,sans-serif;color:#1f2430;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    h1{font-size:18px;margin:0;border-bottom:3px solid #1f2a44;padding-bottom:4px}h2{font-size:13px;margin:14px 0 4px;break-after:avoid}p{margin:2px 0}
+    .tiles{display:flex;gap:8px;margin-top:8px}.tiles div{flex:1;background:#eef1f6;padding:6px 8px}.tiles b{display:block;font-size:17px}
+    table{border-collapse:collapse;width:100%}th,td{border:1px solid #d5d8e0;padding:3px 6px;text-align:left;vertical-align:top}th{background:#1f2a44;color:#fff}tr{break-inside:avoid}.late{color:#b42318;font-weight:700}
+  </style><h1>Project status report, status date ${schDate(today)}</h1><div class="tiles">${tiles.map(([n, t]) => `<div><b>${n}</b>${t}</div>`).join('')}</div>
+  <h2>Summary${g.summaryDate ? ` (written ${schDate(g.summaryDate)})` : ''}</h2><p style="white-space:pre-wrap">${g.summary ? esc(g.summary) : 'No summary written.'}</p>
+  ${table('Decisions needed', ['Decision', 'Type', 'Owner', 'Needed by', 'Cost'], decisions.map(({ o, date }) => [esc(o.name), o.kind === 'risk' ? 'Risk past its expected date' : 'Opportunity', esc(o.owner || '—'), date && date < today ? `<span class="late">${day(date)}</span>` : day(date), o.cost === undefined ? '—' : money(o.cost)]), 'None in the next 30 days.')}
+  ${table('Behind the status date', ['Deliverable', 'System', 'Manager', 'Problem', 'Planned date'], behindItems(S, today).map(i => [esc(i.name), esc(i.where), esc(i.who || '—'), i.note, day(i.date)]), 'Nothing should have started or finished without being recorded.')}
+  ${table('Changes to dates and scope, with reasons', ['Item', 'Where', 'Change', 'Reason'], keyChanges(S).map(c => { const r = g.reasons?.[c.key]; return [esc(c.name), esc(c.where), esc(c.what), r?.text ? esc(r.text) + (r.was === c.what ? '' : ' (written before the latest move)') : '<span class="late">No reason given</span>']; }), 'Nothing has moved since the baselines.')}
+  <h2>Critical path (deliverables)</h2>${critical}
+  ${table('Milestones', ['Milestone', 'Target', 'Forecast', 'Variance'], miles.map(m => [esc(m.m.name), day(m.m.target), day(m.forecast), m.days === null ? '—' : m.late ? `<span class="late">${m.days} days late</span>` : 'On time']), 'No milestones.')}
+  ${table('Systems', ['System', 'Deliverables', ...STATUS_BUCKETS, 'Overdue', 'Changes since baseline'], S.systems.map(s => { const x = items.filter(i => i.s.id === s.id); return [esc(s.name), x.length, ...STATUS_BUCKETS.map(b => x.filter(i => statusOf(i.n) === b).length), x.filter(i => isOverdue(i.n, today)).length, s.baselines.length ? pendingOf(s).length : 'No baseline']; }), 'No systems.')}
+  ${sc ? table(`Level 1 schedule (completion ${day(sc.finish)})`, ['Milestone', 'Date', 'Since last baseline'], majorMilestones(P, sc, P.baselines.at(-1)).map(m => [esc(m.name), day(m.date), m.dateChange === undefined ? '—' : m.dateChange ? `${Math.abs(m.dateChange)} working days ${m.dateChange > 0 ? 'later' : 'earlier'}` : 'No change']), 'No Level 1 milestones.') : ''}
+  ${table('Completed in the last 30 days', ['Deliverable', 'System', 'Manager', 'Status', 'Finished'], items.filter(x => isDone(x) && x.n.actualFinish >= from).sort((a, b) => a.n.actualFinish.localeCompare(b.n.actualFinish)).map(x => [...deliv(x), day(x.n.actualFinish)]), 'None.')}
+  ${table('Overdue and due in the next 30 days', ['Deliverable', 'System', 'Manager', 'Status', 'Planned finish'], soon.map(x => [...deliv(x), isOverdue(x.n, today) ? `<span class="late">${day(x.n.plannedFinish)}</span>` : day(x.n.plannedFinish)]), 'None.')}
+  ${table('Open risks', ['Risk', 'Status', 'Owner', 'Likelihood', 'Cost if realized', 'Expected by', 'Open actions'], risks.map(({ o, d }) => [esc(o.name), esc(o.status), esc(o.owner || '—'), likeText(o), rangeText(o), day(d), (o.actions || []).filter(m => !m.done).map(m => `${esc(m.desc || 'Action')}${m.due ? ` (${m.due < today ? 'overdue ' : ''}${day(m.due)})` : ''}`).join('<br>') || '—']), 'None open.')}
+  ${table('Open opportunities', ['Opportunity', 'Status', 'Owner', 'Cost', 'Decide by'], opps.map(({ o, d }) => [esc(o.name), esc(o.status), esc(o.owner || '—'), o.cost === undefined ? '—' : money(o.cost), day(d)]), 'None open.')}
+  ${table('Contract items overdue or due in 30 days', ['Item', 'System', 'Due', 'Note'], ovContractUpcoming(S, {}, today).sort((a, b) => a.date.localeCompare(b.date)).map(e => [esc(e.label), esc(e.sys.name), e.overdue ? `<span class="late">${day(e.date)}</span>` : day(e.date), esc(e.detail)]), 'None.')}
+  ${table('Open interfaces', ['Interface', 'System', 'Need date', 'Planned'], handoffs.map(({ h, s, planned }) => [esc(h.name || 'Interface'), esc(s.name), h.need && h.need < today ? `<span class="late">${day(h.need)}</span>` : day(h.need), planned && h.need && planned > h.need ? `<span class="late">${day(planned)}</span>` : day(planned)]), 'None open.')}`;
+}
+function setGuide(open) { guideOpen = open; try { localStorage.setItem('pmcl.guide', open ? '1' : ''); } catch {} }
+function guideHTML() {
+  if (S.guide?.setup && guideMode === 'new') setGuideMode('daily'); // setup is finished: the lists take over
+  if (CHECKS[guideMode]) return checkHTML(guideMode);
+  const skip = S.guide?.skip || {}, steps = guideSteps(S), settled = x => x.done || skip[x.id];
+  const n = steps.filter(settled).length, open = steps.find(x => x.id === guideSel) || steps.find(x => !settled(x));
+  let phase = '';
+  const rows = steps.map((x, i) => {
+    const head = x.phase === phase ? '' : `<h4>${phase = x.phase}</h4>`, skipped = !x.done && skip[x.id], now = x === open;
+    const note = skipped ? 'Not needed' : x.note;
+    const btns = now ? `<span class="gbtn"><button data-act="ggo" data-id="${x.id}">Go to ${GUIDE_TABS[x.tab]}</button>${x.done ? '' : `<button data-act="gskip" data-id="${x.id}">${skipped ? 'Needed after all' : 'Not needed'}</button>`}</span>` : '';
+    return `${head}<div class="st ${x.done ? 'ok' : skipped ? 'skip' : ''} ${now ? 'now' : ''}" data-act="gstep" data-id="${x.id}"><span class="c">${x.done ? '✓' : skipped ? '–' : i + 1}</span><span class="t">${x.title}${note ? `<small>${esc(note)}</small>` : ''}${btns}</span></div>`;
+  }).join('');
+  return guideFrame('Guide: new project', `<div class="gsum">${n} of ${steps.length} steps done<div class="gbar"><i style="width:${Math.round(100 * n / steps.length)}%"></i></div></div><div class="gbody">${rows}</div>${n === steps.length ? '<div class="gdone"><button data-act="gsetup">Project Setup Complete</button><small>Hides the New project list. Undo (Ctrl/Cmd+Z) brings it back.</small></div>' : ''}`);
+}
+const GUIDE_TABS = { sch: 'Schedule', ms: 'Milestones', wbs: 'WBS', del: 'Deliverables', rs: 'Resources', ct: 'Contracts', if: 'Interfaces', base: 'Baselines' };
+let holdGuide = false;
+function renderGuide() {
+  const el = $('#guide');
+  el.classList.toggle('closed', !guideOpen); // slides shut; the page is laid out again when the slide ends (see the transitionend listener)
+  const tab = $('#gtab'); tab.classList.toggle('open', guideOpen); tab.textContent = guideOpen ? '»' : '«'; tab.title = guideOpen ? 'Close the Guide' : 'Open the Guide';
+  if (holdGuide) return; // a text field was just saved: rebuilding now would swallow the click that left it
+  const at = el.dataset?.mode === guideMode ? el.querySelector('.gbody')?.scrollTop : 0; // a quick update must not jump the list back to the top
+  if (guideOpen) el.innerHTML = guideHTML(); // closed: the old content stays (hidden) while it slides away
+  if (el.dataset) el.dataset.mode = guideMode;
+  const body = at && el.querySelector('.gbody');
+  if (body) body.scrollTop = at;
+}
+
+$('#guide').addEventListener('transitionend', e => { if (e.propertyName === 'width') render(); }); // the panes measure the width that is left
+const cols = () => (S.tab === 'ov' || S.panes[0]?.stackV ? 1 : S.panes.length); // panes across the page
 let lastTab;
 function render() {
-  const sc = lastTab === S.tab ? [...document.querySelectorAll('.wrap')].map(w => [w.scrollTop, w.scrollLeft]) : [];
+  renderGuide(); // first: the panes measure the width that is left
+  const sc = lastTab === S.tab ? [...document.querySelectorAll('.wrap,.schw')].map(w => [w.scrollTop, w.scrollLeft]) : [];
   lastTab = S.tab;
-  main.innerHTML = S.panes.map((p, i) => `<section class="pane" data-pane="${i}">${paneHTML(p)}</section>`).join('');
-  document.querySelectorAll('.wrap').forEach((w, i) => sc[i] && (w.scrollTop = sc[i][0], w.scrollLeft = sc[i][1]));
+  main.innerHTML = S.panes.slice(0, S.tab === 'ov' ? 1 : S.panes.length).map((p, i) => `<section class="pane" data-pane="${i}">${paneHTML(p)}</section>`).join(''); // the Overview is always one view
+  document.querySelectorAll('.wrap,.schw').forEach((w, i) => sc[i] && (w.scrollTop = sc[i][0], w.scrollLeft = sc[i][1]));
   document.querySelectorAll('header [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.tab));
-  $('[data-act=split]').classList.toggle('on', S.panes.length > 1);
+  $('#filepdf').hidden = S.tab !== 'sch'; // File > Export schedule PDF is for the Schedule tab
+  document.querySelectorAll('[data-act=split],[data-act=stackv]').forEach(b => { b.hidden = S.tab === 'ov'; });
+  const two = S.panes.length > 1 && S.tab !== 'ov', stk = two && !!S.panes[0].stackV;
+  $('[data-act=split]').classList.toggle('on', two && !stk); $('[data-act=stackv]').classList.toggle('on', stk); main.classList.toggle('col', stk);
   const ed = main.querySelector('.ed');
   if (ed) { ed.focus(); ed.select(); }
-  else main.querySelector(`[data-pane="${S.fp || 0}"] .wrap`)?.focus({ preventScroll: true });
+  else if (!holdGuide) main.querySelector(`[data-pane="${S.fp || 0}"] .wrap`)?.focus({ preventScroll: true }); // a Guide field being left keeps the focus where it went
   S.panes.forEach((p, i) => { if (p.sel !== p._seen) { main.querySelector(`[data-pane="${i}"] .sel`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); p._seen = p.sel; } });
 }
 
@@ -1013,7 +2056,7 @@ function openCard(p, n, s = sysOf(p)) {
   card.returnValue = ''; // a save from an earlier open must not make this Esc save too (#25)
   card.showModal(); $("#cname").select();
 }
-card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard }[card.dataset.kind] || saveCtCard)(); });
+card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard, act: saveActCard, drop: saveDropCard, hol: saveHolCard, set: saveSettings, ms: () => {}, opp: saveOppCard, pdf: savePdfCard }[card.dataset.kind] || saveCtCard)(); });
 async function saveCard() {
   const s = S.systems.find(x => x.id === card.dataset.sys), n = s?.nodes.find(x => x.id === card.dataset.node);
   if (!n) return;
@@ -1042,10 +2085,56 @@ async function run(act, a) {
   switch (act) {
     case 'export': return io.exportCsv(`pm-central-${new Date().toISOString().slice(0, 10)}.json`, exportText(S, new Date().toISOString())); // exportCsv is a generic save-text-as-file
     case 'import': return importProject();
-    case 'undo': return undo();
-    case 'redo': return redo();
     case 'tab': S.tab = a.dataset.v; break;
-    case 'split': S.panes.length > 1 ? S.panes.pop() : S.panes.push({ sys: (S.systems.find(x => x.id !== S.panes[0].sys) || S.systems[0]).id, view: S.panes[0].view, collapsed: {}, msf: S.panes[0].msf || '' }); break;
+    case 'guide': setGuide(!guideOpen); break;
+    case 'gstep': guideSel = id; break;
+    case 'gskip': {
+      const g = (S.guide ||= {}), skip = (g.skip ||= {});
+      skip[id] ? delete skip[id] : (skip[id] = '1');
+      if (!Object.keys(skip).length) delete g.skip;
+      if (!Object.keys(g).length) delete S.guide;
+      guideSel = skip[id] ? null : id; break;
+    }
+    case 'gsetup': (S.guide ||= {}).setup = '1'; setGuideMode('daily'); break;
+    case 'gmode': setGuideMode(id); break;
+    case 'gtoday': if (S.guide) delete S.guide.statusDate; break;
+    case 'gseen': { const e = periodEntry(guideMode), seen = (e.seen ||= {}); seen[id] ? delete seen[id] : (seen[id] = '1'); break; }
+    case 'gday': { const e = periodEntry(guideMode); e.done = '1'; e.open = String(checkItems(guideMode, S, localDay()).reduce((n, x) => n + x.items.length, 0)); break; }
+    case 'gpdf': { const today = localDay(); return Promise.resolve(io.exportPdf(`status-${today}.pdf`, statusHTML(S, today), 'letter')).catch(e => alert('The PDF was not made: ' + e.message)); }
+    case 'gfix': { // the one-tap update for a late item; Undo takes it back
+      const { kind, sys, sub } = a.dataset, sy = S.systems.find(x => x.id === sys), today = localDay();
+      if (kind === 'deliv' || kind === 'start') { const n = sy?.nodes.find(x => x.id === id); if (n) n.status = kind === 'start' ? 'In progress' : 'Complete'; }
+      else if (kind === 'actions') { const m = plan().opps.find(o => o.id === sub)?.actions?.find(x => x.id === id); if (m) m.done = true; }
+      else if (kind === 'citems') { const it = sy?.contracts?.find(c => c.id === sub)?.items?.find(x => x.id === id); if (it) it.done = today; }
+      else if (kind === 'reports') { const c = sy?.contracts?.find(x => x.id === id); if (c) c.lastReport = today; }
+      else if (kind === 'handoffs') { const h = sy?.handoffs?.find(x => x.id === id); if (h) h.status = 'Complete'; }
+      break;
+    }
+    case 'gopen': { // open the late item where it is edited
+      const { kind, sys } = a.dataset, q = S.panes[S.fp || 0] || S.panes[0];
+      if (kind === 'cards') return openOppCard(id);
+      if (kind === 'actions') return openOppCard(a.dataset.sub);
+      if (kind === 'ms' || kind === 'pbase') { S.tab = kind === 'ms' ? 'ms' : 'sch'; break; }
+      const deliv = ['deliv', 'start', 'hold'].includes(kind);
+      q.sys = sys; q.sel = null;
+      S.tab = deliv ? 'del' : kind === 'handoffs' ? 'if' : kind === 'base' ? 'base' : 'ct';
+      if (deliv) { q.sel = id; commit(); const n = sysOf(q).nodes.find(x => x.id === id); return n && openCard(q, n); }
+      break;
+    }
+    case 'ggo': {
+      const x = guideSteps(S).find(y => y.id === id), q = S.panes[S.fp || 0] || S.panes[0];
+      if (!x) return;
+      S.tab = x.tab; guideSel = id;
+      if (x.sys) { q.sys = x.sys; q.sel = null; }
+      if (id === 'calendar') { commit(); return openHolCard(); }
+      break;
+    }
+    case 'split': case 'stackv': { // two views, side by side or one above the other; the button of the layout in use closes the second view
+      const v = act === 'stackv', two = S.panes.length > 1;
+      if (two && !!S.panes[0].stackV === v) { S.panes.pop(); delete S.panes[0].stackV; break; }
+      if (!two) S.panes.push({ sys: (S.systems.find(x => x.id !== S.panes[0].sys) || S.systems[0]).id, view: S.panes[0].view, collapsed: {}, msf: S.panes[0].msf || '' });
+      v ? S.panes[0].stackV = true : delete S.panes[0].stackV; break;
+    }
     case 'view': p.view = a.dataset.v; break;
     case 'sel': if (a.dataset.sys) p.sys = a.dataset.sys; p.sel = id; break;
     case 'setsys': p.sys = id; p.sel = null; break;
@@ -1053,8 +2142,59 @@ async function run(act, a) {
     case 'stack': p.stack = !p.stack; break;
     case 'sum': p.nosum = !p.nosum; break;
     case 'band': p.bands ||= {}; p.bands[a.dataset.band] ? delete p.bands[a.dataset.band] : p.bands[a.dataset.band] = 1; break;
+    case 'schadd': { const x = plan().acts.find(q => q.id === p.act); return openActCard(null, a.dataset.v, x?.p || ''); } // a new row goes beside the selected one
+    case 'schsel': if (p.act === id) { render(); return openActCard(id); } p.act = id; break; // a second click opens the card
+    case 'schbar': if (!plan().acts.some(x => x.id === id)) return; p.act = id; render(); return openActCard(id); // a bar that only exists in a what-if is edited on its card
+    case 'schedit': return p.act && openActCard(p.act);
+    case 'schcopy': return schCopy(p);
+    case 'schpaste': return schPaste(p);
+    case 'schtog': { const c = schOpts(p).closed; c[id] ? delete c[id] : c[id] = 1; break; }
+    case 'schlv': schOpts(p).lv1 = a.dataset.v === '1'; break;
+    case 'schzoom': { const z = zoomOpts(p); z.zoom = a.dataset.v; delete z.pxv; break; }
+    case 'schlink': schOpts(p).linked = !schOpts(p).linked; break;
+    case 'schmit': schOpts(p).mit = a.dataset.v === '1'; break;
+    case 'schties': schOpts(p).noties = !schOpts(p).noties; break;
+    case 'schhol': return openHolCard();
+    case 'settings': return openSettings();
+    case 'msedit': return openMsCard();
+    case 'schsnap': S.plan = approveBaseline(plan(), pe.querySelector('.note').value.trim(), new Date().toISOString(), localDay()); break;
+    case 'schreject': { // back to the last schedule baseline (undo brings the changes back)
+      const P = plan(), last = P.baselines.at(-1), n = planPending(P).length;
+      if (!last || !n) return;
+      const newCards = P.opps.filter(o => !last.opps.some(x => x.id === o.id)).map(o => o.name);
+      if (!confirm(`Reject ${n} pending schedule change${n === 1 ? '' : 's'}? The schedule, its opportunity and risk cards, and their decisions go back to baseline ${last.rev}.${newCards.length ? `\n\nThese cards are newer than that baseline and will be removed: ${newCards.join(', ')}` : ''}`)) return;
+      S.plan = rejectPlan(P); break;
+    }
+    case 'schpdf': return openPdfCard(p || S.panes[S.fp || 0]);
+    case 'schview': schOpts(p).view = a.dataset.v; break;
+    case 'schset': schOpts(p).set = a.dataset.v; break;
+    case 'schvs': schOpts(p).vsBase = a.dataset.v === '1'; break;
+    case 'opptog': { const key = a.dataset.v || schOpts(p).set || 'a', did = toggleOpp(key, id); lastTog = did ? { id, key } : null; if (!did) return; break; }
+    case 'oppadd': return openOppCard(null);
+    case 'riskcard': return openOppCard(null, 'risk');
+    case 'oppedit': return openOppCard(id);
+    case 'oppfile': {
+      const f = await loadSchFile();
+      if (!f) return;
+      const P = { ...emptyPlan(), ...copy(plan()) }, r = reloadDecideDates(P, f.name, f.activities);
+      S.plan = P;
+      alert(`${r.moved.length ? 'Decide-by dates that moved:\n' + r.moved.join('\n') : 'No decide-by date moved.'}${r.missing.length ? '\n\nNot found in this file (date kept): ' + r.missing.join(', ') : ''}`);
+      break;
+    }
+    case 'schin': case 'schout': {
+      const P = plan(), x = P.acts.find(q => q.id === p.act);
+      if (!x) return;
+      const sibs = P.acts.filter(q => q.p === x.p), prev = sibs[sibs.indexOf(x) - 1], up = P.acts.find(q => q.id === x.p);
+      if (act === 'schin') return prev && applyMove(moveAct(P, x.id, prev.id));
+      if (!up) return;
+      const after = P.acts.filter(q => q.p === up.p), next = after[after.indexOf(up) + 1];
+      return applyMove(moveAct(P, x.id, up.p, next?.id ?? null));
+    }
     case 'tog': p.collapsed[id] ? delete p.collapsed[id] : p.collapsed[id] = 1; break;
-    case 'exp': p.collapsed = {}; break;
+    case 'exp': p.collapsed = {}; delete p.focusBack; break;
+    case 'lvstep': lvStep(p, s, +a.dataset.v); break;
+    case 'focus': wbsFocus(p, s); break;
+    case 'colall': delete p.focusBack; p.collapsed = Object.fromEntries(s.nodes.filter(n => n.t === 'w' && s.nodes.some(k => k.p === n.id)).map(n => [n.id, 1])); break;
     case 'hided': p.hideD = !p.hideD; { const c = cur(p); if (c && !showN(p, c)) p.sel = null; } break;
     case 'addc': return addChild(p);
     case 'adds': return addSib(p);
@@ -1067,6 +2207,7 @@ async function run(act, a) {
       s.nodes.push({ id: uid(), p: pe.querySelector('.newp').value, t: 'd', name: nm, note: '', status: 'Not started' }); break;
     }
     case 'dview': p.dview = a.dataset.v; break;
+    case 'ovmin': { const m = (p.ovMin ||= {}); m[id] ? delete m[id] : (m[id] = 1); break; }
     case 'ovby': p.ovBy = a.dataset.v; break;
     case 'csel': p.csel = p.csel === id ? null : id; break; // click again (or Close) hides the details
     case 'ctfclear': p.ctf = {}; break;
@@ -1123,12 +2264,12 @@ async function run(act, a) {
     case 'ptcopy': case 'ptcsv': { const pe = (s.people || []).find(x => x.id === id), rows = [['Code', 'Name', 'Role', 'Status', 'Start', 'Finish', 'Days'], ...personTasks(s, id).map(r => [r.code, r.name, r.role, r.status, r.start, r.finish, r.days])];
       return act === 'ptcsv' ? io.exportCsv(`${s.name} ${pe?.name || 'person'} tasks.csv`, toCsv(rows)) : navigator.clipboard.writeText(rows.map(r => r.join('\t')).join('\n')); }
     case 'addms': {
-      const nm = pe.querySelector('.newms').value.trim();
+      const q = card.open ? card : pe, nm = q.querySelector('.newms').value.trim();
       if (!nm) return;
-      const m = { id: uid(), name: nm }, d = pe.querySelector('.newmsdesc').value.trim(), g = pe.querySelector('.newmsgoal').value.trim();
+      const m = { id: uid(), name: nm }, d = q.querySelector('.newmsdesc').value.trim(), g = q.querySelector('.newmsgoal').value.trim();
       if (d) m.description = d;
       if (g) m.goal = g;
-      S.milestones.push(m); break;
+      S.milestones.push(m); msRefresh(); break;
     }
     case 'delms': {
       const m = S.milestones.find(x => x.id === id);
@@ -1137,7 +2278,7 @@ async function run(act, a) {
       S.milestones = S.milestones.filter(x => x !== m);
       S.systems.forEach(x => x.nodes.forEach(n => { if (n.ms === m.id) delete n.ms; }));
       S.panes.forEach(q => { if (q.msf === m.id) q.msf = ''; });
-      break;
+      msRefresh(); break;
     }
     case 'newsys': {
       const nm = await ask('System name?', `System ${S.systems.length + 1}`);
@@ -1156,10 +2297,12 @@ async function run(act, a) {
     case 'snap': // approve: the pending changes become this baseline's changes, and the pending list is cleared
       s.baselines.push({ rev: s.baselines.length + 1, date: new Date().toISOString(), note: pe.querySelector('.note').value.trim(), nodes: JSON.parse(JSON.stringify(s.nodes)), changes: s.changes || [], ...extrasOf(s) });
       s.changes = []; break;
+    case 'msv': p.msv = a.dataset.v; break;
+    case 'chgtype': { const o = (p.chgOff ||= {}); o[a.dataset.v] ? delete o[a.dataset.v] : (o[a.dataset.v] = 1); break; }
     case 'startfrom': { // replace the working data with a copy of a baseline; backup first, undo brings it back
-      const rev = +a.dataset.rev, b = s.baselines.find(x => x.rev === rev);
+      const rev = +(a.dataset.rev || pe.querySelector('[data-revsel]')?.value), b = s.baselines.find(x => x.rev === rev);
       if (!b) return;
-      if (await ask(`Replace the working data of “${s.name}” with baseline ${rev}? A backup is written first; Undo brings the data back. Baselines are kept. OK to continue?`, '') === null) return;
+      if (await ask(`Revert “${s.name}” to baseline ${rev}? The working data is replaced with a copy of it. A backup is written first; Undo brings the data back. Baselines are kept. OK to continue?`, '') === null) return;
       try { await io.backupNow(exportText(S, new Date().toISOString())); } catch (e) { return alert('Backup failed, nothing was changed:\n' + e.message); }
       restoreFrom(s, rev); p.sel = null; break;
     }
@@ -1175,7 +2318,8 @@ async function run(act, a) {
 }
 if (typeof localStorage !== 'undefined') { const h = document.documentElement; if (localStorage.getItem('pmclDark') === '1') h.classList.add('dark');
   document.addEventListener('click', e => { if (e.target.id === 'dk') localStorage.setItem('pmclDark', h.classList.toggle('dark') ? '1' : '0'); }); }
-document.addEventListener('click', e => {
+document.addEventListener('click', e => { // the File menu closes after a pick or a click elsewhere
+  document.querySelectorAll('header .menu[open]').forEach(m => { if (!m.contains(e.target) || e.target.closest('button')) m.open = false; });
   const a = e.target.closest('[data-act]');
   if (!a || /^(SELECT|INPUT)$/.test(a.tagName) || e.target.tagName === 'INPUT') return;
   // Double-click on an element starts a rename. The first click already re-rendered the pane (so the browser
@@ -1192,10 +2336,22 @@ document.addEventListener('click', e => {
     if (n) { p.sel = n.id; render(); return openCard(p, n); }
     return;
   }
+  if (e.detail === 2 && a.dataset.act === 'opptog' && a.classList.contains('opc')) { // double-click on a card: undo the first click's switch, open the card
+    if (lastTog?.id === a.dataset.id) toggleOpp(lastTog.key, lastTog.id);
+    lastTog = null; render(); return openOppCard(a.dataset.id);
+  }
   run(a.dataset.act, a);
 });
 document.addEventListener('change', e => {
   const t = e.target, pe = t.closest('[data-pane]'), p = pe && S.panes[+pe.dataset.pane];
+  if (t.dataset.gdate !== undefined) { setOpt((S.guide ||= {}), 'statusDate', t.value > localDay() ? localDay() : t.value); return commit(); }
+  if (t.dataset.gsum !== undefined || t.dataset.greason !== undefined) { // the report's summary and reasons; empty clears
+    const g = (S.guide ||= {}), v = t.value.trim();
+    if (t.dataset.gsum !== undefined) { if (v) Object.assign(g, { summary: v, summaryDate: localDay() }); else { delete g.summary; delete g.summaryDate; } }
+    else { const r = (g.reasons ||= {}); if (v) r[t.dataset.greason] = { text: v, was: t.dataset.was }; else delete r[t.dataset.greason]; }
+    holdGuide = true;
+    try { return commit(); } finally { holdGuide = false; }
+  }
   if (t.dataset.act === 'msf') { // a selected item the new filter hides is deselected, so Delete cannot reach it (#40)
     p.msf = t.value;
     const c = cur(p);
@@ -1223,7 +2379,6 @@ document.addEventListener('change', e => {
   }
   if (t.dataset.cmp) { p[t.dataset.cmp] = +t.value; return commit(); }
   if (t.dataset.hq !== undefined) { p.hq = t.value.trim(); return commit(); }
-  if (t.dataset.lvsel !== undefined) { if (t.value) p.collapsed = Object.fromEntries(collapseIds(sysOf(p).nodes, +t.value).map(x => [x, 1])); return commit(); }
   if (t.dataset.dq !== undefined) { p.dq = t.value.trim(); return commit(); }
   if (t.dataset.cf || t.dataset.if || t.dataset.cwbs !== undefined || t.dataset.clink !== undefined) { // Contracts tab fields and links
     const s = sysOf(p), c = ctOf(s, t.dataset.cid || p.csel), v = t.value.trim();
@@ -1239,7 +2394,8 @@ document.addEventListener('change', e => {
     return commit();
   }
   if (t.dataset.ctf) { p.ctf = { ...(p.ctf || {}), [t.dataset.ctf]: t.value.trim() }; return commit(); } // Contracts list filters (view only)
-  if (t.dataset.ov) { p[t.dataset.ov] = t.value; if (t.dataset.ov === 'ovSys') p.ovL2 = ''; return commit(); } // Overview filters, and the Deliverables status filter
+  if (t.dataset.sch === 'cpto') { schOpts(p).cpto = t.value; return commit(); } // Schedule tab: critical path to a milestone (view only)
+  if (t.dataset.ov) { p[t.dataset.ov] = t.value; if (t.dataset.ov === 'ovSys') p.ovL1 = ''; return commit(); } // Overview filters, and the Deliverables status filter
   if (t.dataset.person !== undefined && t.dataset.k) { // spreadsheet person cell: name -> person id (may ask to add the person)
     const s = sysOf(p), n = s.nodes.find(x => x.id === t.dataset.id), k = t.dataset.k;
     if (!n) return;
@@ -1301,6 +2457,7 @@ document.addEventListener('keydown', e => {
   const s = sysOf(p), I = info(s.nodes), V = visible(p, I).map(x => x[0]), i = V.findIndex(n => n.id === p.sel), c = V[i], k = e.key;
   const kidsV = c ? (I.kids[c.id] || []).filter(x => showN(p, x)) : []; // children the Show filter leaves visible (#29)
   const hasKids = kidsV.length;
+  if ((k === '[' || k === ']') && !e.metaKey && !e.ctrlKey) { e.preventDefault(); lvStep(p, s, k === ']' ? 1 : -1); return commit(); }
   if (!/^(Arrow|Enter$|F2$|Tab$|Delete$|Backspace$)/.test(k) || e.metaKey || e.ctrlKey || (k === 'Tab' && e.shiftKey)) return;
   e.preventDefault();
   if (k === 'ArrowDown' || k === 'ArrowUp') { const t = V[Math.max(0, Math.min(V.length - 1, i < 0 ? 0 : i + (k === 'ArrowDown' ? 1 : -1)))]; if (t) p.sel = t.id; }
@@ -1379,12 +2536,14 @@ async function importProject() {
     const bad = validate(J); // refuses newer files and bad data with a message
     if (bad.length) throw new Error('The file has problems:\n' + bad.slice(0, 8).join('\n'));
     const exportedAt = JSON.parse(text).exportedAt || '', now = countsOf(S), inc = countsOf(J), late = lastChangeAt(S);
-    const f = c => `${c.systems} systems, ${c.elements} WBS elements, ${c.deliverables} deliverables, ${c.baselines} baselines`;
+    const f = c => `${c.systems} systems, ${c.elements} WBS elements, ${c.deliverables} deliverables, ${c.baselines} baselines${c.activities === undefined ? '' : `, ${c.activities} schedule activities`}`;
+    if (!J.plan && S.plan) J.plan = S.plan; // a file from before the schedule keeps the current one
     let msg = `Replace ALL current data with this file?\n\nNow: ${f(now)}\nFile: ${f(inc)}${exportedAt ? ' (exported ' + exportedAt.slice(0, 16).replace('T', ' ') + ')' : ''}`;
     if (late && (!exportedAt || late > exportedAt)) msg += `\n\nWARNING: this project has changes (latest ${late.slice(0, 16).replace('T', ' ')}) newer than the file. They will be overwritten.`;
     if (!confirm(msg + '\n\nA backup of the current data is written first.')) return;
     await io.backupNow(exportText(S, new Date().toISOString())); // if this fails, nothing is replaced
-    S.systems = J.systems; S.milestones = J.milestones || []; if (J.orgs) S.orgs = J.orgs;
+    S.systems = J.systems; S.milestones = J.milestones || []; if (J.orgs) S.orgs = J.orgs; if (J.plan) S.plan = J.plan;
+    if (J.guide) S.guide = J.guide; else delete S.guide; // skipped steps belong to the project that was replaced
     S.panes.forEach(p => { p.sys = S.systems[0].id; p.sel = null; p.collapsed = {}; });
     fixFilters(); refreshChanges(); resetHist(); save(); render();
   } catch (e) { if (e.name !== 'AbortError') alert('Import stopped, nothing was changed:\n' + e.message); }
@@ -1408,7 +2567,7 @@ async function importProject() {
   S.systems ||= [];
   if (!S.systems.length) S.systems.push(newSys('System 1'));
   if (!S.panes?.length) S.panes = [{}]; // #28
-  if (!['ov', 'wbs', 'base', 'del', 'ms', 'ct', 'rs', 'if', 'cp', 'fv'].includes(S.tab)) S.tab = 'wbs'; // every tab in the header
+  if (!['ov', 'wbs', 'base', 'del', 'ms', 'ct', 'rs', 'if', 'cp', 'sch', 'fv'].includes(S.tab)) S.tab = 'wbs'; // every tab in the header
   S.panes.forEach(p => { p.edit = null; p.collapsed ||= {}; p.view ||= 'tree'; p.sys ||= S.systems[0].id; });
   const bad = validate(S);
   if (bad.length) alert('Problems in the saved data (nothing was changed):\n' + bad.slice(0, 8).join('\n'));
@@ -1417,7 +2576,7 @@ async function importProject() {
   // Save only when startup changed the data (added System 1, re-worked the change log); opening the app writes nothing otherwise (#61).
   // With problems the data stays as loaded: nothing is written back (#27). Pane defaults are saved with the next data change.
   const L = JSON.parse(loaded || 'null');
-  if (!bad.length && snap() !== JSON.stringify([L?.systems, L?.milestones, L?.orgs])) save();
+  if (!bad.length && snap() !== JSON.stringify([L?.systems, L?.milestones, L?.orgs, L?.plan, L?.guide])) save();
   render();
   io.onReload(j => { // outside edit (Claude or the command-line tool): refresh data, keep UI state
     reloads++;

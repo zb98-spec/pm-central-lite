@@ -9,6 +9,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
   // ---- Show filter and visibility ----
   await run('showN: WBS always shows; deliverables follow the filter', async () => {
     const p = await loadPage({ loaded: sample() });
+    p.ev("S.tab = 'del'"); // the milestone filter is for the Deliverables tab; the WBS page ignores it
     const ids = msf => p.ev(`visible(${JSON.stringify({ msf, collapsed: {} })}, info(S.systems[0].nodes)).map(x => x[0].id).join(' ')`);
     assert.equal(ids(''), 'w1 w2 d1 d2 w3 d3', 'all deliverables');
     assert.equal(ids('none'), 'w1 w2 d2 w3', 'untagged only');
@@ -47,7 +48,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
   // ---- Milestones tab ----
   await run('milestones tab: tagged counts and the description/goal fields', async () => {
     const p = await loadPage({ loaded: sample() });
-    const h = p.ev('msHTML()');
+    const h = p.ev('msEditHTML()');
     assert(/<td>1<td><button data-act="delms" data-id="m1">/.test(h), 'Design freeze has one tagged deliverable');
     assert(/<td>1<td><button data-act="delms" data-id="m2">/.test(h), 'Build has one');
     assert(h.includes('Design locked') && h.includes('No open design changes'), 'description and goal shown');
@@ -310,6 +311,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
   });
   await run('Show filter: a selected item the filter hides is deselected, and Delete does not touch it (#40)', async () => {
     const p = await loadPage({ loaded: sample() });
+    p.ev("S.tab = 'del'");
     const msf = v => p.fire('change', { target: { dataset: { act: 'msf' }, value: v, closest: () => ({ dataset: { pane: '0' } }) } });
     p.ev("S.panes[0].sel = 'd2'"); msf('m2');
     assert.equal(p.ev('S.panes[0].sel'), null, 'hidden selection cleared');
@@ -452,7 +454,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     await press(p, 'snap', 'Two');
     p.ev("S.systems[0].nodes.find(n=>n.id==='d1').name='Spec 3'; commit()");
     const h = p.ev("S.panes[0].hq = 'Spec'; baseHTML(S.panes[0], S.systems[0])");
-    assert(h.includes('data-cmp="cmpA"') && h.includes('data-hq') && h.includes('Start from baseline 1'), 'compare, history search and restore button show');
+    assert(h.includes('data-cmp="cmpA"') && h.includes('data-hq') && h.includes('Revert to baseline 1') && h.includes('data-revsel'), 'compare, history search and revert buttons show');
     const r = p.ev(`run('startfrom', {dataset:{id:'', rev:'1'}, closest:()=>({dataset:{pane:'0'}})})`);
     p.ev("$('#di').value = ''; dlg.returnValue = 'ok'; dlg.onclose()"); await r;
     assert.equal(p.ev('BK'), 1, 'backup written first');
@@ -496,7 +498,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     const p = await loadPage({ loaded: sample() });
     p.ev("S.tab = 'ov'; S.systems[0].nodes.find(n => n.id === 'd1').plannedFinish = addDays(localDay(), -3); S.systems[0].nodes.find(n => n.id === 'd2').plannedFinish = addDays(localDay(), 2)");
     const h = p.ev('ovHTML(S.panes[0])');
-    for (const [t, place] of [['WBS deliverables', '1;grid-row:1'], ['Contracts', '3;grid-row:1'], ['Interfaces', '1;grid-row:3'], ['Not updated recently', '3;grid-row:3']]) assert(new RegExp(`grid-column:${place}"><h4>${t}`).test(h), t + ' in its quarter');
+    const order = ['WBS deliverables', 'Contracts', 'Interfaces', 'Not updated recently'].map(x => h.indexOf(`<h4>${x}`)); assert(order.every(i => i > 0) && order.every((x, i) => !i || x > order[i - 1]), 'four boxes in two rows: WBS, Contracts, Interfaces, Not updated');
     assert(!h.includes('Scope by status') && !h.includes('Not set'), 'the status bar lives in the WBS box; no Not set');
     assert(h.includes('Not started <b>2'), 'deliverables with no status count as Not started');
     assert(!h.includes('Budget'), 'Interfaces takes the Budget box for now (option 3)');
@@ -695,7 +697,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.deepEqual(p.host.alerts, [], 'no validation problems'); assert.equal(p.state().systems[0].people[0].org, 'o1');
   });
   await run('startup keeps every tab, the Critical path tab included', async () => {
-    for (const tab of ['ov', 'wbs', 'base', 'del', 'ms', 'ct', 'rs', 'if', 'cp']) {
+    for (const tab of ['ov', 'wbs', 'base', 'del', 'ms', 'ct', 'rs', 'if', 'cp', 'sch']) {
       const p = await loadPage({ loaded: JSON.stringify({ ...JSON.parse(sample()), tab }) });
       assert.equal(p.state().tab, tab);
     }
@@ -708,6 +710,297 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     p.ev("add(S.panes[0], '', 'w', null)");
     p.ev('undo()');
     assert.equal(p.ev('S.systems[0].nodes.length'), 6);
+  });
+
+  await run('schedule data: saved, kept by an outside reload, undone and redone, exported', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.plan = emptyPlan(); S.plan.acts.push({id:'a1', p:'', name:'Unit 1', kind:'bar', level:1, start:'2027-01-04', dur:'5'}); commit()");
+    assert.equal(p.state().plan.acts.length, 1);
+    assert.equal(JSON.parse(p.host.saves.at(-1).json).plan.acts.length, 1, 'saved');
+    p.ev('undo()'); assert.equal(p.state().plan, undefined);
+    p.ev('redo()'); assert.equal(p.state().plan.acts[0].name, 'Unit 1');
+    assert(JSON.parse(p.ev("exportText(S, '2027-01-01T00:00:00Z')")).plan);
+    const j = JSON.parse(sample()); j.plan = { acts: [], ties: [] };
+    p.host.reload(JSON.stringify(j)); assert.deepEqual(p.state().plan.acts, []);
+    p.host.reload(sample()); assert.equal(p.state().plan, undefined);
+  });
+
+  await run('schedule tab: add through the card, tie asks before clearing typed dates, delete warns, holidays move dates', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.tab = 'sch'");
+    assert(p.ev('schHTML(S.panes[0])').includes('No schedule yet'));
+    const add = vals => { p.ev(`openActCard(null)`); for (const [k, v] of Object.entries({ aname: '', akind: 'bar', apar: '', alevel: '', astart: '', afinish: '', adur: '', ...vals })) p.setVal(k, v); p.closeCard('save'); return p.state().plan?.acts.at(-1); };
+    const a = add({ aname: 'Found', astart: '2027-01-04', adur: '10' }), b = add({ aname: 'Steel', astart: '2027-03-01', adur: '5' });
+    assert.equal(p.state().plan.acts.length, 2);
+    assert(p.ev('schHTML(S.panes[0])').includes('Completion: Mar 5, 27'));
+    const tie = yes => { p.host.confirmAnswer = yes; p.ev(`openActCard('${b.id}'); actDraft.ties = [{ from: '${a.id}', type: 'FS', lag: 0 }]`);
+      for (const [k, v] of Object.entries({ aname: 'Steel', akind: 'bar', apar: '', alevel: '', astart: '2027-03-01', afinish: '', adur: '5', tfrom0: a.id, ttype0: 'FS', tlag0: '0' })) p.setVal(k, v); p.closeCard('save'); };
+    tie(false); assert.equal(p.state().plan.ties.length, 0, 'declined: nothing changes');
+    tie(true); assert.equal(p.state().plan.ties.length, 1); assert.equal(p.state().plan.acts[1].start, undefined);
+    assert.match(p.host.confirms.at(-1), /typed dates of “Steel”/);
+    assert(p.ev('schHTML(S.panes[0])').includes('Completion: Jan 22, 27'));
+    p.ev('openHolCard()'); p.setVal('hols', '2027-01-18 Holiday'); p.closeCard('save');
+    assert(p.ev('schHTML(S.panes[0])').includes('Completion: Jan 25, 27'), 'the holiday pushes the finish a day');
+    p.ev('openHolCard()'); p.setVal('hols', 'someday'); p.closeCard('save');
+    assert.match(p.host.alerts.at(-1), /does not start with a date/); assert.equal(p.state().plan.holidays.length, 1);
+    p.ev(`deleteAct('${a.id}'); commit()`);
+    assert.match(p.host.confirms.at(-1), /left without logic or dates: Steel/);
+    assert.equal(p.state().plan.acts.length, 1); assert.equal(p.state().plan.ties.length, 0);
+    p.ev('undo()'); assert.equal(p.state().plan.acts.length, 2);
+  });
+  await run('schedule tab: levels, collapse, indent and outdent', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Plant', kind:'bar'}, {id:'b', p:'a', name:'System', kind:'bar'}, {id:'c', p:'b', name:'Sub', kind:'bar', start:'2027-01-04', dur:'5'}, {id:'d', p:'b', name:'Sub two', kind:'bar', start:'2027-01-11', dur:'5'}] }; commit()`);
+    const ids = o => p.ev(`planRows(S.plan, ${JSON.stringify(o)}).map(r => r.a.id).join('')`);
+    assert.equal(ids({}), 'abcd'); assert.equal(ids({ lv1: true }), 'ab'); assert.equal(ids({ closed: { b: 1 } }), 'ab');
+    p.ev(`S.panes[0].act = 'd'; run('schin', ${A('d')})`);
+    assert.equal(p.state().plan.acts.find(x => x.id === 'd').p, 'c');
+    assert.match(p.host.confirms.at(-1), /typed dates of “Sub”/);
+    p.ev(`run('schout', ${A('d')})`);
+    assert.equal(p.state().plan.acts.find(x => x.id === 'd').p, 'b');
+  });
+
+  await run('schedule tab: dropping a row into a leaf opens the Table/Diagram card; saving builds the rows and moves the ties', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'pre', p:'', name:'Pre', kind:'bar', start:'2027-01-04', dur:'2'}, {id:'pr', p:'', name:'Proc', kind:'bar', dur:'20'}, {id:'s1', p:'', name:'S1', kind:'bar', dur:'3'}, {id:'d', p:'', name:'Drawings', kind:'bar', dur:'5'}], ties: [{id:'t1', from:'pre', to:'pr', type:'FS', lag:0}, {id:'t2', from:'pr', to:'s1', type:'FS', lag:0}] }; commit()`);
+    p.ev(`openDropCard(0, 'd', 'pr')`);
+    let html = p.ev(`$('#cardbody').innerHTML`);
+    assert(html.includes('Pre → Proc') && html.includes('Proc → S1') && html.includes('will be cleared'), 'the table lists the ties');
+    p.ev(`dropDraft.rows.push({ k: 'new1', name: 'Order', dur: '10', follow: 'FS' }); dropDraft.tab = 'd'; drawDrop()`);
+    assert(p.ev(`$('#cardbody').innerHTML`).includes('<svg'), 'the diagram tab draws');
+    p.closeCard('save'); await new Promise(r => setImmediate(r));
+    const P = p.state().plan, kids = P.acts.filter(a => a.p === 'pr');
+    assert.deepEqual(kids.map(a => a.name), ['Drawings', 'Order']);
+    assert(P.ties.some(t => t.from === 'pre' && t.to === 'd') && P.ties.some(t => t.from === kids[1].id && t.to === 's1'), 'ties in to the first row, out from the last');
+    p.ev('undo()'); assert.equal(p.ev(`S.plan.acts.find(a => a.id === 'd').p`), '', 'one undo puts it back');
+  });
+
+  await run('opportunities: a card previews without changing the schedule, conflicts are refused, approve applies and can be taken back', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'b', p:'', name:'Steel', kind:'bar', dur:'10'}], ties: [{id:'t1', from:'a', to:'b', type:'FS', lag:0}] }; commit()`);
+    const fields = { oname: '', odesc: '', ostatus: '', oowner: '', odecidedon: '', odecidedby: '', ocost: '', ocostnote: '', oscope: '', odsrc: 'act', odact: '', olead: '0', odate: '', ofile: '' };
+    const save = (id, vals, changes) => { p.ev(`openOppCard(${JSON.stringify(id)})`); if (changes) p.ev(`oppDraft.changes = ${JSON.stringify(changes)}`);
+      for (const [k, v] of Object.entries({ ...fields, ...vals })) p.setVal(k, v); p.closeCard('save'); return p.state().plan.opps.at(-1); };
+    const x = save(null, { oname: 'Night shift', ocost: '50000' }, [{ op: 'dur', act: 'b', dur: '5' }]), y = save(null, { oname: 'Precast' }, [{ op: 'dur', act: 'b', dur: '8' }]);
+    const dates = () => p.ev('planSchedule(S.plan).finish');
+    assert.equal(dates(), '2027-01-29');
+    let h = p.ev('schHTML(S.panes[0])');
+    assert(h.includes('Night shift') && h.includes('5 working days earlier · $10,000 per day gained'));
+    assert(p.ev(`toggleOpp('a', '${x.id}')`));
+    h = p.ev('schHTML(S.panes[0])'); assert(h.includes('Selected cost: $50,000') && h.includes('Jan 22, 27')); assert.equal(dates(), '2027-01-29', 'preview only');
+    p.ev(`toggleOpp('a', '${y.id}')`); assert.match(p.host.alerts.at(-1), /cannot both be on/); assert.deepEqual(p.state().plan.sets.a, [x.id]);
+    p.ev(`toggleOpp('b', '${y.id}')`); p.ev(`S.panes[0].sch.view = 'cmp'`);
+    h = p.ev('schHTML(S.panes[0])'); assert(h.includes('<b>Set A</b>') && h.includes('<b>Set B</b>') && h.includes('2 working days earlier'));
+    save(x.id, { oname: 'Night shift', ocost: '50000', ostatus: 'Approved', odecidedby: 'Zach' });
+    assert.equal(dates(), '2027-01-22'); assert.deepEqual(p.state().plan.sets.a, []); assert.equal(p.state().plan.opps[0].decidedBy, 'Zach'); assert(p.state().plan.opps[0].decidedOn);
+    p.ev('undo()'); assert.equal(dates(), '2027-01-29'); p.ev('redo()');
+    save(x.id, { oname: 'Night shift', ocost: '50000', ostatus: 'Under review' });
+    assert.equal(dates(), '2027-01-29', 'taking the approval back removes its changes'); assert.equal(p.state().plan.opps[0].decidedOn, undefined);
+    assert.deepEqual(p.host.alerts.slice(1), []);
+  });
+  await run('risk cards: saved from the card, switched on they push the finish out, realizing applies them', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'b', p:'', name:'Steel', kind:'bar', dur:'10'}], ties: [{id:'t1', from:'a', to:'b', type:'FS', lag:0}] }; commit()`);
+    const fields = { oname: 'Late steel', odesc: '', ostatus: 'Open', oowner: 'Ray', odecidedon: '', odecidedby: '', opct: '40', olo: '1000', ohi: '5000', ocostnote: '', oscope: '', odsrc: 'date', odact: '', olead: '0', odate: '2027-02-01', ofile: '' };
+    const save = (id, vals) => { p.ev(`openOppCard(${JSON.stringify(id)}, 'risk')`); if (!id) p.ev(`oppDraft.changes = [{ op: 'dur', act: 'b', dur: '15' }]; oppDraft.actions = [{ id: 'm1' }]`);
+      for (const [k, v] of Object.entries({ ...fields, md0: 'Visit the mill', mo0: 'Grace', mu0: '2027-01-08', mc0: '500', ...vals })) p.setVal(k, v); p.closeCard('save'); return p.state().plan.opps.at(-1); };
+    const dates = () => p.ev('planSchedule(S.plan).finish');
+    const r = save(null, {});
+    assert.equal(r.kind, 'risk'); assert.equal(r.likelihoodPct, 40); assert.deepEqual([r.costLow, r.costHigh, r.actions[0].desc, r.actions[0].cost], [1000, 5000, 'Visit the mill', 500]);
+    let h = p.ev('schHTML(S.panes[0])');
+    assert(h.includes('⚠ Late steel') && h.includes('5 working days later') && h.includes('40% (Medium)') && h.includes('0 of 1 done'));
+    assert(p.ev(`toggleOpp('a', '${r.id}')`));
+    h = p.ev('schHTML(S.panes[0])'); assert(h.includes('1 risk, highest Medium') && h.includes('#b42318'), 'later bars are red'); assert.equal(dates(), '2027-01-29', 'preview only');
+    save(r.id, { ostatus: 'Realized' });
+    assert.equal(dates(), '2027-02-05'); assert(p.state().plan.opps[0].decidedOn); assert.deepEqual(p.state().plan.sets.a, []);
+    save(r.id, { ostatus: 'Mitigated' });
+    assert.equal(dates(), '2027-01-29', 'mitigated after all: the delay comes back out');
+    // after mitigation, and the register page of the PDF
+    save(r.id, { ostatus: 'Open', orpct: '10', orlo: '100', orhi: '500', orsched: 'none' });
+    assert.deepEqual(p.state().plan.opps[0].residual, { schedule: 'none', likelihoodPct: 10, costLow: 100, costHigh: 500 });
+    assert(p.ev(`toggleOpp('a', '${r.id}')`));
+    h = p.ev('schHTML(S.panes[0])'); assert(h.includes('After mitigation: 10% (Low)') && h.includes('Jan 29') && h.includes('1 risk, highest Medium'));
+    p.ev('S.panes[0].sch.mit = true'); h = p.ev('schHTML(S.panes[0])'); assert(h.includes('1 risk, highest Low'), 'the set uses the smaller risk');
+    const pdf = p.ev(`pdfHTML(S.plan, { reg: true, paper: 'letter' }, '2027-01-04')`);
+    assert(pdf.includes('Risk register') && pdf.includes('+5d<br>→ 0d') && pdf.includes('Visit the mill') && !pdf.includes('What-if'));
+    assert.deepEqual(p.host.alerts, []);
+  });
+
+  await run('overview: overdue risks and actions and upcoming decisions, only when there are open cards', async () => {
+    const p = await loadPage({ loaded: sample() });
+    assert(!p.ev("S.tab = 'ov'; ovHTML(S.panes[0])").includes('Opportunity decisions'));
+    const day = n => p.ev(`addDays(localDay(), ${n})`);
+    p.ev(`S.plan = { ...emptyPlan(), opps: [
+      { id: 'r', kind: 'risk', name: 'Flood', status: 'Open', decideSource: 'date', decideBy: '${day(-3)}', changes: [], actions: [{ id: 'm', desc: 'Pump test', due: '${day(5)}' }] },
+      { id: 'o', name: 'Night shift', status: 'Under review', cost: 5000, decideSource: 'date', decideBy: '${day(10)}', changes: [], risks: [] }] }`);
+    const h = p.ev('ovHTML(S.panes[0])');
+    assert(h.includes('Risks and mitigating actions') && h.includes('3 d overdue') && h.includes('Pump test') && h.includes('in 5 d'));
+    assert(h.includes('Opportunity decisions') && h.includes('Night shift') && h.includes('Notes only · $5,000') && h.includes('data-act="oppedit" data-id="o"'));
+  });
+
+  await run('cards: a change can be added when its form has no lag or type fields (a real page returns null for them)', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}] }; openOppCard(null)`);
+    p.ev(`const real = document.querySelector.bind(document); document.querySelector = s => (s === '#clag' || s === '#ctype' ? null : real(s))`);
+    p.setVal('cact', 'a'); p.setVal('cdur', '5');
+    assert.equal(p.ev(`readChange('dur').dur`), '5'); assert.equal(p.ev(`readChange('actDel').act`), 'a');
+  });
+
+  await run('opportunities: decide-by date from a schedule file, and a newer file moves it', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const xer = d => `ERMHDR\t1\n%T\tTASK\n%F\ttask_id\ttask_code\ttask_name\ttask_type\tearly_start_date\n%R\t1\tA100\tOrder\tTT_Task\t${d} 08:00\n`;
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), opps: [{ id: 'o', name: 'Early order', status: 'Idea', decideSource: 'file', decideBy: '2027-03-01', decideRef: { uid: 'A100', name: 'Order' }, changes: [] }] }; commit()`);
+    p.ev(`io.importFile = async () => ({ name: 'new.xer', text: ${JSON.stringify(xer('2027-03-08'))} })`);
+    await p.ev(`run('oppfile', ${A('')})`);
+    assert.equal(p.state().plan.opps[0].decideBy, '2027-03-08');
+    assert.match(p.host.alerts.at(-1), /Early order: 2027-03-01 → 2027-03-08/);
+  });
+
+  await run('schedule PDF: summary and pages per selection, cut to the paper, with what was asked for', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const acts = Array.from({ length: 60 }, (_, i) => ({ id: 'a' + i, p: '', name: 'Row ' + i, kind: 'bar', start: '2027-01-04', dur: '5' }));
+    p.ev(`S.plan = { ...emptyPlan(), acts: ${JSON.stringify(acts)}, opps: [{ id: 'o', name: 'Faster <row>', status: 'Idea', cost: 1000, changes: [{ op: 'dur', act: 'a1', dur: '2' }] }], sets: { a: ['o'], b: [] } }; commit()`);
+    const html = o => p.ev(`pdfHTML(S.plan, ${JSON.stringify(o)}, '2026-12-22')`), pages = h => (h.match(/class="page/g) || []).length;
+    let h = html({ base: true, a: true, paper: 'letter', ties: true });
+    assert.equal(pages(h), 1 + 3 + 3, 'summary, then three pages each'); assert(h.includes('11in 8.5in') && h.includes('What-if Set A') && !h.includes('What-if Set B'));
+    assert(h.includes('Faster &lt;row&gt;') && !h.includes('Faster <row>'), 'names are escaped'); assert(h.includes('page 3 of 3'));
+    h = html({ base: true, paper: 'tabloid', ties: false });
+    assert.equal(pages(h), 1 + 2); assert(h.includes('17in 11in'));
+    let made; p.ev('io.exportPdf = async (name, h, paper) => { globalThis.made = [name, h.length, paper]; }');
+    p.ev('openPdfCard(S.panes[0])');
+    for (const [k, v] of Object.entries({ pdflv: '2', pdfpaper: 'tabloid' })) p.setVal(k, v);
+    p.ev("$('#pdfbase').checked = true"); p.closeCard('save'); await new Promise(r => setImmediate(r));
+    made = p.ev('made'); assert.match(made[0], /^schedule-\d{4}-\d\d-\d\d\.pdf$/); assert.equal(made[2], 'tabloid');
+  });
+
+  await run('schedule baseline: approve, change, reject with confirm, undo, history', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'m', p:'', name:'Ready', kind:'ms', start:'2027-02-01'}] }; commit()`);
+    const pane = `({dataset:{}, closest:()=>({dataset:{pane:'0'}, querySelector:()=>({value:'kickoff'})})})`;
+    await p.ev(`run('schsnap', ${pane})`);
+    assert.equal(p.state().plan.baselines[0].note, 'kickoff');
+    p.ev("S.plan.acts[0].dur = '15'; commit()");
+    assert.equal(p.state().plan.changes.length, 1, 'the pending log follows the data');
+    p.ev("S.panes[0].sch.view = 'base'");
+    let h = p.ev('schHTML(S.panes[0])');
+    assert(h.includes('Pending changes since baseline 1: 1') && h.includes('duration: 10 → 15') && h.includes('Major milestones') && h.includes('Baseline (1)'));
+    p.host.confirmAnswer = false; await p.ev(`run('schreject', ${pane})`); assert.equal(p.state().plan.acts[0].dur, '15');
+    p.host.confirmAnswer = true; await p.ev(`run('schreject', ${pane})`); assert.equal(p.state().plan.acts[0].dur, '10'); assert.equal(p.state().plan.changes.length, 0);
+    p.ev('undo()'); assert.equal(p.state().plan.acts[0].dur, '15', 'undo brings the changes back');
+  });
+
+  await run('overview: each box can be minimized, a row of two minimized boxes shrinks, and WBS shows its total beside the counts', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'ov'; render()`);
+    let h = p.ev('ovHTML(S.panes[0])');
+    assert(!h.includes('in the filters') && /<span class="cnt">\d+ items? · /.test(h), 'the total sits with the counts');
+    assert.equal((h.match(/data-act="ovmin"/g) || []).length, h.includes('Risks and mitigating') ? 6 : 4);
+    p.ev(`run('ovmin', ${A('wbs')})`);
+    h = p.ev('ovHTML(S.panes[0])'); assert(/class="osec [ryg] min"/.test(h), 'the box is marked minimized');
+    p.ev(`S.panes[0].ovMin = { wbs: 1, con: 1 }`); h = p.ev('ovHTML(S.panes[0])');
+    assert(h.includes('class="or2 min"'), 'both boxes of a row minimized: that row is only headings'); p.ev(`S.panes[0].ovMin = { wbs: 1 }`); assert(!p.ev('ovHTML(S.panes[0])').includes('class="or2 min"'), 'one minimized: the row keeps its share');
+  });
+
+  await run('Schedule tab: Stacked layout, critical path to a milestone, and the Guide slide tab', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'A', kind:'bar', dur:'5', start:'2027-01-04'}, {id:'b', p:'', name:'B', kind:'bar', dur:'10'}, {id:'c', p:'', name:'C', kind:'bar', dur:'3'}, {id:'m', p:'', name:'Done', kind:'ms'}], ties: [{id:'1', from:'a', to:'b', type:'FS', lag:0}, {id:'2', from:'a', to:'c', type:'FS', lag:0}, {id:'3', from:'b', to:'m', type:'FS', lag:0}, {id:'4', from:'c', to:'m', type:'FS', lag:0}] }; render()`);
+    p.ev(`run('stackv', ${A('x')})`);
+    assert.equal(p.state().panes.length, 2); assert(p.state().panes[0].stackV, 'stacked');
+    p.ev(`S.panes[0].sch = { closed: {}, pxv: 4 }`);
+    assert(p.ev('schHTML(S.panes[1])').includes('Match zoom') && !p.ev('schHTML(S.panes[0])').includes('Match zoom'), 'the button is on the second view only');
+    p.ev(`S.panes[1].sch = { closed: {}, linked: true, pxv: 9 }; zoomOpts(S.panes[1]).pxv = 5`);
+    assert.equal(p.ev('S.panes[0].sch.pxv'), 5, 'a linked second view zooms the first one: both change together');
+    assert.equal(p.ev('zoomOpts(S.panes[0]) === S.panes[0].sch'), true);
+    p.ev(`run('split', ${A('x')})`); assert.equal(p.state().panes.length, 2, 'Side by side switches the layout, it does not close the view'); assert(!p.state().panes[0].stackV);
+    p.ev(`run('split', ${A('x')})`); assert.equal(p.state().panes.length, 1, 'the button of the layout in use closes the second view');
+    assert(p.ev('schHTML(S.panes[0])').includes('Critical path to…'));
+    p.ev(`S.panes[0].sch = { closed: {}, cpto: 'm' }`);
+    const h = p.ev('schHTML(S.panes[0])'); assert(h.includes('3 rows, 15 working days'), 'A, B and the milestone; C has float');
+    assert.equal(p.ev('guideOpen'), false, 'the Guide starts shut');
+    p.ev(`run('guide', ${A('x')})`); assert.equal(p.ev('guideOpen'), true, 'the tab opens it');
+  });
+
+  await run('WBS: Collapse all, the level stepper, Focus, and the page has no Sibling, Delete or milestone filter', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'wbs'; S.systems[0].nodes = [{id:'a',p:'',t:'w',name:'A'},{id:'b',p:'a',t:'w',name:'B'},{id:'c',p:'b',t:'w',name:'C'},{id:'d',p:'c',t:'d',name:'D'}]; S.panes[0].collapsed = {}; render()`);
+    const h = p.ev('wbsHTML(S.panes[0], S.systems[0])');
+    assert(!h.includes('data-act="adds"') && !h.includes('data-act="rm"') && !h.includes('All deliverables') && !h.includes('Collapse all') && !h.includes('Expand all'));
+    p.ev(`run('colall', ${A('x')})`); assert.deepEqual(Object.keys(p.ev('S.panes[0].collapsed')).sort(), ['a', 'b', 'c']);
+    p.ev(`run('exp', ${A('x')})`); assert.deepEqual(p.ev('S.panes[0].collapsed'), {});
+    const step = v => p.ev(`run('lvstep', { dataset: { v: '${v}' }, closest: () => ({ dataset: { pane: '0' } }) })`), col = () => Object.keys(p.ev('S.panes[0].collapsed')).join();
+    assert(p.ev('wbsHTML(S.panes[0], S.systems[0])').includes('All levels'), 'nothing folded reads All levels');
+    step(-1); assert.equal(col(), 'c'); step(-1); assert.equal(col(), 'b'); step(-1); assert.equal(col(), 'a'); step(-1); assert.equal(col(), 'a', 'level 1 is the floor');
+    step(1); assert.equal(col(), 'b'); assert(p.ev('wbsHTML(S.panes[0], S.systems[0])').includes('Level 2'));
+    p.ev(`S.systems[0].nodes.push({id:'z',p:'',t:'w',name:'Z'},{id:'y',p:'z',t:'w',name:'Y'}); S.panes[0].collapsed = {}; S.panes[0].sel = 'b'`); p.ev(`run('focus', ${A('x')})`);
+    assert.equal(col(), 'z', 'focus on b at the deepest level: b and everything under it show, only the unrelated Z folds');
+    step(-1); assert.equal(col(), 'c,z', 'stepper to level 3: the level 3 element under b folds');
+    step(-1); assert.equal(col(), 'b,c,z', 'level 2: b itself shows folded');
+    assert(p.ev('wbsHTML(S.panes[0], S.systems[0])').includes('Exit focus'));
+    p.ev(`run('focus', ${A('x')})`); assert.equal(col(), '', 'Exit focus puts the folds back');
+  });
+
+  await run('settings: the button opens project and system settings', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`run('settings', ${A('x')})`);
+    const b = p.ev(`document.querySelector('#cardbody').innerHTML`);
+    assert(b.includes('Holidays') && b.includes('Project start') && b.includes('id="dk"') && b.includes('Status date'), 'settings has project and system parts');
+    assert(p.ev('typeof saveSettings') === 'function');
+  });
+
+  await run('milestones by system: matrix, swimlane and dot plot, with the project as the last system', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.milestones = [{id:'m1', name:'M1', target:'2027-03-01'}]; S.systems[0].nodes = [{id:'x', p:'', t:'d', name:'X', ms:'m1', plannedFinish:'2027-03-10', status:'In progress'}]; S.panes[0].msv = 'matrix'`);
+    let h = p.ev('msByHTML(S.panes[0])');
+    assert(h.includes('<table class="msxt">') && h.includes('9 days late') && h.includes('Project (last system)'), 'the matrix shows the system and the project row');
+    for (const v of ['lane', 'dots']) { p.ev(`S.panes[0].msv = '${v}'`); h = p.ev('msByHTML(S.panes[0])'); assert(h.includes('<svg') && h.includes('<title>'), v + ' draws'); }
+    p.ev(`S.tab = 'sch'; S.plan = emptyPlan(); S.panes[0].sch = { closed: {}, view: 'ms' }`); assert(p.ev('schHTML(S.panes[0])').includes('Milestones by system'), 'the Schedule tab has the same view');
+  });
+
+  await run('guide: Project Setup Complete shows only when every step is settled, and hides the New project list', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`guideMode = 'new'; setGuide(true); renderGuide()`);
+    assert(!p.ev(`$('#guide').innerHTML`).includes('Project Setup Complete'), 'not while steps are open');
+    p.ev(`S.guide = { skip: Object.fromEntries(guideSteps(S).map(x => [x.id, '1'])) }; renderGuide()`);
+    let h = p.ev(`$('#guide').innerHTML`);
+    assert(h.includes('Project Setup Complete') && h.includes('>New project<'), 'every step settled: the button appears');
+    p.ev(`run('gsetup', $('#guide [data-act=gsetup]'))`);
+    h = p.ev(`$('#guide').innerHTML`);
+    assert(!h.includes('>New project<') && h.includes('>Daily<') && p.ev('guideMode') === 'daily', 'the New project button is gone');
+  });
+
+  await run('guide daily list: quick updates, checked groups and history', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const tap = (act, ds) => p.ev(`run(${JSON.stringify(act)}, { closest: () => null, dataset: ${JSON.stringify(ds)} })`);
+    const sid = p.state().systems[0].id;
+    p.ev("S.systems[0].nodes.find(n => n.id === 'd1').plannedFinish = '2000-01-01'; commit(); setGuide(true); setGuideMode('daily')");
+    assert(p.ev("checkHTML('daily')").includes('days late'));
+    await tap('gfix', { kind: 'deliv', id: 'd1', sys: sid, sub: '' });
+    assert.equal(p.state().systems[0].nodes.find(n => n.id === 'd1').status, 'Complete');
+    await tap('gday', {});
+    const log = Object.values(p.state().guide.log);
+    assert.equal(log.length, 1); assert.equal(log[0].done, '1');
+    await tap('gseen', { id: 'deliv' }); await tap('gskip', { id: 'contracts' }); await tap('gskip', { id: 'contracts' });
+    assert(p.state().guide.log, 'undoing a skipped step keeps the history');
+  });
+
+  await run('guide weekly and monthly lists keep their own history; status report builds', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const tap = (act, ds = {}) => p.ev(`run(${JSON.stringify(act)}, { closest: () => null, dataset: ${JSON.stringify(ds)} })`);
+    for (const m of ['weekly', 'monthly']) { p.ev(`setGuide(true); setGuideMode('${m}')`); assert(p.ev(`checkHTML('${m}')`).includes(`Guide: ${m} check`)); await tap('gday'); }
+    const g = p.state().guide;
+    assert.equal(Object.keys(g.week).length, 1); assert.equal(Object.keys(g.month).length, 1); assert(!g.log);
+    const html = p.ev('statusHTML(S, localDay())');
+    for (const h of ['Project status report', 'Milestones', 'Systems', 'Open risks', 'Open interfaces']) assert(html.includes(h), h);
+    assert(!html.includes('undefined') && !html.includes('NaN'));
+  });
+
+  await run('guide status date, summary and reasons reach the status report', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.guide = { statusDate: '2020-01-06', summary: 'On track <ok>', summaryDate: '2020-01-06' }; commit(); setGuide(true); setGuideMode('monthly')");
+    const panel = p.ev("checkHTML('monthly')"), html = p.ev('statusHTML(S, localDay())');
+    assert(panel.includes('days old') && panel.includes('Summary for the report') && panel.includes('Changes since baseline'));
+    for (const h of ['status date Jan 6', 'On track &lt;ok&gt;', 'Decisions needed', 'Behind the status date', 'with reasons', 'Critical path']) assert(html.includes(h), h);
+    assert(!html.includes('undefined') && !html.includes('NaN'));
   });
 
   finish();

@@ -186,7 +186,7 @@ assert.deepEqual(got5.systems[0].baselines[1].changes, [{ at: '2026-02-01T00:00:
 const pend = got5.systems[0].changes;
 assert.deepEqual(pend.map(c => [c.kind, c.item, c.field, c.old, c.new, c.code]), [['changed', 'd1', 'plannedStart', '2027-01-05', '2027-02-01', '1.1']], 'pending log from the current data');
 assert(pend[0].at >= new Date(before).toISOString(), 'pending entry is timestamped on migration');
-assert.equal(db.prepare("select value from meta where key='schema'").get().value, '7', 'schema is now 7');
+assert.equal(db.prepare("select value from meta where key='schema'").get().value, '8', 'schema is now 8');
 assert.deepEqual(store.load(db), got5, 'opening a schema-7 db again changes nothing');
 assert(fs.readdirSync(path.join(dir, 'backups')).some(f => f.endsWith('.db')), 'migration backs up first');
 db.close();
@@ -197,9 +197,9 @@ db.close();
   let o = store.open(v6); store.save(o, got5); // a schema-7 db with got5's data...
   o.exec("alter table systems drop column contracts; alter table systems drop column cp; alter table systems drop column people; alter table systems drop column handoffs; alter table baselines drop column contracts; alter table baselines drop column cp; alter table baselines drop column handoffs; update meta set value='6' where key='schema'");
   o.close(); // ...turned back into the schema-6 layout
-  assert.throws(() => store.open(v6, { allowMigrate: false }), /schema 6; the code expects 7/, 'refused without the flag');
+  assert.throws(() => store.open(v6, { allowMigrate: false }), /schema 6; the code expects 8/, 'refused without the flag');
   o = store.open(v6);
-  assert.equal(o.prepare("select value from meta where key='schema'").get().value, '7');
+  assert.equal(o.prepare("select value from meta where key='schema'").get().value, '8');
   assert.deepEqual(store.load(o), got5, 'schema 6 data reads back the same after the migration');
   const S7 = structuredClone(got5), sy = S7.systems[0];
   sy.contracts = [{ id: 'c1', number: 'C-1', name: 'Build', pm: 'Pat', freq: 'Monthly', lastReport: '2026-01-15', wbs: ['w1'], items: [{ id: 'i1', name: 'Report', due: '2026-03-01', links: ['d1'] }] }];
@@ -720,7 +720,7 @@ assert.equal(path.dirname(store.dataFolder('pm-central-lite')), path.dirname(sto
   assert.deepEqual(readFile(writeFile(st)), st, 'round trip drops schemaVersion');
   assert.equal(JSON.parse(writeFile(st)).schemaVersion, FILE_SCHEMA);
   assert.deepEqual(readFile(JSON.stringify(st)), st, 'a file with no schemaVersion is current');
-  assert.throws(() => readFile(writeFile(st, FILE_SCHEMA + 1)), /schema 8.*up to schema 7/, 'newer file refused, both versions named');
+  assert.throws(() => readFile(writeFile(st, FILE_SCHEMA + 1)), /schema 9.*up to schema 8/, 'newer file refused, both versions named');
   assert.throws(() => readFile('nope'), /not a JSON/);
   assert.throws(() => readFile('[]'), /not PM-Central/);
   assert.throws(() => readFile(writeFile(st, 0)), /bad schemaVersion/);
@@ -754,13 +754,13 @@ assert.equal(path.dirname(store.dataFolder('pm-central-lite')), path.dirname(sto
   assert.equal(ovItems(S).length, 5, 'all deliverables of all systems');
   assert.deepEqual(ovItems(S, { ms: 'm1' }).map(x => x.n.id), ['d1', 'd2', 'e1'], 'one milestone');
   assert.deepEqual(ovItems(S, { ms: 'none' }).map(x => x.n.id), ['d3', 'd4'], 'no milestone');
-  assert.deepEqual(ovItems(S, { sys: 's1', l2: 'a1' }).map(x => x.n.id), ['d1', 'd2'], 'system and level 2');
-  assert.equal(ovItems(S).find(x => x.n.id === 'd4').l2Name, '(above level 2)', 'a deliverable under L1 has no level-2 element');
+  assert.deepEqual(ovItems(S, { sys: 's1', l1: 'a' }).map(x => x.n.id), ['d1', 'd2', 'd3', 'd4'], 'system and level 1');
+  assert.equal(ovItems(S).find(x => x.n.id === 'e1').l1Name, '1 b', 'the level-1 element it sits under');
   const [all] = ovCounts(ovItems(S));
   assert.deepEqual([all.counts.Complete, all.counts['In progress'], all.counts['Not started'], all.counts['On hold'], all.total], [1, 1, 2, 1, 5], 'no status counts as Not started');
   assert(!('Not set' in all.counts), 'there is no Not set bucket');
   assert.deepEqual(ovCounts(ovItems(S), 'sys').map(r => [r.label, r.total]), [['Alpha', 4], ['Beta', 1]]);
-  assert.deepEqual(ovCounts(ovItems(S, { sys: 's1' }), 'l2').map(r => r.label), ['Alpha · 1.1 a1', 'Alpha · 1.2 a2', 'Alpha · (above level 2)']);
+  assert.deepEqual(ovCounts(ovItems(S, { sys: 's1' }), 'l1').map(r => r.label), ['Alpha · 1 a']);
   assert.deepEqual(ovCounts([]).map(r => r.total), [0], 'the counts view always has its row');
   const thu = new Date(2026, 2, 5, 12).getTime(), mon = new Date(2026, 2, 2, 0, 0, 1).toISOString(); // Thursday 5 March; that week starts Monday 2 March
   assert.deepEqual(ovStale(ovItems(S), thu).map(x => x.n.id), ['d4', 'e1', 'd3', 'd2'], 'open, not updated this calendar week (d2 on Sunday 1 March is last week); never updated first, then oldest');
@@ -846,6 +846,275 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
 { // the demo project (samples/demo-project.json) imports cleanly and its planned dates already match the logic
   const { readFile, validate, applySchedule } = require('./logic.js'), J = readFile(require('fs').readFileSync(require('path').join(__dirname, 'samples', 'demo-project.json'), 'utf8'));
   assert.deepEqual(validate(J), []); assert.equal(J.systems.length, 1); assert.equal(applySchedule(J.systems[0]), 0, 'demo schedule is current');
+  const { planSchedule, planPending, oppSet } = require('./logic.js'), P = J.plan, sc = planSchedule(P);
+  assert.deepEqual(sc.issues, {}, 'every row of the demo Level 1 and 2 schedule has dates');
+  assert.equal(P.baselines.length, 1); assert(planPending(P).length, 'changes are pending against the schedule baseline');
+  assert.deepEqual([...new Set(P.opps.map(o => o.status))].sort(), ['Approved', 'Idea', 'Mitigated', 'Mitigating', 'Open', 'Rejected', 'Under review']);
+  assert.deepEqual([...new Set(P.opps.map(o => o.decideSource))].sort(), ['act', 'date', 'file']);
+  for (const k of ['a', 'b']) { const r = oppSet(P, P.sets[k], sc); assert.deepEqual(r.problems, []); }
+  assert(oppSet(P, P.sets.a, sc).gain.finish > 0, 'set A finishes sooner');
+}
+{ // Level 1 and 2 schedule engine. 2027-01-04 is a Monday.
+  const { planCalendar, planSchedule, planDays, tieProblem, overConstraint } = require('./logic.js');
+  const cal = planCalendar([{ date: '2027-01-18', name: 'Holiday' }, '2027-01-02']); // a weekend holiday changes nothing
+  assert.equal(cal.date(cal.at('2027-01-09')), '2027-01-11', 'on or after a Saturday');
+  assert.equal(cal.date(cal.upTo('2027-01-09')), '2027-01-08', 'on or before a Saturday');
+  assert.equal(cal.date(cal.at('2027-01-15') + 1), '2027-01-19', 'the holiday is skipped');
+  assert.equal(planDays(cal, '2027-01-15', '2027-01-22'), 4); assert.equal(planDays(cal, '2027-01-22', '2027-01-15'), -4);
+  for (let i = cal.at('2026-12-01'), d = '2026-12-01', n = 0; n < 400; n++, d = require('./logic.js').addDays(d, 1)) { // numbering agrees with a day-by-day walk
+    if (require('./logic.js').isWork(d) && d !== '2027-01-18') { assert.equal(cal.date(i), d); assert.equal(cal.at(d), i); assert.equal(cal.upTo(d), i); i++; }
+  }
+  const A = (id, o = {}) => ({ id, p: '', name: id, kind: 'bar', ...o }), T = (from, to, type = 'FS', lag = 0) => ({ id: from + to, from, to, type, lag });
+  const run = (acts, ties = [], holidays = []) => planSchedule({ acts, ties, holidays });
+  const at = (r, id) => r.dates[id] && `${r.dates[id].start} ${r.dates[id].finish} ${r.dates[id].dur}`;
+  // any two of start, finish, duration
+  let r = run([A('a', { start: '2027-01-04', dur: '10' }), A('b', { finish: '2027-01-15', dur: '10' }), A('c', { start: '2027-01-04', finish: '2027-01-15' })]);
+  for (const id of 'abc') assert.equal(at(r, id), '2027-01-04 2027-01-15 10', id);
+  // FS, SS, FF with lag, both signs
+  const a = A('a', { start: '2027-01-04', dur: '5' }), b = A('b', { dur: '3' });
+  const tie = (type, lag, hol) => at(run([a, b], [T('a', 'b', type, lag)], hol), 'b');
+  assert.equal(tie('FS', 0), '2027-01-11 2027-01-13 3', 'FS: next working day');
+  assert.equal(tie('FS', 2), '2027-01-13 2027-01-15 3');
+  assert.equal(tie('FS', -1), '2027-01-08 2027-01-12 3', 'negative lag overlaps');
+  assert.equal(tie('SS', 0), '2027-01-04 2027-01-06 3');
+  assert.equal(tie('SS', 2), '2027-01-06 2027-01-08 3');
+  assert.equal(tie('FF', 0), '2027-01-06 2027-01-08 3', 'FF: finishes together');
+  assert.equal(tie('FF', 1), '2027-01-07 2027-01-11 3');
+  assert.equal(tie('FS', 0, ['2027-01-11']), '2027-01-12 2027-01-14 3', 'holiday');
+  // the latest of several predecessors wins
+  r = run([a, A('x', { start: '2027-01-04', dur: '10' }), b], [T('a', 'b'), T('x', 'b')]);
+  assert.equal(at(r, 'b'), '2027-01-18 2027-01-20 3');
+  // milestones: typed, or driven; a driven one adds no day to a chain
+  r = run([a, A('m', { kind: 'ms' }), b, A('n', { kind: 'ms', start: '2027-02-01' }), A('c', { dur: '1' })], [T('a', 'm'), T('m', 'b'), T('n', 'c')]);
+  assert.equal(at(r, 'm'), '2027-01-08 2027-01-08 0'); assert.equal(at(r, 'b'), '2027-01-11 2027-01-13 3'); assert.equal(at(r, 'c'), '2027-02-02 2027-02-02 1');
+  // summary rows come from what is under them
+  r = run([A('s'), A('s2', { p: 's' }), { ...a, p: 's2' }, { ...A('x', { start: '2027-01-11', dur: '5' }), p: 's' }, A('empty', { p: 's' })]);
+  assert.equal(at(r, 's'), '2027-01-04 2027-01-15 10'); assert.equal(r.dates.s.summary, true); assert.equal(at(r, 's2'), '2027-01-04 2027-01-08 5');
+  assert.equal(r.issues.empty.kind, 'missing'); assert.deepEqual([r.start, r.finish], ['2027-01-04', '2027-01-15']);
+  // missing information: flagged, no bar, and so is what waits on it
+  r = run([A('a', { start: '2027-01-04' }), b, A('c'), A('m', { kind: 'ms' })], [T('a', 'b'), T('b', 'c')]);
+  assert.deepEqual(r.dates, {}); assert.match(r.issues.a.msg, /two of/); assert.match(r.issues.b.msg, /Waiting on/); assert(r.issues.c && r.issues.m);
+  // blocked entries
+  assert.match(overConstraint({ start: '2027-01-04', finish: '2027-01-08', dur: '5' }, false, false), /not all three/);
+  assert.match(overConstraint({ start: '2027-01-04', dur: '5' }, false, true), /duration only/);
+  assert.match(overConstraint({ dur: '5' }, true, false), /rows under/);
+  assert.match(overConstraint({ kind: 'ms', dur: '5' }, false, false), /one date/);
+  assert.match(overConstraint({ kind: 'ms', start: '2027-01-04' }, false, true), /driven/);
+  assert.equal(overConstraint({ dur: '5' }, false, true), null);
+  r = run([a, A('b', { start: '2027-01-04', dur: '3' })], [T('a', 'b')]);
+  assert.equal(r.issues.b.kind, 'blocked'); assert.equal(r.dates.b, undefined);
+  r = run([A('z', { start: '2027-01-08', finish: '2027-01-04' })]); assert.equal(r.issues.z.kind, 'blocked');
+  // ties: loops, parents, doubles and self are refused
+  const plan = { acts: [A('a'), A('b'), A('c'), A('s'), A('k', { p: 's' })], ties: [T('a', 'b'), T('b', 'c')] };
+  assert.match(tieProblem(plan, 'c', 'a'), /loop/); assert.match(tieProblem(plan, 'a', 'a'), /itself/); assert.match(tieProblem(plan, 's', 'a'), /no rows under/);
+  assert.match(tieProblem(plan, 'a', 'b'), /already/); assert.match(tieProblem(plan, 'a', 'zz'), /does not exist/); assert.match(tieProblem(plan, 'a', 'c', 'SF'), /FS, SS or FF/);
+  assert.equal(tieProblem(plan, 'a', 'c'), null); assert.equal(tieProblem(plan, 'a', 'b', 'SS', 'ab'), null, 'editing a tie ignores itself');
+  r = run(plan.acts, [...plan.ties, T('c', 'a')]); assert.match(r.issues.a.msg, /loop/); assert.equal(r.dates.c, undefined);
+  // a long chain does not overflow the stack, and is quick
+  const many = [A('n0', { start: '2027-01-04', dur: '1' })], link = [];
+  for (let i = 1; i < 20000; i++) { many.push(A('n' + i, { dur: '1' })); link.push(T('n' + (i - 1), 'n' + i)); }
+  const t0 = Date.now(); r = run(many, link); assert(r.dates.n19999, 'last of the chain is dated'); assert(Date.now() - t0 < 3000, 'chain of 20,000 in under 3 s');
+}
+{ // schedule data (schema 8): migration from 7, round trip, validation, export
+  const fs = require('fs'), os = require('os'), path = require('path'), { DatabaseSync } = require('node:sqlite'), store = require('./store.js');
+  const L = require('./logic.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcl-plan-')), file = path.join(dir, 'pmcl.db');
+  const S = { milestones: [], systems: [{ id: 's1', name: 'S', nodes: [], baselines: [], changes: [] }] };
+  let db = store.open(file); store.save(db, S); db.exec("update meta set value='7' where key='schema'"); db.close();
+  assert.throws(() => store.open(file, { allowMigrate: false }), /schema 7; the code expects 8/);
+  assert(!fs.existsSync(path.join(dir, 'backups')), 'refused: no backup');
+  db = store.open(file);
+  assert.equal(db.prepare("select value from meta where key='schema'").get().value, '8');
+  assert.equal(fs.readdirSync(path.join(dir, 'backups')).length, 1, 'backed up before the migration');
+  assert.deepEqual(store.load(db), S, 'schema 7 data reads back the same, with no schedule yet');
+  const plan = { ...L.emptyPlan(), holidays: [{ date: '2027-01-18', name: 'Holiday' }],
+    acts: [{ id: 'act0001', p: '', name: 'Unit 1', kind: 'bar', level: 1 }, { id: 'act0002', p: 'act0001', name: 'Found', kind: 'bar', level: 2, start: '2027-01-04', dur: '10' }, { id: 'act0003', p: '', name: 'Done', kind: 'ms', level: 1 }],
+    ties: [{ id: 'tie0001', from: 'act0002', to: 'act0003', type: 'FS', lag: 0 }],
+    opps: [{ id: 'opp0001', name: 'Night shift', status: 'Idea', cost: 50000, risks: [{ id: 'rsk0001', desc: 'Fatigue', likelihoodPct: 40, impact: 'Medium', costLow: 10000, costHigh: 50000 }], changes: [{ op: 'dur', act: 'act0002', dur: '8' }] }] };
+  store.save(db, { ...S, plan }); db.close();
+  db = store.open(file); assert.deepEqual(store.load(db).plan, plan, 'the schedule survives a restart'); db.close();
+  assert.deepEqual(L.validate({ ...S, plan }), []);
+  const out = L.readFile(L.exportText({ ...S, plan }, '2027-01-01T00:00:00Z'));
+  assert.deepEqual(out.plan, plan, 'export and import keep the schedule');
+  assert.equal(L.countsOf(out).activities, 3);
+  const bad = change => { const p = JSON.parse(JSON.stringify(plan)); change(p); return L.validate({ ...S, plan: p }).join('\n'); };
+  assert.match(bad(p => { p.acts[1].finish = '2027-01-15'; }), /not all three/);
+  assert.match(bad(p => { p.acts[0].start = '2027-01-04'; }), /rows under/);
+  assert.match(bad(p => { p.acts[2].start = '2027-01-04'; }), /driven/);
+  assert.match(bad(p => { p.acts[1].start = '2027-13-01'; }), /bad start date/);
+  assert.match(bad(p => { p.acts[1].dur = '2.5'; }), /bad duration/);
+  assert.match(bad(p => { p.acts[1].p = 'nope'; }), /missing parent/);
+  assert.match(bad(p => { p.acts[0].p = 'act0002'; }), /cycle/);
+  assert.match(bad(p => { p.ties[0].to = 'gone'; }), /does not exist/);
+  assert.match(bad(p => { p.acts[2].kind = 'bar'; p.acts[2].dur = '1'; p.ties.push({ id: 't2', from: 'act0003', to: 'act0002', type: 'FS', lag: 0 }); delete p.acts[1].start; }), /loop/);
+  assert.match(bad(p => { p.opps[0].risks[0].likelihoodPct = 140; }), /0 to 100/);
+  assert.match(bad(p => { p.opps[0].risks[0].costLow = 90000; }), /low above high/);
+  assert.match(bad(p => { p.opps[0].status = 'Maybe'; }), /bad status/);
+  assert.match(bad(p => { p.holidays[0].date = 'x'; }), /holiday/);
+  assert.match(bad(p => { p.acts = 5; }), /malformed/);
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+{ // opportunities: preview, combine, conflict, approve and take back, decide-by, risk totals, schedule files
+  const L = require('./logic.js');
+  const A = (id, o = {}) => ({ id, p: '', name: id, kind: 'bar', ...o }), T = (from, to, type = 'FS', lag = 0) => ({ id: from + to, from, to, type, lag });
+  // two parallel chains of 10 days into c: saving on one alone gains nothing
+  const plan = { ...L.emptyPlan(), acts: [A('s', { kind: 'ms', start: '2027-01-04' }), A('a', { dur: '10' }), A('b', { dur: '10' }), A('c', { dur: '5' }), A('end', { kind: 'ms' })],
+    ties: [T('s', 'a'), T('s', 'b'), T('a', 'c'), T('b', 'c'), T('c', 'end')] };
+  const O = (id, changes, o = {}) => ({ id, name: id, status: 'Idea', changes, ...o });
+  plan.opps = [O('oa', [{ op: 'dur', act: 'a', dur: '5' }], { cost: 100 }), O('ob', [{ op: 'dur', act: 'b', dur: '5' }], { cost: 200 }), O('oc', [{ op: 'dur', act: 'c', dur: '2' }]),
+    O('oa2', [{ op: 'dur', act: 'a', dur: '8' }]), O('del', [{ op: 'actDel', act: 'a' }]), O('add', [{ op: 'actAdd', act: A('x', { dur: '20' }), ties: [T('c', 'x'), T('x', 'end')] }])];
+  const before = JSON.stringify(plan), base = L.planSchedule(plan), gain = ids => L.oppSet(plan, ids).gain.finish;
+  assert.equal(gain(['oa']), 0); assert.equal(gain(['ob']), 0); assert.equal(gain(['oa', 'ob']), 5, 'the pair gains, though neither does alone');
+  assert.equal(gain(['oc']), 3); assert.equal(gain(['oa', 'ob', 'oc']), 8, 'worked out together'); assert.equal(gain(['add']), -20, 'added work loses days');
+  assert.equal(JSON.stringify(plan), before, 'preview leaves the schedule alone');
+  assert.equal(L.oppSet(plan, ['oa', 'ob']).cost, 300);
+  assert(L.oppConflict(plan, plan.opps[0], plan.opps[3]), 'same duration'); assert(L.oppConflict(plan, plan.opps[0], plan.opps[4]), 'removes what the other changes');
+  assert(!L.oppConflict(plan, plan.opps[0], plan.opps[1]));
+  assert.equal(L.applyOpps(plan, [plan.opps[4]]).problems.length, 0, 'c still has b');
+  assert.match(L.applyOpps({ ...plan, ties: [T('a', 'c')] }, [plan.opps[4]]).problems[0], /without logic or dates/);
+  // typed start and finish: a new duration keeps the start
+  const typed = { ...L.emptyPlan(), acts: [A('t', { start: '2027-01-04', finish: '2027-01-15' })] };
+  assert.equal(L.planSchedule(L.applyOpps(typed, [O('o', [{ op: 'dur', act: 't', dur: '5' }])]).plan).dates.t.finish, '2027-01-08');
+  // approve, then take it back
+  let r = L.approveOpp(plan, 'oc');
+  assert.equal(r.plan.acts.find(a => a.id === 'c').dur, '2'); assert.equal(r.plan.opps[2].status, 'Approved'); assert.equal(r.plan.opps[2].applied.gain.finish, 3);
+  assert.equal(L.oppSet(r.plan, ['oc']).on.length, 0, 'an approved card is not applied twice');
+  let back = L.revertOpp(r.plan, 'oc', 'Under review');
+  assert.equal(back.plan.acts.find(a => a.id === 'c').dur, '5'); assert.deepEqual(back.edited, []); assert.equal(back.plan.opps[2].applied, undefined);
+  r.plan.acts.find(a => a.id === 'c').dur = '4';
+  assert.deepEqual(L.revertOpp(r.plan, 'oc', 'Idea').edited, ['c'], 'warns about a later edit');
+  r = L.approveOpp(plan, 'del'); back = L.revertOpp(r.plan, 'del', 'Idea');
+  assert.deepEqual(back.plan.acts.map(a => a.id), plan.acts.map(a => a.id), 'a removed row goes back where it was'); assert.equal(back.plan.ties.length, plan.ties.length);
+  r = L.approveOpp(plan, 'add'); assert.equal(L.revertOpp(r.plan, 'add', 'Idea').plan.acts.length, 5);
+  // decide-by: from the schedule, a fixed date, and flags
+  const o = { ...plan.opps[2], decideSource: 'act', leadDays: 5 };
+  let d = L.decideInfo(plan, o, base, '2026-12-22');
+  assert.equal(d.date, '2027-01-12', 'five working days before c starts on the 19th'); assert.equal(d.flag, 'soon');
+  assert.equal(L.decideInfo(plan, o, base, '2027-03-01').flag, 'past');
+  assert.equal(L.decideInfo(plan, { ...o, status: 'Rejected' }, base, '2027-03-01').flag, '');
+  d = L.decideInfo(plan, { ...o, decideSource: 'date', decideBy: '2027-06-01' }, base, '2026-12-22'); assert.match(d.warn, /later than the affected work/); assert.equal(d.flag, '');
+  // risks
+  assert.deepEqual(['', 'Low', 'Medium', 'Medium', 'High'], [undefined, 19, 20, 69, 70].map(L.riskRating));
+  assert.deepEqual(L.riskTotals([{ likelihoodPct: 40, costLow: 10000, costHigh: 50000 }, { likelihoodPct: 10, costLow: 1000, costHigh: 2000 }]), { count: 2, rating: 'Medium', low: 11000, high: 52000, wLow: 4100, wHigh: 20200 });
+  // schedule files
+  const xer = 'ERMHDR\t19.12\n%T\tTASK\n%F\ttask_id\ttask_code\ttask_name\ttask_type\tact_start_date\tearly_start_date\tearly_end_date\n%R\t1\tA100\tPour mats\tTT_Task\t\t2027-02-01 08:00\t2027-02-05 17:00\n%R\t2\tM1\tPower on\tTT_FinMile\t\t\t2027-03-01 17:00\n%E\n';
+  assert.deepEqual(L.parseScheduleFile(xer).activities, [{ uid: 'A100', name: 'Pour mats', date: '2027-02-01' }, { uid: 'M1', name: 'Power on', date: '2027-03-01' }]);
+  const msp = '<?xml version="1.0"?><Project xmlns="x"><Tasks><Task><UID>7</UID><Name>Set &amp; align</Name><Baseline><Start>2020-01-01T00:00:00</Start></Baseline><Start>2027-04-05T08:00:00</Start></Task></Tasks></Project>';
+  assert.deepEqual(L.parseScheduleFile(msp).activities, [{ uid: '7', name: 'Set & align', date: '2027-04-05' }]);
+  const p6 = '<APIBusinessObjects><Project><Activity><Id>A1</Id><Name>Dig</Name><PlannedStartDate>2027-05-03T08:00:00</PlannedStartDate><StartDate>2027-05-04T08:00:00</StartDate><Type>Task Dependent</Type></Activity></Project></APIBusinessObjects>';
+  assert.deepEqual(L.parseScheduleFile(p6).activities, [{ uid: 'A1', name: 'Dig', date: '2027-05-04' }]);
+  assert.match(L.parseScheduleFile('\xd0\xcf\x11\xe0junk').error, /\.mpp/);
+  const cards = { opps: [{ name: 'x', decideSource: 'file', decideBy: '2027-01-01', decideRef: { uid: 'A100' } }, { name: 'y', decideSource: 'file', decideRef: { uid: 'gone' } }] };
+  assert.deepEqual(L.reloadDecideDates(cards, 'new.xer', L.parseScheduleFile(xer).activities), { moved: ['x: 2027-01-01 → 2027-02-01'], missing: ['y'] });
+}
+{ // schedule baseline: pending changes, approve (decisions, milestones, cards to History), then change and reject
+  const L = require('./logic.js');
+  const A = (id, o = {}) => ({ id, p: '', name: id, kind: 'bar', ...o }), T = (from, to) => ({ id: from + to, from, to, type: 'FS', lag: 0 });
+  let P = { ...L.emptyPlan(), acts: [A('start', { kind: 'ms', start: '2027-01-04' }), A('a', { dur: '10' }), A('done', { kind: 'ms' })], ties: [T('start', 'a'), T('a', 'done')] };
+  P.opps = ['yes', 'no', 'open'].map(id => ({ id, name: id, status: 'Idea', risks: [], changes: [{ op: 'dur', act: 'a', dur: '5' }], ...(id === 'open' ? { decideSource: 'date', decideBy: '2026-12-01' } : {}) }));
+  P.sets = { a: ['yes', 'open'], b: ['no'] };
+  assert.deepEqual(L.planPending(P), [], 'nothing is pending before the first baseline');
+  P = L.approveBaseline(P, 'first', '2026-12-22T00:00:00Z', '2026-12-22');
+  assert.equal(P.baselines.length, 1); assert.deepEqual(L.planPending(P), []);
+  assert.deepEqual(P.baselines[0].milestones.map(m => [m.id, m.date, m.dur, m.dateChange]), [['start', '2027-01-04', 0, undefined], ['done', '2027-01-18', 10, undefined]]);
+  assert.deepEqual(P.baselines[0].decisions.map(d => [d.oppId, d.status, d.passed]), [['yes', 'Idea', undefined], ['no', 'Idea', undefined], ['open', 'Idea', true]]);
+  P = L.approveOpp(P, 'yes').plan; Object.assign(P.opps[0], { decidedOn: '2026-12-23', decidedBy: 'Zach' });
+  Object.assign(P.opps[1], { status: 'Rejected', decidedOn: '2026-12-23' });
+  const pend = L.planPending(P, 'now');
+  assert(pend.some(c => c.item === 'a' && c.field === 'dur' && c.old === '10' && c.new === '5'), 'the approved change is pending');
+  assert(pend.some(c => c.name === 'Opportunity yes' && c.field === 'status')); assert(!pend.some(c => c.field === 'applied'));
+  const two = L.approveBaseline(P, '', '2026-12-23T00:00:00Z', '2026-12-23'), b = two.baselines[1];
+  assert.deepEqual(two.opps.map(o => o.archivedRev), [2, 2, undefined], 'decided cards go to History, open ones stay');
+  assert.deepEqual(two.sets, { a: ['open'], b: [] }); assert.deepEqual(L.planPending(two), []);
+  assert.deepEqual(b.milestones.map(m => [m.id, m.dur, m.dateChange, m.durChange]), [['start', 0, 0, 0], ['done', 5, -5, -5]], 'moved five working days earlier');
+  assert.deepEqual(b.decisions.map(d => [d.oppId, d.status]), [['yes', 'Approved'], ['no', 'Rejected'], ['open', 'Idea']]);
+  assert.equal(L.approveBaseline(two, '', 'x', '2026-12-24').baselines[2].decisions.length, 1, 'History cards are not recorded again');
+  // change after the baseline, then reject: everything goes back, cards included
+  const edit = JSON.parse(JSON.stringify(two));
+  edit.acts[1].dur = '30'; edit.ties.pop(); edit.holidays.push({ date: '2027-01-18' }); edit.opps[2].status = 'Under review'; edit.opps.push({ id: 'new', name: 'new', status: 'Idea', changes: [] });
+  assert.equal(L.planPending(edit).length, 5);
+  const back = L.rejectPlan(edit);
+  assert.deepEqual([back.acts, back.ties, back.holidays, back.opps], [two.acts, two.ties, two.holidays, two.opps]); assert.deepEqual(L.planPending(back), []);
+  assert.deepEqual(L.validate({ systems: [{ id: 's', name: 'S', nodes: [] }], plan: two }), []);
+}
+{ // Guide side bar: steps tick from the data; a system-organized schedule gives system and WBS rows
+  const { guideSteps, exportText, readFile, validate } = require('./logic.js');
+  const S = { milestones: [{ id: 'm1', name: 'First fire' }], systems: [{ id: 's1', name: 'Fuel gas', nodes: [], baselines: [], changes: [] }] };
+  const by = () => Object.fromEntries(guideSteps(S).map(x => [x.id, x]));
+  assert.strictEqual(guideSteps(S).length, 12);
+  assert(guideSteps(S).every(x => !x.done), 'an empty project has nothing ticked');
+  S.plan = { holidays: [{ date: '2027-01-01' }], ties: [], opps: [], acts: [
+    { id: 'p', p: '', name: 'Plant', kind: 'bar' },
+    { id: 'a', p: 'p', name: 'Fuel gas', kind: 'bar' },
+    { id: 'b', p: 'a', name: 'Compression', kind: 'bar', start: '2027-01-04', dur: '5' },
+    { id: 'c', p: 'p', name: 'first fire ', kind: 'ms', level: 1, start: '2027-02-01' }] };
+  let g = by();
+  assert(g.calendar.done && g.schedule.done && g.logic.done && g.milestones.done, 'schedule steps tick; a milestone matches by name');
+  assert.strictEqual(g.systems.note, '2 schedule rows not linked');
+  S.systems[0].nodes.push({ id: 'w1', p: '', t: 'w', name: 'Compression' }, { id: 'd1', p: 'w1', t: 'd', name: 'Datasheet', dur: '3' });
+  S.plan.acts[1].systemId = 's1'; S.plan.acts[2].nodeId = 'w1';
+  g = by();
+  assert(g.systems.done && g.deliverables.done, 'linked rows and a deliverable');
+  assert.strictEqual(g.owners.note, '1 with no manager');
+  assert.strictEqual(g.contracts.note, '1 system with none');
+  S.guide = { skip: { contracts: '1' } };
+  assert.deepStrictEqual(readFile(exportText(S, '2027-01-01T00:00:00.000Z')).guide, S.guide, 'export keeps skipped steps');
+  S.guide = { skip: { contracts: true } };
+  assert(validate(S).includes('guide data is malformed'));
+}
+{ // Guide daily list: due today or earlier and unfinished only
+  const { dailyItems, validate } = require('./logic.js');
+  const S = { milestones: [], systems: [{ id: 's1', name: 'Fuel gas', baselines: [], changes: [],
+    nodes: [{ id: 'd1', p: '', t: 'd', name: 'Late', plannedFinish: '2027-01-09' }, { id: 'd2', p: '', t: 'd', name: 'Today', plannedFinish: '2027-01-10' },
+      { id: 'd3', p: '', t: 'd', name: 'Later', plannedFinish: '2027-01-11' }, { id: 'd4', p: '', t: 'd', name: 'Done', plannedFinish: '2027-01-01', status: 'Complete' }],
+    contracts: [{ id: 'c1', name: 'Vendor', freq: 'Weekly', lastReport: '2027-01-01', items: [{ id: 'i1', due: '2027-01-05' }, { id: 'i2', due: '2027-01-05', done: '2027-01-05' }] },
+      { id: 'c2', status: 'Closed', items: [{ id: 'i3', due: '2027-01-05' }] }],
+    handoffs: [{ id: 'h1', need: '2027-01-02' }, { id: 'h2', need: '2027-01-02', status: 'Complete' }] }],
+    plan: { holidays: [], acts: [], ties: [], opps: [{ id: 'r1', kind: 'risk', name: 'Water', status: 'Open', decideSource: 'date', decideBy: '2027-01-08', changes: [],
+      actions: [{ id: 'm1', due: '2027-01-03' }, { id: 'm2', due: '2027-01-03', done: true }] }] } };
+  const g = Object.fromEntries(dailyItems(S, '2027-01-10').map(x => [x.id, x.items.map(i => i.id)]));
+  assert.deepStrictEqual(g, { deliv: ['d1', 'd2'], actions: ['m1'], cards: ['r1'], citems: ['i1'], reports: ['c1'], handoffs: ['h1'] });
+  S.guide = { log: { '2027-01-10': { seen: { deliv: '1' }, done: '1', open: '7' } } };
+  assert(!validate(S).includes('guide data is malformed'));
+  S.guide = { log: { yesterday: {} } };
+  assert(validate(S).includes('guide data is malformed'));
+}
+{ // Guide weekly and monthly lists
+  const { periodKey, weeklyItems, monthlyItems, validate } = require('./logic.js');
+  assert.strictEqual(periodKey('weekly', '2027-01-10'), '2027-01-04'); // a Sunday belongs to the week of the Monday before
+  assert.strictEqual(periodKey('weekly', '2027-01-04'), '2027-01-04');
+  assert.strictEqual(periodKey('monthly', '2027-01-10'), '2027-01-01');
+  const S = { milestones: [{ id: 'm1', name: 'M', target: '2027-01-20' }, { id: 'm2', name: 'Far', target: '2027-06-01' }], systems: [{ id: 's1', name: 'Fuel gas', baselines: [], changes: [],
+    nodes: [{ id: 'd1', p: '', t: 'd', name: 'Soon', plannedFinish: '2027-01-20' }, { id: 'd2', p: '', t: 'd', name: 'Far', plannedFinish: '2027-03-01', ms: 'm1' },
+      { id: 'd3', p: '', t: 'd', name: 'Running', status: 'In progress' }, { id: 'd4', p: '', t: 'd', name: 'Fresh', status: 'In progress', updated: '2027-01-10T10:00:00' }],
+    contracts: [{ id: 'c1', freq: 'Monthly', lastReport: '2026-12-30' }, { id: 'c2', freq: 'Quarterly', lastReport: '2026-12-30' }],
+    handoffs: [{ id: 'h1', need: '2027-01-20' }, { id: 'h2', need: '2027-02-20', links: ['d2'] }, { id: 'h3', need: '2027-04-20' }] }] };
+  const ids = list => Object.fromEntries(list.map(x => [x.id, x.items.map(i => i.id)]));
+  assert.deepStrictEqual(ids(weeklyItems(S, '2027-01-10')), { behind: [], status: ['d3', 'd1'], handoffs: ['h1', 'h2'], actions: [], cards: [] });
+  assert.deepStrictEqual(ids(monthlyItems(S, '2027-01-10')), { reports: ['c1'], miles: ['m1'], bases: ['s1'] });
+  S.guide = { week: { '2027-01-04': { seen: { status: '1' } } }, month: { '2027-01-01': {} } };
+  assert(!validate(S).includes('guide data is malformed'));
+  S.guide = { month: { jan: {} } };
+  assert(validate(S).includes('guide data is malformed'));
+}
+{ // status date, behind-schedule flags, changes needing a reason, critical path summary
+  const { statusDateOf, behindItems, keyChanges, criticalSummary, validate } = require('./logic.js');
+  assert.strictEqual(statusDateOf({}, '2027-01-10'), '2027-01-10');
+  assert.strictEqual(statusDateOf({ guide: { statusDate: '2027-01-04' } }, '2027-01-10'), '2027-01-04');
+  assert.strictEqual(statusDateOf({ guide: { statusDate: '2027-02-01' } }, '2027-01-10'), '2027-01-10');
+  const d = (id, o) => ({ id, p: '', t: 'd', name: id, ...o });
+  const nodes = [d('late', { plannedStart: '2027-01-01', plannedFinish: '2027-01-08', status: 'In progress' }), d('nostart', { plannedStart: '2027-01-05', plannedFinish: '2027-02-01' }),
+    d('today', { plannedStart: '2027-01-10' }), d('done', { plannedFinish: '2027-01-01', status: 'Complete' }), d('running', { plannedStart: '2027-01-01', status: 'In progress', actualStart: '2027-01-02' })];
+  const s = { id: 's1', name: 'S', nodes, baselines: [{ nodes: [d('late', { plannedFinish: '2027-01-02' }), d('gone', {}), ...nodes.slice(1).map(n => ({ ...n }))] }] };
+  assert.deepStrictEqual(behindItems({ systems: [s] }, '2027-01-10').map(i => [i.id, i.note]), [['nostart', 'Should have started'], ['late', 'Should have finished']]);
+  assert.deepStrictEqual(keyChanges({ systems: [s], milestones: [] }).map(c => [c.key, c.what]), [['d:late', 'Planned finish 2027-01-02 → 2027-01-08'], ['d:gone', 'Removed from scope']]);
+  assert.strictEqual(criticalSummary(s), null);
+  const cs = criticalSummary({ baselines: [], nodes: [d('a', { dur: '10' }), d('b', { dur: '5' }), d('c', { dur: '1' })], cp: { start: '2027-01-04', links: [['a', 'c'], ['b', 'c']] } });
+  assert.deepStrictEqual([cs.crit.map(x => x.n.id), cs.near.map(x => [x.n.id, x.float])], [['a', 'c'], [['b', 5]]]);
+  const S = { milestones: [], systems: [{ id: 's000001', name: 'S', nodes: [], baselines: [] }], guide: { statusDate: '2027-01-04', summary: 'ok', reasons: { 'd:x': { text: 'why', was: 'Added to scope' } } } };
+  assert(!validate(S).includes('guide data is malformed'));
+  S.guide.reasons['d:x'] = 'why';
+  assert(validate(S).includes('guide data is malformed'));
 }
 { // flow view: predecessors of a target, columns by depth
   const { flowOf } = require('./logic.js'), d = id => ({ id, p: '', t: 'd', name: id });
@@ -874,3 +1143,134 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   assert.equal(restoreFrom(sys, 7), false); assert.equal(restoreFrom(sys, 0), false);
 }
 console.log('all tests passed');
+
+{ // risk cards: same store as opportunities, but they cost time; realizing one applies it, mitigating one does not
+  const L = require('./logic.js'), A = (id, o = {}) => ({ id, p: '', name: id, kind: 'bar', ...o });
+  const risk = { id: 'r', kind: 'risk', name: 'Flood', status: 'Open', likelihoodPct: 50, costLow: 100, costHigh: 300, decideSource: 'date', decideBy: '2027-02-01', actions: [{ id: 'm', desc: 'Pump' }], changes: [{ op: 'dur', act: 'b', dur: '8' }] };
+  const P = { ...L.emptyPlan(), acts: [A('a', { start: '2027-01-04', dur: '5' }), A('b', { dur: '3' })], ties: [{ id: 't', from: 'a', to: 'b', type: 'FS', lag: 0 }], opps: [risk] };
+  const bad = []; L.checkPlan(P, bad); assert.deepEqual(bad, []);
+  const set = L.oppSet(P, ['r']);
+  assert.equal(set.gain.finish, -5, 'five working days later'); assert.equal(set.cost, 0);
+  assert.deepEqual([set.risk.count, set.risk.wLow, set.risk.wHigh], [1, 50, 150]);
+  const realized = L.approveOpp(P, 'r').plan;
+  assert.equal(realized.opps[0].status, 'Realized'); assert.equal(realized.acts[1].dur, '8');
+  assert.equal(L.revertOpp(realized, 'r', 'Open').plan.acts[1].dur, '3');
+  assert.equal(L.oppSet(realized, ['r']).on.length, 0, 'a realized risk is not counted twice');
+  const done = L.approveBaseline({ ...P, opps: [{ ...risk, status: 'Mitigated' }] }, '', '2027-01-05T00:00:00.000Z', '2027-01-05');
+  assert.equal(done.opps[0].archivedRev, 1); assert.equal(done.baselines[0].decisions[0].kind, 'risk'); assert.equal(done.acts[1].dur, '3');
+  const wrong = []; L.checkPlan({ ...P, opps: [{ ...risk, status: 'Approved' }, { ...risk, id: 'r2', costLow: 9, costHigh: 1 }] }, wrong);
+  assert.equal(wrong.length, 2, wrong.join());
+}
+
+{ // after mitigation: a smaller risk, used for what-if and, if chosen, when the risk comes true
+  const L = require('./logic.js'), A = (id, o = {}) => ({ id, p: '', name: id, kind: 'bar', ...o });
+  const risk = { id: 'r', kind: 'risk', name: 'Flood', status: 'Open', likelihoodPct: 50, costLow: 100, costHigh: 300, decideSource: 'date', changes: [{ op: 'dur', act: 'b', dur: '8' }],
+    residual: { likelihoodPct: 10, costHigh: 80, schedule: 'changes', changes: [{ op: 'dur', act: 'b', dur: '4' }] } };
+  const P = { ...L.emptyPlan(), acts: [A('a', { start: '2027-01-04', dur: '5' }), A('b', { dur: '3' })], ties: [{ id: 't', from: 'a', to: 'b', type: 'FS', lag: 0 }], opps: [risk] };
+  const bad = []; L.checkPlan(P, bad); assert.deepEqual(bad, []);
+  const set = L.oppSet(L.asResidual(P), ['r']);
+  assert.equal(set.gain.finish, -1); assert.deepEqual([set.risk.low, set.risk.high, set.risk.rating], [80, 80, 'Low'], 'the dollar range is replaced as a pair');
+  assert.equal(L.oppSet(P, ['r']).gain.finish, -5, 'the plan itself is not touched');
+  assert.equal(L.residualOf({ ...risk, residual: { schedule: 'none' } }).changes.length, 0);
+  assert.equal(L.residualOf({ ...risk, residual: { schedule: 'same', likelihoodPct: 5 } }).changes, risk.changes);
+  assert.equal(L.approveOpp(P, 'r').plan.acts[1].dur, '8');
+  assert.equal(L.approveOpp({ ...P, opps: [{ ...risk, realizeAs: 'residual' }] }, 'r').plan.acts[1].dur, '4');
+  const wrong = []; L.checkPlan({ ...P, opps: [{ ...risk, residual: { schedule: 'maybe' } }] }, wrong); assert.equal(wrong.length, 1, wrong.join());
+}
+
+{ // Overview: overdue and soon-due risks, actions and opportunity decisions
+  const L = require('./logic.js'), card = (id, o) => ({ id, name: id, status: 'Idea', decideSource: 'date', changes: [], ...o });
+  const plan = { ...L.emptyPlan(), opps: [
+    card('late', { kind: 'risk', status: 'Open', decideBy: '2027-01-01', actions: [{ id: 'm1', due: '2027-01-02' }, { id: 'm2', due: '2027-01-03', done: true }, { id: 'm3', due: '2027-06-01' }] }),
+    card('gone', { kind: 'risk', status: 'Mitigated', decideBy: '2027-01-01', actions: [{ id: 'm4', due: '2027-01-01' }] }),
+    card('soon', { decideBy: '2027-02-01' }), card('far', { decideBy: '2027-03-01' }), card('passed', { decideBy: '2027-01-05' }),
+    card('done', { status: 'Approved', decideBy: '2027-01-05' }), card('none', {}), card('old', { decideBy: '2027-01-05', archivedRev: 1 })] };
+  const k = L.ovCards(plan, '2027-01-10');
+  assert.deepEqual(k.risks.map(e => e.o.id), ['late']); assert.deepEqual(k.actions.map(e => e.m.id), ['m1']);
+  assert.deepEqual(k.decisions.map(e => e.o.id), ['passed', 'soon']); assert.equal(k.undated, 1);
+  assert.deepEqual(L.ovCards(undefined, '2027-01-10').decisions, []);
+}
+
+// Schedule rows: copy and paste (clipActs, pasteActs)
+{
+  const L = require('./logic.js');
+  let n = 0; const mk = () => 'n' + ++n;
+  const P = { ...L.emptyPlan(), acts: [{ id: 'a', p: '', name: 'A', kind: 'bar', dur: '5', start: '2027-01-04' }, { id: 'b', p: 'a', name: 'B', kind: 'bar', dur: '3' }, { id: 'c', p: 'b', name: 'C', kind: 'bar', dur: '2' }, { id: 'z', p: '', name: 'Z', kind: 'bar', dur: '1' }], ties: [{ id: 't1', from: 'b', to: 'c', type: 'FS', lag: 0 }, { id: 't2', from: 'z', to: 'b', type: 'FS', lag: 0 }] };
+  const r = L.pasteActs(P, L.clipActs(P, 'b'), 'b', mk);
+  assert.deepEqual(r.plan.acts.map(a => a.name), ['A', 'B', 'C', 'B copy', 'C', 'Z'], 'copy lands after the original and its children');
+  const nb = r.plan.acts.find(a => a.id === r.id), nc = r.plan.acts.find(a => a.p === r.id);
+  assert.equal(nb.p, 'a'); assert(nc && nc.id !== 'c', 'new ids, children follow the copy');
+  assert(r.plan.ties.some(t => t.from === r.id && t.to === nc.id), 'ties inside the copy follow it');
+  assert(r.plan.ties.some(t => t.from === 'z' && t.to === r.id), 'ties from outside into the copy are kept');
+  assert.equal(P.acts.length, 4, 'the source plan is untouched');
+  const gone = L.pasteActs({ ...P, acts: P.acts.filter(a => a.id !== 'z') }, L.clipActs(P, 'b'), '', mk);
+  assert(!gone.plan.ties.some(t => t.from === 'z' && t.to === gone.id), 'a tie from a deleted row is dropped');
+}
+
+// Dropping a row into one that has ties: refused, unless the ties are removed (moveAct dropTies)
+{
+  const L = require('./logic.js');
+  const P = { ...L.emptyPlan(), acts: [{ id: 'a', p: '', name: 'A', kind: 'bar', dur: '5', start: '2027-01-04' }, { id: 'b', p: '', name: 'B', kind: 'bar', dur: '3' }, { id: 'c', p: '', name: 'C', kind: 'bar', dur: '2' }], ties: [{ id: 't', from: 'a', to: 'b', type: 'FS', lag: 0 }] };
+  assert(L.moveAct(P, 'c', 'b').error, 'refused while the target has ties');
+  const r = L.moveAct(P, 'c', 'b', null, true);
+  assert(!r.error && r.plan.ties.length === 0 && r.plan.acts.find(x => x.id === 'c').p === 'b', 'ties removed, row moved under it');
+  assert.equal(P.ties.length, 1, 'the source plan is untouched');
+}
+
+// dropInto: a row dropped into a leaf, new rows built, the leaf's ties adjudicated
+{
+  const L = require('./logic.js');
+  let n = 0; const mk = () => 'n' + ++n;
+  const P = { ...L.emptyPlan(), acts: [{ id: 'pre', p: '', name: 'Pre', kind: 'bar', dur: '2', start: '2027-01-04' }, { id: 'pr', p: '', name: 'Proc', kind: 'bar', dur: '20' }, { id: 's1', p: '', name: 'S1', kind: 'bar', dur: '3' }, { id: 's2', p: '', name: 'S2', kind: 'bar', dur: '3' }, { id: 'd', p: '', name: 'Drawings', kind: 'bar', dur: '5' }],
+    ties: [{ id: 't1', from: 'pre', to: 'pr', type: 'FS', lag: 0 }, { id: 't2', from: 'pr', to: 's1', type: 'FS', lag: 2 }, { id: 't3', from: 'pr', to: 's2', type: 'FS', lag: 0 }] };
+  const rows = [{ id: 'd' }, { name: 'Order', dur: '10', follow: 'FS' }];
+  const r = L.dropInto(P, 'd', 'pr', { rows, tieTo: { t3: -1 } }, mk);
+  assert(!r.error, r.error);
+  const kids = r.plan.acts.filter(a => a.p === 'pr'), tie = (f, t) => r.plan.ties.find(x => x.from === f && x.to === t);
+  assert.deepEqual(kids.map(a => a.name), ['Drawings', 'Order'], 'rows under the target, in order');
+  assert(tie('pre', 'd') && tie('d', kids[1].id)?.type === 'FS', 'tie in goes to the first row; the new rows are chained');
+  assert(tie(kids[1].id, 's1')?.lag === 2, 'tie out leaves from the last row and keeps its lag');
+  assert(!r.plan.ties.some(x => x.to === 's2'), 'a tie marked -1 is deleted');
+  assert(!r.plan.ties.some(x => x.from === 'pr' || x.to === 'pr'), 'the summary keeps no ties');
+  assert(r.clears.some(c => /Proc/.test(c)), 'the target loses its typed duration (reported)');
+  assert(L.dropInto(P, 'd', 'pr', { rows: [{ id: 'd' }, { name: 'x', dur: 'abc' }] }, mk).error, 'a bad duration is refused');
+  assert.equal(L.planSchedule(r.plan).issues[kids[1].id], undefined, 'the result schedules');
+  assert.equal(P.acts.find(a => a.id === 'd').p, '', 'the source plan is untouched');
+}
+
+// criticalTo: only the ties that decide the milestone's date
+{
+  const L = require('./logic.js');
+  const P = { ...L.emptyPlan(), acts: [{ id: 'a', p: '', name: 'A', kind: 'bar', dur: '5', start: '2027-01-04' }, { id: 'b', p: '', name: 'B', kind: 'bar', dur: '10' }, { id: 'c', p: '', name: 'C', kind: 'bar', dur: '3' }, { id: 'x', p: '', name: 'Side', kind: 'bar', dur: '2', start: '2027-01-04' }, { id: 'm', p: '', name: 'Done', kind: 'ms' }],
+    ties: [{ id: '1', from: 'a', to: 'b', type: 'FS', lag: 0 }, { id: '2', from: 'a', to: 'c', type: 'FS', lag: 0 }, { id: '3', from: 'b', to: 'm', type: 'FS', lag: 0 }, { id: '4', from: 'c', to: 'm', type: 'FS', lag: 0 }, { id: '5', from: 'x', to: 'm', type: 'FS', lag: 0 }] };
+  const sc = L.planSchedule(P), r = L.criticalTo(P, sc, 'm');
+  assert.deepEqual([...r.acts].sort(), ['a', 'b', 'm'], 'the 10-day branch decides the milestone; C and Side have float');
+  assert.deepEqual([...r.ties].sort(), ['1', '3']);
+  assert.equal(r.days, 15, 'A (5) + B (10) working days');
+}
+
+// changeType: the Baselines filter
+{
+  const { changeType } = require('./logic.js');
+  const e = (kind, field) => ({ kind, field });
+  assert.deepEqual(['added', 'removed', 'moved', 'reordered'].map(k => changeType(e(k))), ['scope', 'scope', 'scope', 'scope']);
+  assert.equal(changeType(e('changed', 'name')), 'scope'); assert.equal(changeType(e('changed', 'manager')), 'scope');
+  assert.equal(changeType(e('changed', 'dur')), 'schedule'); assert.equal(changeType(e('changed', 'plannedFinish')), 'schedule'); assert.equal(changeType(e('changed', 'status')), 'schedule');
+  assert.equal(changeType(e('changed', 'value')), 'budget'); assert.equal(changeType(e('changed', 'riskLevel')), 'risk');
+}
+
+// msBySystem: each system's date for a milestone, and the project's (the last system)
+{
+  const { msBySystem } = require('./logic.js');
+  const D = (id, ms, f, status) => ({ id, p: '', t: 'd', name: id, ms, plannedFinish: f, status });
+  const S = { milestones: [{ id: 'm1', name: 'M1', target: '2027-03-01' }, { id: 'm2', name: 'M2' }], systems: [
+    { id: 'a', name: 'A', nodes: [D('a1', 'm1', '2027-02-20', 'Complete'), D('a2', 'm1', '2027-02-26', 'Complete')] },
+    { id: 'b', name: 'B', nodes: [D('b1', 'm1', '2027-03-10', 'In progress'), D('b2', 'm1', '2027-03-05', 'Complete'), D('b3', 'm2', '2027-05-01')] },
+    { id: 'c', name: 'C', nodes: [] }] };
+  const r = msBySystem(S);
+  assert.deepEqual([r.rows[0].cells[0].forecast, r.rows[0].cells[0].done, r.rows[0].cells[0].days], ['2027-02-26', true, -3]);
+  assert.deepEqual([r.rows[1].cells[0].forecast, r.rows[1].cells[0].done, r.rows[1].cells[0].days, r.rows[1].cells[0].nDone], ['2027-03-10', false, 9, 1]);
+  assert.equal(r.rows[2].cells[0].n, 0, 'a system with nothing tagged has no date');
+  assert.deepEqual([r.project[0].forecast, r.project[0].by, r.project[0].days, r.project[0].done], ['2027-03-10', 'B', 9, false], 'the project meets it when the last system does');
+  assert.equal(r.project[1].days, null, 'no target: no variance');
+}

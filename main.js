@@ -38,9 +38,25 @@ app.whenReady().then(() => {
     fs.writeFileSync(r.filePath, text.startsWith('data:image/png;base64,') ? Buffer.from(text.slice(22), 'base64') : text, text.startsWith('data:image/png') ? undefined : 'utf8'); // PNG arrives as a data URL
     return true;
   });
-  ipcMain.handle('importFile', async () => { // open dialog, then the file's text (null when cancelled)
-    const r = await dialog.showOpenDialog({ filters: [{ name: 'JSON', extensions: ['json'] }], properties: ['openFile'] });
-    return r.canceled || !r.filePaths[0] ? null : fs.readFileSync(r.filePaths[0], 'utf8');
+  ipcMain.handle('importFile', async (_, kind) => { // open dialog, then the file's text (null when cancelled)
+    const sched = kind === 'sched'; // a P6 or Project file for decide-by dates: {name, text}
+    const r = await dialog.showOpenDialog({ filters: [sched ? { name: 'P6 or Project', extensions: ['xer', 'xml'] } : { name: 'JSON', extensions: ['json'] }], properties: ['openFile'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    if (!sched) return fs.readFileSync(r.filePaths[0], 'utf8');
+    const buf = fs.readFileSync(r.filePaths[0]), text = buf.toString('utf8');
+    return { name: path.basename(r.filePaths[0]), text: text.includes('\uFFFD') ? buf.toString('latin1') : text }; // XER files are often not UTF-8
+  });
+  ipcMain.handle('exportPdf', async (_, { name, html, paper }) => { // save dialog, then print the page's HTML in a hidden window
+    const r = await dialog.showSaveDialog({ defaultPath: name, filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    if (r.canceled || !r.filePath) return false;
+    const tmp = path.join(app.getPath('temp'), `pmcl-print-${process.pid}.html`);
+    const view = new BrowserWindow({ show: false, webPreferences: { javascript: false } });
+    try {
+      fs.writeFileSync(tmp, html, 'utf8');
+      await view.loadFile(tmp);
+      fs.writeFileSync(r.filePath, await view.webContents.printToPDF({ pageSize: paper === 'tabloid' ? 'Tabloid' : 'Letter', landscape: true, printBackground: true, preferCSSPageSize: true }));
+    } finally { view.destroy(); fs.rmSync(tmp, { force: true }); }
+    return true;
   });
   ipcMain.handle('backupNow', () => { backup(file, 'import'); }); // the db copy goes in backups/ beside it, before an import replaces the data
   const win = new BrowserWindow({ width: 1400, height: 900, title: 'PM-Central Lite', webPreferences: { preload: path.join(__dirname, 'preload.js') } });

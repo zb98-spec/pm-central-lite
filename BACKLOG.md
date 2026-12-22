@@ -9,6 +9,22 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 2. [ ] Run `npm run bench` on Mac and Windows and compare (`bench.js` is in the repo)
 3. [ ] Windows installer: `npm run dist:win` on a Windows machine or GitHub Actions; check `node:sqlite` works in that build
 
+3. [ ] Add the Level 1 and 2 schedule calculation to bench.js, then time it and the Schedule tab redraw on Mac and Windows
+
+### Checks to do after v0.12.0 (from the 2026-12-22 session)
+- [ ] Settings button: project start per system, status date, holidays (bad line keeps the pop-up open), dark mode inside it, Cancel changes nothing.
+- [ ] Milestones tab: Edit milestones pop-up (rename, target, description, goal, add, delete); the matrix is current after closing; the Schedule tab's Milestones view has the same button.
+- [ ] Milestones by system: each system's date and the Project row's named system match the tagging (latest finish of tagged deliverables; "met" only when all Complete).
+- [ ] WBS toolbar: Expand all / Collapse all are gone; the stepper and Focus work in the tree and the diagram.
+- [ ] Overview: the right-hand boxes' minimize buttons sit at their top left, all six meet in the middle.
+- [ ] Decide: milestone dates from tagged deliverables (built) or a milestone row per system lane on the Schedule tab.
+- [ ] Decide: more in Settings (a stored project finish, schedule logic options); today finish is worked out and working days are fixed Mon-Fri.
+- [ ] Guide steps 3-7 (P6 and Project import, system suggestions, templates, CSV/Excel import, autofill) are not built.
+- [ ] Open bugs ERROR_LOG #65-#68: accept or fix.
+- [ ] Windows: Schedule tab, both PDFs, drop card, Settings, Milestones views, header never run on Windows; run `npm run bench` there.
+- [ ] ERROR_LOG #24: start the app on a copy with schema 99; expect a readable error and a clean quit.
+- [ ] Clean up: delete the old DEV_PLAN_2026-12-22*.md files if not wanted, and the stale remote feature/* branches.
+
 ### Priority 1: baseline change tracking
 1. [ ] Performance: store baselines as changes from the previous baseline, not full copies. Schema change (ERROR_LOG #59): approve?
 
@@ -38,8 +54,46 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 7. [ ] Project planning guide: walks through what a new system needs before its first baseline (details to be worked out with the user when built)
 8. [ ] Remove the Undo and Redo buttons from the header; keep Ctrl+Z / Ctrl+Shift+Z (Windows) and Cmd+Z / Cmd+Shift+Z (Mac). The shortcuts already work (`metaKey || ctrlKey`, index.html keydown handler), so this is mostly removing the two buttons; check that the shortcuts still work when focus is in an input (asked 2026-12-19)
 9. [ ] Backup retention: automatic copies keep the newest 10 and other copies the newest 30 (`backup.js`); decide if a different N is wanted
+10. [ ] Schedule tab: likelihood-weighted completion date from the open risk cards (before and after mitigation)
+11. [ ] Schedule tab: total float and critical path for FS, SS and FF ties with lag and holidays
+12. [ ] Schedule tab: health list (missing predecessor or successor, negative lag, long activities, passed finish dates)
+13. [ ] Schedule tab: data date, actual start and finish, remaining duration, variance from the last schedule baseline
+14. [ ] Schedule tab: link rows to deliverables and milestones, with one milestone list (needs its own plan)
+15. [ ] Risk cards: rate by likelihood and impact (worse of high cost and delay), in place of likelihood only
+16. [ ] Risk cards: contingency in dollars and days, shown against weighted open risk, with a shortfall flag
+17. [ ] Risk cards: finish date with 80% confidence from repeated runs, on request (builds on item 15; listed risks only)
+18. [ ] Scope: Scope and Acceptance criteria fields on WBS elements and deliverables (no schema change)
+19. [ ] Scope: require a note on baseline approval, pre-filled with the changed items so reasons can be typed
+20. [ ] Scope: list elements with no deliverables, owner or acceptance criteria
+21. [ ] Risk cards: trigger, response type and last-reviewed date, shown in the weekly check
+22. [ ] Changes: a reason, impact and approver on each change (extends the report's reasons)
+23. [ ] Priority 2 #3: passing criteria: which fields, and who checks them?
+24. [ ] Priority 3: Excel export needs a library (ask first, per CLAUDE.md): approve one, or PDF and CSV only?
+25. [ ] Priority 4: budget rollup rules by WBS element and milestone: what is rolled up, and how are gaps handled?
+26. [ ] Priority 5: credit rules for progress: which rules (0/50/100, milestone-based, or other)?
+27. [ ] Future 1: in-app chat: provide an API key source and approve the cost?
+28. [ ] Future 2: embedded terminal: scope and whether it is wanted now?
+29. [ ] Schedule feature: run it in the Electron app on the Mac and Windows, and try the decide-by import with a real P6 or Project file
+30. [ ] Schedule dev plan: check the assumptions under Questions to confirm
+31. [ ] Risk limits: Low under $50k and 5 working days, High over $250k or 20 days are placeholders; is 80% the confidence level?
+32. [ ] Budget: track cost by contract, by Level 2 system, or both (also covers budget, commitments, changes, forecast)
+33. [ ] [S] Compare any two baselines, or the current state with any baseline, not only the latest (FUTURE_IMPROVEMENTS open item)
+34. [ ] [S] Export the baseline change log as CSV for the monthly report (after baseline change tracking ships)
+35. [ ] [M] Import deliverables from CSV, the reverse of the CSV export, with a preview before anything is saved
+36. [ ] [S] Duplicate a whole system as a template, with new ids and no baselines
+37. [ ] [M] Cut and paste a WBS branch into another system
+38. [ ] [M] Compare two systems side by side (FUTURE_IMPROVEMENTS open item)
+39. [ ] [M] RACI view: deliverables by person and role (manager, preparer, reviewer, approver), printable
+40. [ ] [S] Export the diagram view as SVG for slides
+41. [ ] [S] Remember window size and position between launches (FUTURE_IMPROVEMENTS open item)
+42. [ ] [M] Keyboard access and ARIA roles for tree rows and diagram nodes (FUTURE_IMPROVEMENTS open item)
+43. [ ] [S] Font size setting for tables and cards, saved per user
+44. [ ] Guide side bar (project planning guide): new project checklist, daily/weekly/monthly lists and status PDF built (feature/guide-sidebar); schedule imports, templates, CSV/Excel import and autofill (steps 3-7) are on hold (DEV_PLAN_2026-12-22_guide.md)
+45. [ ] Schedule and Guide features: ship when ready (schema 8); then run in the Electron app on the Mac and Windows, and try the decide-by import with a real P6 or Project file
+
 
 ## Done
+- [x] Schedule tab: Level 1 and 2 bars, ties, milestones, opportunities with what-if sets, PDF export, own baselines, risk cards with Overview flags, Guide side bar, status report (feature/guide-sidebar, DEV_PLAN_2026-12-22)
 1. [x] Contracts tab (shipped in v0.10.0, feature/contracts-tab): per-system contracts, contract deliverables with contracted dates, reporting frequency and next report due, links to WBS elements and deliverables
 2. [x] Overview tab (shipped in v0.10.0, feature/overview-tab): status summary by milestone/system/Level 2, top 10 not updated, upcoming 30 days
 3. [x] Resource pool / org chart (shipped in v0.10.0, feature/resource-pool): Resources tab, type-ahead person fields, reassign, sign-off role clash flag; typed names become people in the schema-7 migration
