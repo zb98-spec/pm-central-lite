@@ -844,6 +844,12 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
 { // the demo project (samples/demo-project.json) imports cleanly and its planned dates already match the logic
   const { readFile, validate, applySchedule } = require('./logic.js'), J = readFile(require('fs').readFileSync(require('path').join(__dirname, 'samples', 'demo-project.json'), 'utf8'));
   assert.deepEqual(validate(J), []); assert.equal(J.systems.length, 1); assert.equal(applySchedule(J.systems[0]), 0, 'demo schedule is current');
+  const { planSchedule, planPending, oppSet } = require('./logic.js'), P = J.plan, sc = planSchedule(P);
+  assert.deepEqual(sc.issues, {}, 'every row of the demo Level 1 and 2 schedule has dates');
+  assert.equal(P.baselines.length, 1); assert(planPending(P).length, 'changes are pending against the schedule baseline');
+  assert.deepEqual([...new Set(P.opps.map(o => o.status))].sort(), ['Approved', 'Idea', 'Rejected', 'Under review']);
+  assert.deepEqual([...new Set(P.opps.map(o => o.decideSource))].sort(), ['act', 'date', 'file']);
+  for (const k of ['a', 'b']) { const r = oppSet(P, P.sets[k], sc); assert.deepEqual(r.problems, []); assert(r.gain.finish > 0, `set ${k} finishes sooner`); }
 }
 { // Level 1 and 2 schedule engine. 2027-01-04 is a Monday.
   const { planCalendar, planSchedule, planDays, tieProblem, overConstraint } = require('./logic.js');
