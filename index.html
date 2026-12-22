@@ -278,12 +278,13 @@ td input,td select{width:100%}
   <button data-act="tab" data-v="sch">Schedule</button>
   <button data-act="tab" data-v="fv">Flow</button>
   <span class="sp"></span>
-  <button data-act="split">Side by side</button><button data-act="stackv" title="Two views, one above the other (good for the Schedule chart)">Stacked</button><button id="dk" title="Toggle dark mode">Dark mode</button>
+  <button data-act="split">Side by side</button><button data-act="stackv" title="Two views, one above the other (good for the Schedule chart)">Stacked</button>
   <details class="menu"><summary>File ▾</summary><div>
   <button data-act="schpdf" id="filepdf" title="Print the schedule and what-if schedules to a PDF" hidden>Export schedule PDF…</button>
   <button data-act="export" title="Save the whole project as a JSON file">Export JSON…</button>
   <button data-act="import" title="Replace the whole project with a JSON file (a backup is written first)">Import JSON…</button>
 </div></details>
+  <button data-act="settings" title="Project and system settings">Settings</button>
 </header>
 <div class="mid"><main id="main"></main><aside id="guide" aria-label="Guide" class="closed"></aside></div>
 <button id="gtab" data-act="guide" title="Open the Guide" aria-label="Open or close the Guide">«</button>
@@ -624,7 +625,7 @@ function wbsHTML(p, s) {
     <button data-act="view" data-v="tree" ${p.view === 'tree' ? 'style="background:var(--k12)"' : ''}>Tree</button>
     <button data-act="view" data-v="map" ${p.view === 'map' ? 'style="background:var(--k12)"' : ''}>Diagram</button>
     <span>|</span><button data-act="addc">+ Child</button><button data-act="addd">+ Deliverable</button>
-    <span>|</span><button data-act="exp">Expand all</button><button data-act="colall" title="Collapses every WBS element that has children">Collapse all</button><span>|</span><span class="seg" title="Fold or open the WBS one level at a time, in the tree and the diagram ( [ and ] )"><button data-act="lvstep" data-v="-1">−</button><button class="lvnow" style="cursor:default;min-width:78px">${lvLabel(p, s)}</button><button data-act="lvstep" data-v="1">+</button></span><button data-act="focus" class="${p.focusBack ? 'on' : ''}" title="Show only the selected item, its path to the root and everything under it down to the stepper level; press again to go back">${p.focusBack ? 'Exit focus' : 'Focus on selection'}</button><button data-act="hided" style="${p.hideD ? 'background:var(--k12)' : ''}" title="Hides deliverables on this WBS page (the Deliverables tab is not affected)">${p.hideD ? 'Show deliverables' : 'Hide deliverables'}</button>${p.view === 'tree' ? `<button data-act="sum" style="${p.nosum ? '' : 'background:var(--k12)'}">Summary</button><button data-act="shared" style="${p.shared ? 'background:var(--k12)' : ''}">One root for all systems</button>` : `<button data-act="stack" style="${p.stack ? 'background:var(--k12)' : ''}">Stack all systems</button>`}
+    <span>|</span><span class="seg" title="Fold or open the WBS one level at a time, in the tree and the diagram ( [ and ] )"><button data-act="lvstep" data-v="-1">−</button><button class="lvnow" style="cursor:default;min-width:78px">${lvLabel(p, s)}</button><button data-act="lvstep" data-v="1">+</button></span><button data-act="focus" class="${p.focusBack ? 'on' : ''}" title="Show only the selected item, its path to the root and everything under it down to the stepper level; press again to go back">${p.focusBack ? 'Exit focus' : 'Focus on selection'}</button><button data-act="hided" style="${p.hideD ? 'background:var(--k12)' : ''}" title="Hides deliverables on this WBS page (the Deliverables tab is not affected)">${p.hideD ? 'Show deliverables' : 'Hide deliverables'}</button>${p.view === 'tree' ? `<button data-act="sum" style="${p.nosum ? '' : 'background:var(--k12)'}">Summary</button><button data-act="shared" style="${p.shared ? 'background:var(--k12)' : ''}">One root for all systems</button>` : `<button data-act="stack" style="${p.stack ? 'background:var(--k12)' : ''}">Stack all systems</button>`}
     <span>|</span>${tagBox(p)}</div>
     <div class="bodyrow"><div class="wrap" tabindex="0">${p.view === 'tree' ? treeHTML(p, s, I, B) : mapHTML(p, s, I, B)}</div>${p.view === 'tree' && !p.shared && !p.nosum ? summaryHTML(p, s, I) : ''}</div>
     <div class="hint">↑↓←→ move · F2/Enter rename · Tab add child · Shift+Enter add sibling · Del delete · drag onto a row/node to re-parent · L1–L6 WBS, L7 deliverables (can hang off any level) · select a deliverable to tag milestones</div>`;
@@ -1471,6 +1472,26 @@ function saveDropCard() {
   if (S.panes[D.pane]) S.panes[D.pane].act = D.id;
   dropDraft = null; commit();
 }
+// ---- Settings: project (holidays, project start per system, status date) and system (dark mode) ----
+function openSettings() {
+  const fin = x => x.nodes.filter(n => n.t === 'd').map(finishOf).filter(Boolean).sort().at(-1) || '';
+  $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">Settings</h3>
+    <h4 style="margin:8px 0 4px">Project</h4>
+    <table class="mstable"><tr><th>System<th>Project start<th>Finish (worked out)</tr>${S.systems.map(x => `<tr><td>${esc(x.name)}<td><input type="date" data-setstart="${x.id}" value="${esc(x.cp?.start)}"><td>${fin(x) ? esc(fin(x)) : '<span class="lv">no dates yet</span>'}`).join('')}</table>
+    <label>Status date <input type="date" id="setstatus" value="${esc(S.guide?.statusDate)}" max="${localDay()}"></label>
+    <p class="lv" style="margin:6px 0 0">Schedule logic: working days are Monday to Friday, less the holidays below. A deliverable with a duration gets its dates from the project start and its links; a Complete one keeps its dates.</p>
+    <label>Holidays (one per line: date, then a name)<textarea id="hols" rows="7" placeholder="2027-01-01 New Year">${esc(plan().holidays.map(x => `${x.date} ${x.name || ''}`.trim()).join('\n'))}</textarea></label>
+    <h4 style="margin:8px 0 4px">System</h4><button type="button" id="dk" title="Toggle dark mode">Dark mode</button>`;
+  card.dataset.kind = 'set'; card.returnValue = ''; card.showModal();
+}
+function saveSettings() {
+  const r = parseHolidays($('#hols').value);
+  if (r.error) { alert(r.error); card.returnValue = ''; return card.showModal(); }
+  document.querySelectorAll('[data-setstart]').forEach(i => { const x = S.systems.find(y => y.id === i.dataset.setstart); if (x && (x.cp?.start || '') !== i.value) { x.cp = { ...(x.cp || {}) }; setOpt(x.cp, 'start', i.value); } });
+  const st = $('#setstatus').value; if ((S.guide?.statusDate || '') !== st) setOpt((S.guide ||= {}), 'statusDate', st > localDay() ? localDay() : st);
+  if (S.plan || r.holidays.length) S.plan = { ...emptyPlan(), ...plan(), holidays: r.holidays };
+  commit();
+}
 function openHolCard() {
   $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">Holidays</h3><p class="lv" style="margin:0">One per line: date, then a name. They are skipped by every duration and lag on this tab.</p>
     <label><textarea id="hols" rows="12" placeholder="2027-01-01 New Year">${esc(plan().holidays.map(h => `${h.date} ${h.name || ''}`.trim()).join('\n'))}</textarea></label>`;
@@ -2034,7 +2055,7 @@ function openCard(p, n, s = sysOf(p)) {
   card.returnValue = ''; // a save from an earlier open must not make this Esc save too (#25)
   card.showModal(); $("#cname").select();
 }
-card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard, act: saveActCard, drop: saveDropCard, hol: saveHolCard, opp: saveOppCard, pdf: savePdfCard }[card.dataset.kind] || saveCtCard)(); });
+card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard, act: saveActCard, drop: saveDropCard, hol: saveHolCard, set: saveSettings, opp: saveOppCard, pdf: savePdfCard }[card.dataset.kind] || saveCtCard)(); });
 async function saveCard() {
   const s = S.systems.find(x => x.id === card.dataset.sys), n = s?.nodes.find(x => x.id === card.dataset.node);
   if (!n) return;
@@ -2133,6 +2154,7 @@ async function run(act, a) {
     case 'schmit': schOpts(p).mit = a.dataset.v === '1'; break;
     case 'schties': schOpts(p).noties = !schOpts(p).noties; break;
     case 'schhol': return openHolCard();
+    case 'settings': return openSettings();
     case 'schsnap': S.plan = approveBaseline(plan(), pe.querySelector('.note').value.trim(), new Date().toISOString(), localDay()); break;
     case 'schreject': { // back to the last schedule baseline (undo brings the changes back)
       const P = plan(), last = P.baselines.at(-1), n = planPending(P).length;

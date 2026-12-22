@@ -924,7 +924,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     const p = await loadPage({ loaded: sample() });
     p.ev(`S.tab = 'wbs'; S.systems[0].nodes = [{id:'a',p:'',t:'w',name:'A'},{id:'b',p:'a',t:'w',name:'B'},{id:'c',p:'b',t:'w',name:'C'},{id:'d',p:'c',t:'d',name:'D'}]; S.panes[0].collapsed = {}; render()`);
     const h = p.ev('wbsHTML(S.panes[0], S.systems[0])');
-    assert(!h.includes('data-act="adds"') && !h.includes('data-act="rm"') && !h.includes('All deliverables') && h.includes('Collapse all') && h.includes('Expand all'));
+    assert(!h.includes('data-act="adds"') && !h.includes('data-act="rm"') && !h.includes('All deliverables') && !h.includes('Collapse all') && !h.includes('Expand all'));
     p.ev(`run('colall', ${A('x')})`); assert.deepEqual(Object.keys(p.ev('S.panes[0].collapsed')).sort(), ['a', 'b', 'c']);
     p.ev(`run('exp', ${A('x')})`); assert.deepEqual(p.ev('S.panes[0].collapsed'), {});
     const step = v => p.ev(`run('lvstep', { dataset: { v: '${v}' }, closest: () => ({ dataset: { pane: '0' } }) })`), col = () => Object.keys(p.ev('S.panes[0].collapsed')).join();
@@ -937,6 +937,14 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     step(-1); assert.equal(col(), 'b,c,z', 'level 2: b itself shows folded');
     assert(p.ev('wbsHTML(S.panes[0], S.systems[0])').includes('Exit focus'));
     p.ev(`run('focus', ${A('x')})`); assert.equal(col(), '', 'Exit focus puts the folds back');
+  });
+
+  await run('settings: the button opens project and system settings', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`run('settings', ${A('x')})`);
+    const b = p.ev(`document.querySelector('#cardbody').innerHTML`);
+    assert(b.includes('Holidays') && b.includes('Project start') && b.includes('id="dk"') && b.includes('Status date'), 'settings has project and system parts');
+    assert(p.ev('typeof saveSettings') === 'function');
   });
 
   await run('milestones by system: matrix, swimlane and dot plot, with the project as the last system', async () => {
