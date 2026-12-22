@@ -5,6 +5,7 @@
 ### Priority 0: Windows (end goal)
 1. [ ] Windows: run the app on Windows (ci/windows-build), measure startup, save and redraw on a large system against Mac, and fix what is slower
 2. [ ] bench.js: run `npm run bench` on Mac and Windows and compare (feature/bench)
+3. [ ] Add the Level 1 and 2 schedule calculation to bench.js, then time it and the Schedule tab redraw on Mac and Windows
 
 ### Priority 1: baseline change tracking
 1. [ ] Performance: store baselines as changes from the previous baseline, not full copies
@@ -27,6 +28,16 @@
 
 ### Other
 15. [ ] Schedule tab: likelihood-weighted completion date from the open risk cards (before and after mitigation)
+16. [ ] Schedule tab: total float and critical path for FS, SS and FF ties with lag and holidays
+17. [ ] Schedule tab: health list (missing predecessor or successor, negative lag, long activities, passed finish dates)
+18. [ ] Schedule tab: data date, actual start and finish, remaining duration, variance from the last schedule baseline
+19. [ ] Schedule tab: link rows to deliverables and milestones, with one milestone list (needs its own plan)
+20. [ ] Risk cards: rate by likelihood and impact (worse of high cost and delay), in place of likelihood only
+21. [ ] Risk cards: contingency in dollars and days, shown against weighted open risk, with a shortfall flag
+22. [ ] Risk cards: finish date with 80% confidence from repeated runs, on request (builds on item 15; listed risks only)
+23. [ ] Scope: Scope and Acceptance criteria fields on WBS elements and deliverables (no schema change)
+24. [ ] Scope: require a note on baseline approval, pre-filled with the changed items so reasons can be typed
+25. [ ] Scope: list elements with no deliverables, owner or acceptance criteria
 1. [x] Contracts tab (shipped in v0.10.0, feature/contracts-tab): per-system contracts, contract deliverables with contracted dates, reporting frequency and next report due, links to WBS elements and deliverables (DEV_PLAN_2026-12-19 steps 5-6)
 3. [x] Overview tab (shipped in v0.10.0, feature/overview-tab): status summary by milestone/system/Level 2, top 10 not updated, upcoming 30 days (DEV_PLAN_2026-12-19 step 3)
 7. [x] Resource pool / org chart (shipped in v0.10.0, feature/resource-pool): Resources tab, type-ahead person fields, reassign, sign-off role clash flag; typed names become people in the schema-7 migration
@@ -93,6 +104,11 @@
 19. [x] Contracts tab: answered 2026-12-19 (DEV_PLAN_2026-12-19)
 20. [ ] Future 1: in-app chat: provide an API key source and approve the cost?
 21. [ ] Future 2: embedded terminal: scope and whether it is wanted now?
+22. [ ] Schedule feature: merge feature/risk-cards (not the older branches, ERROR_LOG #63), then ship when ready (schema 8)
+23. [ ] Schedule feature: run it in the Electron app on the Mac and Windows, and try the decide-by import with a real P6 or Project file
+24. [ ] Schedule dev plan: check the assumptions under Questions to confirm
+25. [ ] Risk limits: Low under $50k and 5 working days, High over $250k or 20 days are placeholders; is 80% the confidence level?
+26. [ ] Budget: track cost by contract, by Level 2 system, or both (also covers budget, commitments, changes, forecast)
 
 ## Proposed (for review)
 Ideas from the Dec 2026 review, not yet approved. Sizes: S = small, M = medium.
