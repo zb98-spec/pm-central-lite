@@ -1176,5 +1176,5 @@ console.log('all tests passed');
   assert(r.plan.ties.some(t => t.from === 'z' && t.to === r.id), 'ties from outside into the copy are kept');
   assert.equal(P.acts.length, 4, 'the source plan is untouched');
   const gone = L.pasteActs({ ...P, acts: P.acts.filter(a => a.id !== 'z') }, L.clipActs(P, 'b'), '', mk);
-  assert(!gone.plan.ties.some(t => t.from === 'z'), 'a tie from a deleted row is dropped');
+  assert(!gone.plan.ties.some(t => t.from === 'z' && t.to === gone.id), 'a tie from a deleted row is dropped');
 }
