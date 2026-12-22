@@ -727,19 +727,19 @@ function msHTML() {
 
 // ---- Overview tab: summary bar (one column per area: total, red over yellow), four boxes split by navy bars
 // (scope | WBS deliverables / budget | contracts) and a full-width "not updated" strip. Every row opens its card in place.
-// Filters are per pane: p.ovMs, p.ovSys, p.ovL2, p.ovBy (scope view).
+// Filters are per pane: p.ovMs, p.ovSys, p.ovL1, p.ovBy (scope view).
 const ovSel = (key, val, opts) => `<select data-ov="${key}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
 const ST_GREY = { 'Not started': 'var(--k46)', 'In progress': 'var(--k47)', Complete: 'var(--k48)' }, GAP = s => s === 'On hold';
 const dueTxt = (date, today) => { const d = Math.round((Date.parse(date) - Date.parse(today)) / 864e5); return d < 0 ? `${-d} d overdue` : d === 0 ? 'today' : `in ${d} d`; };
 function ovHTML(p) {
   const today = localDay(), now = Date.now(), sysPick = S.systems.find(x => x.id === p.ovSys), by = p.ovBy || 'count';
-  const f = { ms: p.ovMs || '', sys: sysPick ? sysPick.id : '', l2: sysPick ? p.ovL2 || '' : '' };
+  const f = { ms: p.ovMs || '', sys: sysPick ? sysPick.id : '', l1: sysPick ? p.ovL1 || '' : '' };
   const items = ovItems(S, f), con = ovContractUpcoming(S, f, today), A = ovAlerts(items, con, today, now), hand = handoffRows(S, { sys: f.sys, open: true }).filter(r => r.lv);
-  const I = sysPick && info(sysPick.nodes), L2 = sysPick ? sysPick.nodes.filter(n => n.t === 'w' && I.lvl[n.id] === 2) : [];
+  const I = sysPick && info(sysPick.nodes), L1 = sysPick ? sysPick.nodes.filter(n => n.t === 'w' && I.lvl[n.id] === 1) : [];
   const bar = `<div class="tb">
     <label>Milestone ${ovSel('ovMs', f.ms, [['', 'All milestones'], ...S.milestones.map(m => [m.id, m.name]), ['none', 'No milestone']])}</label>
     <label>System ${ovSel('ovSys', f.sys, [['', 'All systems'], ...S.systems.map(x => [x.id, x.name])])}</label>
-    <label title="${sysPick ? '' : 'Pick a system first'}">Level 2 <select data-ov="ovL2" ${sysPick ? '' : 'disabled'}><option value="">All</option>${L2.map(n => `<option value="${n.id}" ${n.id === f.l2 ? 'selected' : ''}>${I.code[n.id]} ${esc(n.name)}</option>`).join('')}</select></label>
+    <label title="${sysPick ? '' : 'Pick a system first'}">Level 1 <select data-ov="ovL1" ${sysPick ? '' : 'disabled'}><option value="">All</option>${L1.map(n => `<option value="${n.id}" ${n.id === f.l1 ? 'selected' : ''}>${I.code[n.id]} ${esc(n.name)}</option>`).join('')}</select></label>
     <span class="lv">Click any row to edit it</span></div>`;
   const D = A.D, and = (...parts) => parts.filter(x => x[0]).map(x => `${x[0]} ${x[1]}`).join(', ');
   // per area: [red, yellow, red label, yellow label, all-clear label]
@@ -764,10 +764,10 @@ function ovHTML(p) {
   const sum = `<div class="osum">${col('wbs', 'WBS deliverables')}${col('con', 'Contracts')}${col('ifc', 'Interfaces')}${col('stale', 'Not updated')}${hasCards ? col('risk', 'Risks and actions') + col('opp', 'Opportunity decisions') : ''}</div>`;
   const none = t => `<div class="orows"><div class="orow" style="cursor:default"><span></span><span class="n k">${t}</span><span></span></div></div>`;
   const nodeRow = (x, cls, right, extra = '') => `<div class="orow ${cls}" data-act="ovcard" data-kind="node" data-sys="${x.s.id}" data-id="${x.n.id}" title="Click to edit"><span class="c">${esc(x.code)}</span><span class="n">${esc(x.n.name)} <span class="k">· ${esc(x.s.name)}${x.n.manager ? ' · ' + esc(personName(x.s, x.n.manager)) : ''}${extra}</span></span><span class="d">${right}</span></div>`;
-  // status: one stacked bar (all deliverables) or one row per Level 2 element / system; On hold is the only yellow status
+  // status: one stacked bar (all deliverables) or one row per Level 1 element / system; On hold is the only yellow status
   const stack = r => `<div class="ostack" role="img" aria-label="${STATUS_BUCKETS.map(b => `${b} ${r.counts[b]}`).join(', ')}">${STATUS_BUCKETS.map(b => r.counts[b] ? `<i style="width:${(100 * r.counts[b]) / r.total}%;background:${GAP(b) ? 'var(--k49)' : ST_GREY[b]}"></i>` : '').join('')}</div>`;
   const rows = ovCounts(items, by), all = rows[0];
-  const views = `${[['count', 'All'], ['l2', 'By Level 2'], ['sys', 'By system']].map(([v, l]) => `<a data-act="ovby" data-v="${v}" style="cursor:pointer;${by === v ? 'font-weight:600;color:var(--k0)' : 'color:var(--k13)'}">${l}</a>`).join(' · ')}`;
+  const views = `${[['count', 'All'], ['l1', 'By Level 1'], ['sys', 'By system']].map(([v, l]) => `<a data-act="ovby" data-v="${v}" style="cursor:pointer;${by === v ? 'font-weight:600;color:var(--k0)' : 'color:var(--k13)'}">${l}</a>`).join(' · ')}`;
   const status = by === 'count'
     ? `${all.total ? stack(all) : ''}<div class="oleg">${STATUS_BUCKETS.map(b => `<span class="${GAP(b) && all.counts[b] ? 'y' : ''}">${b} <b>${all.counts[b]} · ${all.total ? Math.round((100 * all.counts[b]) / all.total) : 0}%</b></span>`).join('')}</div>`
     : `<table class="otab">${rows.map(r => `<tr><td>${esc(r.label)}</td><td style="width:40%">${stack(r)}</td><td class="${r.counts['On hold'] ? 'y' : ''}">${r.counts['On hold']} on hold</td><td><b>${r.total}</b></td></tr>`).join('')}</table>`;
@@ -2289,7 +2289,7 @@ document.addEventListener('change', e => {
   }
   if (t.dataset.ctf) { p.ctf = { ...(p.ctf || {}), [t.dataset.ctf]: t.value.trim() }; return commit(); } // Contracts list filters (view only)
   if (t.dataset.sch === 'cpto') { schOpts(p).cpto = t.value; return commit(); } // Schedule tab: critical path to a milestone (view only)
-  if (t.dataset.ov) { p[t.dataset.ov] = t.value; if (t.dataset.ov === 'ovSys') p.ovL2 = ''; return commit(); } // Overview filters, and the Deliverables status filter
+  if (t.dataset.ov) { p[t.dataset.ov] = t.value; if (t.dataset.ov === 'ovSys') p.ovL1 = ''; return commit(); } // Overview filters, and the Deliverables status filter
   if (t.dataset.person !== undefined && t.dataset.k) { // spreadsheet person cell: name -> person id (may ask to add the person)
     const s = sysOf(p), n = s.nodes.find(x => x.id === t.dataset.id), k = t.dataset.k;
     if (!n) return;

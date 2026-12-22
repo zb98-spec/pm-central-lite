@@ -754,13 +754,13 @@ assert.equal(path.dirname(store.dataFolder('pm-central-lite')), path.dirname(sto
   assert.equal(ovItems(S).length, 5, 'all deliverables of all systems');
   assert.deepEqual(ovItems(S, { ms: 'm1' }).map(x => x.n.id), ['d1', 'd2', 'e1'], 'one milestone');
   assert.deepEqual(ovItems(S, { ms: 'none' }).map(x => x.n.id), ['d3', 'd4'], 'no milestone');
-  assert.deepEqual(ovItems(S, { sys: 's1', l2: 'a1' }).map(x => x.n.id), ['d1', 'd2'], 'system and level 2');
-  assert.equal(ovItems(S).find(x => x.n.id === 'd4').l2Name, '(above level 2)', 'a deliverable under L1 has no level-2 element');
+  assert.deepEqual(ovItems(S, { sys: 's1', l1: 'a' }).map(x => x.n.id), ['d1', 'd2', 'd3', 'd4'], 'system and level 1');
+  assert.equal(ovItems(S).find(x => x.n.id === 'e1').l1Name, '1 b', 'the level-1 element it sits under');
   const [all] = ovCounts(ovItems(S));
   assert.deepEqual([all.counts.Complete, all.counts['In progress'], all.counts['Not started'], all.counts['On hold'], all.total], [1, 1, 2, 1, 5], 'no status counts as Not started');
   assert(!('Not set' in all.counts), 'there is no Not set bucket');
   assert.deepEqual(ovCounts(ovItems(S), 'sys').map(r => [r.label, r.total]), [['Alpha', 4], ['Beta', 1]]);
-  assert.deepEqual(ovCounts(ovItems(S, { sys: 's1' }), 'l2').map(r => r.label), ['Alpha · 1.1 a1', 'Alpha · 1.2 a2', 'Alpha · (above level 2)']);
+  assert.deepEqual(ovCounts(ovItems(S, { sys: 's1' }), 'l1').map(r => r.label), ['Alpha · 1 a']);
   assert.deepEqual(ovCounts([]).map(r => r.total), [0], 'the counts view always has its row');
   const thu = new Date(2026, 2, 5, 12).getTime(), mon = new Date(2026, 2, 2, 0, 0, 1).toISOString(); // Thursday 5 March; that week starts Monday 2 March
   assert.deepEqual(ovStale(ovItems(S), thu).map(x => x.n.id), ['d4', 'e1', 'd3', 'd2'], 'open, not updated this calendar week (d2 on Sunday 1 March is last week); never updated first, then oldest');

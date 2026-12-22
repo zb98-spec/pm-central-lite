@@ -432,26 +432,26 @@ const addDays = (day, n) => { const t = new Date(day + 'T00:00:00Z'); t.setUTCDa
 const isOverdue = (n, today) => n.t === 'd' && !!n.plannedFinish && n.plannedFinish < today && n.status !== 'Complete';
 // Every deliverable has a status; none set (data typed before 2026-12-19, or cli.js) counts as Not started.
 const STATUS_BUCKETS = [...DELIV_STATUSES], statusOf = n => n.status || 'Not started';
-// Deliverables of every system after the filters f = { ms: '' | 'none' | milestone id, sys: '' | system id, l2: '' | level-2 element id },
+// Deliverables of every system after the filters f = { ms: '' | 'none' | milestone id, sys: '' | system id, l1: '' | level-1 element id },
 // each with its system, code and level-2 element (deliverables above level 2 have none).
 function ovItems(S, f = {}) {
   const out = [];
   for (const s of S.systems) {
     if (f.sys && s.id !== f.sys) continue;
     const I = info(s.nodes), byId = Object.fromEntries(s.nodes.map(n => [n.id, n]));
-    const l2Of = n => { for (let q = n.p; q && byId[q]; q = byId[q].p) if (I.lvl[q] === 2) return q; return ''; };
+    const l1Of = n => { for (let q = n.p; q && byId[q]; q = byId[q].p) if (I.lvl[q] === 1) return q; return ''; };
     for (const n of dfs(I)) {
       if (n.t !== 'd' || (f.ms && (f.ms === 'none' ? n.ms : n.ms !== f.ms))) continue;
-      const l2 = l2Of(n);
-      if (f.l2 && l2 !== f.l2) continue;
-      out.push({ n, s, code: I.code[n.id], l2, l2Name: l2 ? `${I.code[l2]} ${byId[l2].name}` : '(above level 2)' });
+      const l1 = l1Of(n);
+      if (f.l1 && l1 !== f.l1) continue;
+      out.push({ n, s, code: I.code[n.id], l1, l1Name: l1 ? `${I.code[l1]} ${byId[l1].name}` : '(system root)' });
     }
   }
   return out;
 }
-// Status counts, one row per group: by 'count' (one row), 'sys' (per system) or 'l2' (per level-2 element)
+// Status counts, one row per group: by 'count' (one row), 'sys' (per system) or 'l1' (per level-1 element)
 function ovCounts(items, by = 'count') {
-  const key = by === 'sys' ? x => x.s.name : by === 'l2' ? x => `${x.s.name} · ${x.l2Name}` : () => 'All deliverables';
+  const key = by === 'sys' ? x => x.s.name : by === 'l1' ? x => `${x.s.name} · ${x.l1Name}` : () => 'All deliverables';
   const rows = new Map();
   if (by === 'count') rows.set('All deliverables', null);
   for (const x of items) {
