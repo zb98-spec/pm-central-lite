@@ -3,7 +3,7 @@
 Electron app (index.html + main.js + preload.js). Single-user, local. Data = normalized SQLite tables (schema 8)
 in `pmcl.db` (OS app-data folder, `pm-central-lite/`). `store.js` maps them to the state object below. Do not touch the db directly; use `cli.js`. Current release: v0.12.0 (schema 8).
 
-Tabs: Overview, WBS, Baselines, Deliverables, Milestones, Contracts, Resources, Interfaces, Critical path, Schedule, Flow; the Guide side bar (slide tab at mid-page); header buttons Side by side, Stacked, File (Export schedule PDF, Export/Import JSON) and Settings (project start per system, status date, holidays, dark mode). Undo/Redo are keyboard only.
+Tabs: Overview, WBS, Baselines, Deliverables (Spreadsheet, Cards by level 2, Flow), Milestones, Contracts, Resources, Interfaces, Critical path, Schedule; the system bar along the bottom (system picker, + System, Rename, Delete, one group per view, on every tab); the Guide side bar (slide tab at mid-page); header buttons Side by side, Stacked, File (Export schedule PDF, Export/Import JSON) and Settings (project start per system, status date, holidays, dark mode). Undo/Redo are keyboard only.
 
 ## Folders and data (keep code and live data apart)
 - **Code / dev folder:** `PM-Central-lite/` (this folder). Feature branches, tests, dev runs. `npm start` uses the **dev** data copy.

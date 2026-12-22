@@ -24,6 +24,14 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 - [ ] ERROR_LOG #24: start the app on a copy with schema 99; expect a readable error and a clean quit.
 - [ ] Clean up: delete the old DEV_PLAN_2026-12-22*.md files if not wanted.
 
+### Asked 2026-12-22 (feature/ui-changes)
+- [ ] Resources: make the organization breakdown reflect the Level 1 breakdown, so it is clear which resources can be pulled from for a task (design to settle first; see the question under Resources in the session notes)
+- [ ] Clean up the Baselines page
+- [ ] Clean up the Interfaces page; it can probably be combined with other information if packaged properly
+- [ ] Review the Critical path, Schedule and Flow views; they can probably be combined into one if packaged properly
+- [ ] Schedule tab: show risks unmitigated or after mitigation (the toolbar switch was removed on 2026-12-22 so nothing in the chart depends on it; the cards still show their after-mitigation lines and the data is kept)
+- [ ] Check in the app: Focus follows a click; a Schedule card clicked once switches, double-clicked opens (also closed cards); the system bar on every tab and with two views; Flow inside Deliverables; row lines, month lines and row highlight on Critical path, Schedule and Flow
+
 ### Priority 1: baseline change tracking
 1. [ ] Performance: store baselines as changes from the previous baseline, not full copies. Schema change (ERROR_LOG #59): approve?
 

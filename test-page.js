@@ -911,6 +911,54 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     p.ev("wbsFocus(S.panes[0], S.systems[0])"); assert(!p.ev('S.panes[0].focusBack'), 'the button leaves Focus; the old folds come back');
     p.ev("S.panes[0].sel = 'd3'; paneHTML(S.panes[0])"); assert.equal(p.ev('S.panes[0].focusId'), undefined, 'outside Focus a click changes nothing about folds');
   });
+  await run('system bar: on every tab, one group per view, and it switches the system', async () => {
+    const st = JSON.parse(sample()); st.systems.push({ id: 's2', name: 'Second', nodes: [{ id: 'x1', p: '', t: 'w', name: 'Other' }], baselines: [] });
+    const p = await loadPage({ loaded: JSON.stringify(st) });
+    for (const tab of ['ov', 'wbs', 'base', 'del', 'ms', 'ct', 'rs', 'if', 'cp', 'sch']) {
+      p.ev(`S.tab = '${tab}'; render()`); const bar = p.els['#sysbar'].innerHTML;
+      assert(bar.includes('data-act="sys"') && bar.includes('+ System') && bar.includes('Rename') && bar.includes('Delete') && bar.includes('Rev 1') && bar.includes('Second'), `${tab}: the system bar is there`);
+      assert(!p.ev('paneHTML(S.panes[0])').includes('data-act="sys"'), `${tab}: and not repeated in the page`);
+    }
+    p.ev("S.tab = 'wbs'; S.panes.push({ ...S.panes[0], sys: 's2' }); render()");
+    const two = p.els['#sysbar'].innerHTML; assert((two.match(/data-act="sys"/g) || []).length === 2 && two.includes('Left system') && two.includes('Right system'), 'two views, two selectors');
+    p.fire('change', { target: { dataset: { act: 'sys' }, value: 's2', closest: () => ({ dataset: { pane: '0' } }) } });
+    assert.equal(p.state().panes[0].sys, 's2', 'the selector in the bar switches that view');
+    p.ev("S.tab = 'ov'; render()"); assert.equal((p.els['#sysbar'].innerHTML.match(/data-act="sys"/g) || []).length, 1, 'the Overview is one view');
+  });
+  await run('Flow is a view of the Deliverables tab (no Flow tab); a saved Flow tab opens there; items highlight and open on double-click', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.tab = 'del'; S.panes[0].dview = 'flow'; S.panes[0].fvT = 'd:d3'; S.systems[0].cp = { start: '2027-01-04', links: [['d1', 'd3']] }");
+    const h = p.ev('paneHTML(S.panes[0])');
+    assert(h.includes('Target') && h.includes('data-act="dview" data-v="sheet"') && h.includes('data-act="dview" data-v="flow"') && h.includes('data-act="fvsel" data-sys="s1" data-id="d1"'), 'the Flow view, with the view buttons');
+    const html = require('fs').readFileSync(require('path').join(__dirname, 'index.html'), 'utf8');
+    assert(!html.includes('data-act="tab" data-v="fv"'), 'no Flow tab in the header');
+    p.ev("S.panes[0].fvsel = 'd1'"); const h2 = p.ev('fvHTML(S.panes[0], S.systems[0])'); assert(h2.includes('fsel') && h2.includes('stroke-width="2.5"') && h2.includes('stroke-dasharray'), 'selected box and its link stand out; guide lines drawn');
+    p.ev('var __o = []; openCard = (q, n) => __o.push(n.id)');
+    const el = { dataset: { act: 'fvsel', sys: 's1', id: 'd3' }, tagName: 'DIV', closest(s) { return s === '[data-pane]' ? { dataset: { pane: '0' } } : s === '[data-act]' ? this : null; } };
+    p.fire('click', { target: el, detail: 1 }); assert.equal(p.ev('S.panes[0].fvsel'), 'd3'); assert.deepEqual(p.ev('__o'), [], 'one click only highlights');
+    p.fire('click', { target: el, detail: 2 }); assert.deepEqual(p.ev('__o'), ['d3'], 'double-click opens the card');
+    const q = await loadPage({ loaded: JSON.stringify({ ...JSON.parse(sample()), tab: 'fv' }) });
+    assert.equal(q.state().tab, 'del', 'a saved Flow tab opens the Deliverables tab'); assert.equal(q.state().panes[0].dview, 'flow', 'in the Flow view');
+  });
+  await run('Critical path: gridlines under every row, a click highlights the row in the chart and the table, a double-click opens the card', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const change = (ds, value) => p.fire('change', { target: { dataset: ds, value, closest: () => ({ dataset: { pane: '0' } }) } });
+    p.ev("S.tab = 'cp'"); change({ cpstart: '' }, '2027-01-04'); change({ k: 'dur', id: 'd2' }, '3'); change({ k: 'dur', id: 'd3' }, '2');
+    p.ev('var __o = []; openCard = (q, n) => __o.push(n.id)');
+    const el = { dataset: { act: 'cpsel', sys: 's1', id: 'd3' }, tagName: 'g', closest(s) { return s === '[data-pane]' ? { dataset: { pane: '0' } } : s === '[data-act]' ? this : null; } };
+    let h = p.ev('cpHTML(S.panes[0], S.systems[0])');
+    assert((h.match(/<line x1="0" y1="\d+" x2="\d+" y2="\d+" stroke="var\(--k7\)"/g) || []).length === 2, 'a line under each of the 2 rows'); assert(!/data-act="ovcard"/.test(h), 'a click no longer opens a card');
+    p.fire('click', { target: el, detail: 1 });
+    assert.equal(p.ev('S.panes[0].cpsel'), 'd3'); h = p.ev('cpHTML(S.panes[0], S.systems[0])');
+    assert(h.includes('fill="var(--k12)"') && h.includes('<tr class="sel"'), 'chart band and table row highlighted'); assert.deepEqual(p.ev('__o'), []);
+    p.fire('click', { target: el, detail: 2 }); assert.deepEqual(p.ev('__o'), ['d3'], 'double-click opens the deliverable');
+    p.ev("S.systems[0].nodes = S.systems[0].nodes.filter(n => n.id !== 'd3'); cpHTML(S.panes[0], S.systems[0])"); assert.equal(p.ev('S.panes[0].cpsel'), null, 'a deleted row is no longer selected');
+  });
+  await run('Schedule chart: the selected row is shaded across the chart and the grid is drawn darker', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'b', p:'', name:'Steel', kind:'bar', start:'2027-02-04', dur:'10'}] }; S.panes[0].act = 'b'; commit()`);
+    const h = p.ev('schHTML(S.panes[0])'); assert(h.includes('<rect x="0" y="26" width=') && h.includes('fill="#dbe7ff"'), 'row b is shaded in the chart'); assert(h.includes('stroke="#d3d8e1"') && h.includes('stroke="#dfe3ea"'), 'row and month lines');
+  });
   await run('overview: overdue risks and actions and upcoming decisions, only when there are open cards', async () => {
     const p = await loadPage({ loaded: sample() });
     assert(!p.ev("S.tab = 'ov'; ovHTML(S.panes[0])").includes('Opportunity decisions'));
