@@ -845,4 +845,65 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   const { readFile, validate, applySchedule } = require('./logic.js'), J = readFile(require('fs').readFileSync(require('path').join(__dirname, 'samples', 'demo-project.json'), 'utf8'));
   assert.deepEqual(validate(J), []); assert.equal(J.systems.length, 1); assert.equal(applySchedule(J.systems[0]), 0, 'demo schedule is current');
 }
+{ // Level 1 and 2 schedule engine. 2027-01-04 is a Monday.
+  const { planCalendar, planSchedule, planDays, tieProblem, overConstraint } = require('./logic.js');
+  const cal = planCalendar([{ date: '2027-01-18', name: 'Holiday' }, '2027-01-02']); // a weekend holiday changes nothing
+  assert.equal(cal.date(cal.at('2027-01-09')), '2027-01-11', 'on or after a Saturday');
+  assert.equal(cal.date(cal.upTo('2027-01-09')), '2027-01-08', 'on or before a Saturday');
+  assert.equal(cal.date(cal.at('2027-01-15') + 1), '2027-01-19', 'the holiday is skipped');
+  assert.equal(planDays(cal, '2027-01-15', '2027-01-22'), 4); assert.equal(planDays(cal, '2027-01-22', '2027-01-15'), -4);
+  for (let i = cal.at('2026-12-01'), d = '2026-12-01', n = 0; n < 400; n++, d = require('./logic.js').addDays(d, 1)) { // numbering agrees with a day-by-day walk
+    if (require('./logic.js').isWork(d) && d !== '2027-01-18') { assert.equal(cal.date(i), d); assert.equal(cal.at(d), i); assert.equal(cal.upTo(d), i); i++; }
+  }
+  const A = (id, o = {}) => ({ id, p: '', name: id, kind: 'bar', ...o }), T = (from, to, type = 'FS', lag = 0) => ({ id: from + to, from, to, type, lag });
+  const run = (acts, ties = [], holidays = []) => planSchedule({ acts, ties, holidays });
+  const at = (r, id) => r.dates[id] && `${r.dates[id].start} ${r.dates[id].finish} ${r.dates[id].dur}`;
+  // any two of start, finish, duration
+  let r = run([A('a', { start: '2027-01-04', dur: '10' }), A('b', { finish: '2027-01-15', dur: '10' }), A('c', { start: '2027-01-04', finish: '2027-01-15' })]);
+  for (const id of 'abc') assert.equal(at(r, id), '2027-01-04 2027-01-15 10', id);
+  // FS, SS, FF with lag, both signs
+  const a = A('a', { start: '2027-01-04', dur: '5' }), b = A('b', { dur: '3' });
+  const tie = (type, lag, hol) => at(run([a, b], [T('a', 'b', type, lag)], hol), 'b');
+  assert.equal(tie('FS', 0), '2027-01-11 2027-01-13 3', 'FS: next working day');
+  assert.equal(tie('FS', 2), '2027-01-13 2027-01-15 3');
+  assert.equal(tie('FS', -1), '2027-01-08 2027-01-12 3', 'negative lag overlaps');
+  assert.equal(tie('SS', 0), '2027-01-04 2027-01-06 3');
+  assert.equal(tie('SS', 2), '2027-01-06 2027-01-08 3');
+  assert.equal(tie('FF', 0), '2027-01-06 2027-01-08 3', 'FF: finishes together');
+  assert.equal(tie('FF', 1), '2027-01-07 2027-01-11 3');
+  assert.equal(tie('FS', 0, ['2027-01-11']), '2027-01-12 2027-01-14 3', 'holiday');
+  // the latest of several predecessors wins
+  r = run([a, A('x', { start: '2027-01-04', dur: '10' }), b], [T('a', 'b'), T('x', 'b')]);
+  assert.equal(at(r, 'b'), '2027-01-18 2027-01-20 3');
+  // milestones: typed, or driven; a driven one adds no day to a chain
+  r = run([a, A('m', { kind: 'ms' }), b, A('n', { kind: 'ms', start: '2027-02-01' }), A('c', { dur: '1' })], [T('a', 'm'), T('m', 'b'), T('n', 'c')]);
+  assert.equal(at(r, 'm'), '2027-01-08 2027-01-08 0'); assert.equal(at(r, 'b'), '2027-01-11 2027-01-13 3'); assert.equal(at(r, 'c'), '2027-02-02 2027-02-02 1');
+  // summary rows come from what is under them
+  r = run([A('s'), A('s2', { p: 's' }), { ...a, p: 's2' }, { ...A('x', { start: '2027-01-11', dur: '5' }), p: 's' }, A('empty', { p: 's' })]);
+  assert.equal(at(r, 's'), '2027-01-04 2027-01-15 10'); assert.equal(r.dates.s.summary, true); assert.equal(at(r, 's2'), '2027-01-04 2027-01-08 5');
+  assert.equal(r.issues.empty.kind, 'missing'); assert.deepEqual([r.start, r.finish], ['2027-01-04', '2027-01-15']);
+  // missing information: flagged, no bar, and so is what waits on it
+  r = run([A('a', { start: '2027-01-04' }), b, A('c'), A('m', { kind: 'ms' })], [T('a', 'b'), T('b', 'c')]);
+  assert.deepEqual(r.dates, {}); assert.match(r.issues.a.msg, /two of/); assert.match(r.issues.b.msg, /Waiting on/); assert(r.issues.c && r.issues.m);
+  // blocked entries
+  assert.match(overConstraint({ start: '2027-01-04', finish: '2027-01-08', dur: '5' }, false, false), /not all three/);
+  assert.match(overConstraint({ start: '2027-01-04', dur: '5' }, false, true), /duration only/);
+  assert.match(overConstraint({ dur: '5' }, true, false), /rows under/);
+  assert.match(overConstraint({ kind: 'ms', dur: '5' }, false, false), /one date/);
+  assert.match(overConstraint({ kind: 'ms', start: '2027-01-04' }, false, true), /driven/);
+  assert.equal(overConstraint({ dur: '5' }, false, true), null);
+  r = run([a, A('b', { start: '2027-01-04', dur: '3' })], [T('a', 'b')]);
+  assert.equal(r.issues.b.kind, 'blocked'); assert.equal(r.dates.b, undefined);
+  r = run([A('z', { start: '2027-01-08', finish: '2027-01-04' })]); assert.equal(r.issues.z.kind, 'blocked');
+  // ties: loops, parents, doubles and self are refused
+  const plan = { acts: [A('a'), A('b'), A('c'), A('s'), A('k', { p: 's' })], ties: [T('a', 'b'), T('b', 'c')] };
+  assert.match(tieProblem(plan, 'c', 'a'), /loop/); assert.match(tieProblem(plan, 'a', 'a'), /itself/); assert.match(tieProblem(plan, 's', 'a'), /no rows under/);
+  assert.match(tieProblem(plan, 'a', 'b'), /already/); assert.match(tieProblem(plan, 'a', 'zz'), /does not exist/); assert.match(tieProblem(plan, 'a', 'c', 'SF'), /FS, SS or FF/);
+  assert.equal(tieProblem(plan, 'a', 'c'), null); assert.equal(tieProblem(plan, 'a', 'b', 'SS', 'ab'), null, 'editing a tie ignores itself');
+  r = run(plan.acts, [...plan.ties, T('c', 'a')]); assert.match(r.issues.a.msg, /loop/); assert.equal(r.dates.c, undefined);
+  // a long chain does not overflow the stack, and is quick
+  const many = [A('n0', { start: '2027-01-04', dur: '1' })], link = [];
+  for (let i = 1; i < 20000; i++) { many.push(A('n' + i, { dur: '1' })); link.push(T('n' + (i - 1), 'n' + i)); }
+  const t0 = Date.now(); r = run(many, link); assert(r.dates.n19999, 'last of the chain is dated'); assert(Date.now() - t0 < 3000, 'chain of 20,000 in under 3 s');
+}
 console.log('all tests passed');

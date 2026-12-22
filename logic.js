@@ -568,4 +568,127 @@ function msForecast(S, m) {
   return { forecast: f, late: !!(f && m.target && f > m.target), days: f && m.target ? Math.round((Date.parse(f) - Date.parse(m.target)) / 864e5) : null };
 }
 
-if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast };
+// ---- Level 1 and 2 schedule (DEV_PLAN_2026-12-22): its own activities and ties, apart from the system WBS. ----
+// Working-day calendar, Mon-Fri less the holidays. Working days are numbered, so adding or comparing is arithmetic, not a day-by-day walk.
+// at(d) = number of the first working day on or after d; upTo(d) = of the last one on or before d; date(i) = the date of working day i.
+function planCalendar(holidays = []) {
+  const dayNo = d => Date.parse(d + 'T00:00:00Z') / 864e5 - 4; // days since Monday 1970-01-05
+  const weekdays = n => { const q = Math.floor(n / 7); return 5 * q + Math.min(n - 7 * q, 5); }; // Mon-Fri days before day n
+  const off = [...new Set(holidays.map(h => (typeof h === 'string' ? h : h.date)).filter(d => isDate(d) && isWork(d)).map(d => weekdays(dayNo(d))))].sort((a, b) => a - b);
+  const adj = off.map((w, k) => w - k);
+  const under = (list, x, orEqual) => { let lo = 0, hi = list.length; while (lo < hi) { const m = (lo + hi) >> 1; if (list[m] < x || (orEqual && list[m] === x)) lo = m + 1; else hi = m; } return lo; };
+  const before = n => { const w = weekdays(n); return w - under(off, w); };
+  const date = i => { const w = i + under(adj, i, true), q = Math.floor(w / 5); return new Date((7 * q + w - 5 * q + 4) * 864e5).toISOString().slice(0, 10); };
+  return { at: d => before(dayNo(d)), upTo: d => before(dayNo(d) + 1) - 1, date };
+}
+const TIE_TYPES = ['FS', 'SS', 'FF'];
+const planParents = plan => new Set((plan.acts || []).map(a => a.p).filter(Boolean));
+// Why a tie from -> to cannot be added to the plan, or null. Ties connect milestones and bars with nothing under them, and never loop.
+function tieProblem(plan, from, to, type = 'FS', skipTie) {
+  const byId = new Map((plan.acts || []).map(a => [a.id, a])), parents = planParents(plan);
+  if (!TIE_TYPES.includes(type)) return 'The tie type must be FS, SS or FF.';
+  if (!byId.has(from) || !byId.has(to)) return 'The tie names an activity that does not exist.';
+  if (from === to) return 'An activity cannot be tied to itself.';
+  if (parents.has(from) || parents.has(to)) return 'Ties connect milestones and bars with no rows under them.';
+  const next = new Map();
+  for (const t of plan.ties || []) {
+    if (t.id === skipTie) continue;
+    if (t.from === from && t.to === to) return 'These two are already tied.';
+    (next.get(t.from) || next.set(t.from, []).get(t.from)).push(t.to);
+  }
+  const seen = new Set(), todo = [to];
+  while (todo.length) {
+    const id = todo.pop();
+    if (id === from) return 'That tie would make a loop.';
+    if (seen.has(id)) continue;
+    seen.add(id); todo.push(...(next.get(id) || []));
+  }
+  return null;
+}
+// Why what is typed on activity a over-constrains it, or null. hasKids: rows under it. tied: it has a predecessor.
+function overConstraint(a, hasKids, tied) {
+  const typed = [a.start && 'start', a.finish && 'finish', a.dur && 'duration'].filter(Boolean);
+  if (hasKids) return typed.length ? 'A row with rows under it takes its dates from them: clear its start, finish and duration.' : null;
+  if (a.kind === 'ms') {
+    if (a.finish || a.dur) return 'A milestone has one date only.';
+    return tied && a.start ? 'This milestone is driven by its ties: clear its date.' : null;
+  }
+  if (tied) return a.start || a.finish ? 'An activity with a predecessor takes a duration only: clear its start and finish.' : null;
+  return typed.length === 3 ? 'Enter any two of start, finish and duration, not all three.' : null;
+}
+// Dates of every activity, worked out from what is typed and the ties. Returns { dates: {id: {start, finish, dur, ms?, summary?}},
+// issues: {id: {kind: 'blocked'|'missing', msg}}, start, finish }. An activity with an issue has no dates, so no bar.
+function planSchedule(plan) {
+  const acts = plan?.acts || [], cal = planCalendar(plan?.holidays);
+  const byId = new Map(acts.map(a => [a.id, a])), kids = new Map();
+  for (const a of acts) if (a.p && byId.has(a.p)) (kids.get(a.p) || kids.set(a.p, []).get(a.p)).push(a);
+  const pre = new Map(), suc = new Map(), wait = new Map();
+  for (const t of plan?.ties || []) {
+    if (!byId.has(t.from) || !byId.has(t.to) || kids.has(t.from) || kids.has(t.to) || !TIE_TYPES.includes(t.type)) continue;
+    (pre.get(t.to) || pre.set(t.to, []).get(t.to)).push(t);
+    (suc.get(t.from) || suc.set(t.from, []).get(t.from)).push(t.to);
+    wait.set(t.to, (wait.get(t.to) || 0) + 1);
+  }
+  const dates = {}, issues = {};
+  const flag = (id, msg, kind = 'missing') => { issues[id] = { kind, msg }; };
+  const place = a => {
+    const tied = pre.get(a.id), bad = overConstraint(a, false, !!tied), ms = a.kind === 'ms', dur = ms ? 0 : durOf(a);
+    if (bad) return flag(a.id, bad, 'blocked');
+    for (const k of ['start', 'finish']) if (a[k] && !isDate(a[k])) return flag(a.id, `The ${k} date is not a real date.`, 'blocked');
+    if (tied) {
+      if (!ms && !dur) return flag(a.id, 'Needs a duration.');
+      let s = -Infinity;
+      for (const t of tied) {
+        const p = dates[t.from], lag = Number(t.lag) || 0;
+        if (!p) return flag(a.id, `Waiting on “${byId.get(t.from).name}”, which has no dates.`);
+        // a milestone falls on the day its predecessor finishes (FS), so it adds no day to a chain; a bar starts the next working day
+        const from = t.type === 'SS' ? cal.at(p.start) + lag : cal.upTo(p.finish) + lag + (t.type === 'FS' && !ms ? 1 : 0);
+        s = Math.max(s, t.type === 'FF' && !ms ? from - dur + 1 : from);
+      }
+      const start = cal.date(s);
+      return void (dates[a.id] = ms ? { start, finish: start, dur: 0, ms: true } : { start, finish: cal.date(s + dur - 1), dur });
+    }
+    if (ms) return a.start ? void (dates[a.id] = { start: a.start, finish: a.start, dur: 0, ms: true }) : flag(a.id, 'Needs a date or a predecessor.');
+    const { start, finish } = a;
+    if (start && finish) {
+      const n = cal.upTo(finish) - cal.at(start) + 1;
+      if (finish < start || n < 1) return flag(a.id, 'No working days between the start and finish.', 'blocked');
+      dates[a.id] = { start, finish, dur: n };
+    } else if (start && dur) dates[a.id] = { start, finish: cal.date(cal.at(start) + dur - 1), dur };
+    else if (finish && dur) dates[a.id] = { start: cal.date(cal.upTo(finish) - dur + 1), finish, dur };
+    else flag(a.id, 'Needs two of start, finish and duration.');
+  };
+  // ties are worked in order (no recursion, so a long chain is fine); whatever is never reached is in a loop or behind one
+  const todo = acts.filter(a => !kids.has(a.id) && !wait.has(a.id));
+  for (let i = 0; i < todo.length; i++) {
+    const a = todo[i];
+    place(a);
+    for (const to of suc.get(a.id) || []) { wait.set(to, wait.get(to) - 1); if (!wait.get(to)) todo.push(byId.get(to)); }
+  }
+  for (const [id, n] of wait) if (n > 0) flag(id, 'Its ties go round in a loop.', 'blocked');
+  // rows with rows under them: earliest start to latest finish of what is under them
+  const done = new Set();
+  const roll = a => {
+    if (done.has(a.id)) return dates[a.id];
+    done.add(a.id);
+    let s = '', f = '';
+    for (const k of kids.get(a.id)) {
+      const d = kids.has(k.id) ? roll(k) : dates[k.id];
+      if (!d) continue;
+      if (!s || d.start < s) s = d.start;
+      if (!f || d.finish > f) f = d.finish;
+    }
+    if (overConstraint(a, true)) flag(a.id, overConstraint(a, true), 'blocked');
+    if (s) dates[a.id] = { start: s, finish: f, dur: Math.max(0, cal.upTo(f) - cal.at(s) + 1), summary: true };
+    else delete dates[a.id];
+    return dates[a.id];
+  };
+  for (const a of acts) if (kids.has(a.id)) roll(a);
+  let start = '', finish = '';
+  for (const d of Object.values(dates)) { if (!start || d.start < start) start = d.start; if (!finish || d.finish > finish) finish = d.finish; }
+  return { dates, issues, start, finish };
+}
+// Working days from date a to date b (negative when b is earlier)
+const planDays = (cal, a, b) => cal.upTo(b) - cal.upTo(a);
+
+if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES };
