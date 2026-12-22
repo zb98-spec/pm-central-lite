@@ -857,4 +857,197 @@ function parseHolidays(text) {
   return { holidays: [...out.values()].sort((a, b) => (a.date < b.date ? -1 : 1)) };
 }
 
-if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays };
+// ---- Opportunities: a card holds schedule changes (ops) that are previewed on a copy, or applied when approved. ----
+// ops: {op:'dur', act, dur} | {op:'tieAdd', tie} | {op:'tieEdit', tie: id, type, lag} | {op:'tieDel', tie: id}
+//      | {op:'actAdd', act, ties: [tie]} | {op:'actDel', act: id}
+const tieText = (P, t) => `${actName(P.acts.find(a => a.id === t.from))} → ${actName(P.acts.find(a => a.id === t.to))} ${t.type}${t.lag ? (t.lag > 0 ? '+' : '') + t.lag : ''}`;
+function opText(plan, o) {
+  const name = id => actName(plan.acts.find(a => a.id === id)), tie = id => (plan.ties || []).find(t => t.id === id);
+  if (o.op === 'dur') return `${name(o.act)}: duration to ${o.dur} days`;
+  if (o.op === 'tieAdd') return `Add tie ${tieText(plan, o.tie)}`;
+  if (o.op === 'tieEdit') { const t = tie(o.tie); return t ? `Tie ${tieText(plan, t)} becomes ${o.type}${o.lag ? (o.lag > 0 ? '+' : '') + o.lag : ''}` : 'Change a tie that no longer exists'; }
+  if (o.op === 'tieDel') { const t = tie(o.tie); return t ? `Remove tie ${tieText(plan, t)}` : 'Remove a tie that no longer exists'; }
+  if (o.op === 'actAdd') return `Add ${o.act.kind === 'ms' ? 'milestone' : 'activity'} “${actName(o.act)}”${o.act.dur ? ` (${o.act.dur} days)` : ''}`;
+  if (o.op === 'actDel') return `Remove “${name(o.act)}”`;
+  return 'Unknown change';
+}
+// The cards applied, in order, to a copy of the plan. Returns {plan, changed: Set of activity ids, problems: [text]}.
+function applyOpps(plan, opps) {
+  let P = { ...emptyPlan(), ...copy(plan || {}) };
+  const changed = new Set(), problems = [];
+  const byId = id => P.acts.find(a => a.id === id);
+  const freeDates = a => { if (a && (a.start || a.finish) && P.ties.some(t => t.to === a.id)) { delete a.start; delete a.finish; } };
+  for (const o of opps) for (const c of o.changes || []) {
+    const fail = why => problems.push(`${o.name || 'Opportunity'}: ${why}`);
+    if (c.op === 'dur') {
+      const a = byId(c.act);
+      if (!a || a.kind === 'ms' || planParents(P).has(c.act)) { fail('the activity whose duration it changes is gone or has no duration of its own'); continue; }
+      a.dur = String(c.dur); if (a.start && a.finish) delete a.finish; // a typed start and finish: the start stays
+      changed.add(a.id);
+    } else if (c.op === 'tieAdd') {
+      const bad = tieProblem(P, c.tie.from, c.tie.to, c.tie.type);
+      if (bad) { fail(bad); continue; }
+      P.ties.push({ ...c.tie }); freeDates(byId(c.tie.to)); changed.add(c.tie.to);
+    } else if (c.op === 'tieEdit' || c.op === 'tieDel') {
+      const t = P.ties.find(x => x.id === c.tie);
+      if (!t) { fail('the tie it changes is gone'); continue; }
+      changed.add(t.to);
+      if (c.op === 'tieDel') P.ties = P.ties.filter(x => x !== t); else { t.type = c.type; t.lag = c.lag || 0; }
+    } else if (c.op === 'actAdd') {
+      if (byId(c.act.id)) { fail('the activity it adds is already there'); continue; }
+      if (c.act.p && !byId(c.act.p)) { fail('the row it adds under is gone'); continue; }
+      if (c.act.p) { const e = clearParent(P, c.act.p, []); if (e) { fail(e); continue; } }
+      P.acts.push({ ...c.act }); changed.add(c.act.id);
+      for (const t of c.ties || []) { const bad = tieProblem(P, t.from, t.to, t.type); if (bad) fail(bad); else { P.ties.push({ ...t }); freeDates(byId(t.to)); changed.add(t.to); } }
+    } else if (c.op === 'actDel') {
+      if (!byId(c.act)) { fail('the activity it removes is already gone'); continue; }
+      for (const t of P.ties) if (t.from === c.act) changed.add(t.to);
+      const r = removeAct(P, c.act); P = r.plan;
+      if (r.left.length) fail(`removing it leaves ${r.left.join(', ')} without logic or dates`);
+    }
+  }
+  return { plan: P, changed, problems };
+}
+// What a card touches, for conflicts: items it changes, activities it relies on, activities it removes
+function oppTouches(plan, o) {
+  const items = new Set(), uses = new Set(), dels = new Set(), ties = plan.ties || [];
+  const tie = t => { if (t) { uses.add(t.from); uses.add(t.to); } };
+  for (const c of o.changes || []) {
+    if (c.op === 'dur') { items.add('dur:' + c.act); uses.add(c.act); }
+    if (c.op === 'tieAdd') { items.add('pair:' + c.tie.from + '>' + c.tie.to); tie(c.tie); }
+    if (c.op === 'tieEdit' || c.op === 'tieDel') { items.add('tie:' + c.tie); const t = ties.find(x => x.id === c.tie); if (t) { items.add('pair:' + t.from + '>' + t.to); tie(t); } }
+    if (c.op === 'actAdd') { items.add('act:' + c.act.id); if (c.act.p) uses.add(c.act.p); (c.ties || []).forEach(tie); }
+    if (c.op === 'actDel') { items.add('act:' + c.act); for (const id of [c.act, ...planUnder(plan, c.act)]) dels.add(id); }
+  }
+  return { items, uses, dels };
+}
+// True when two cards change the same item, or one removes what the other relies on
+function oppConflict(plan, a, b) {
+  const x = oppTouches(plan, a), y = oppTouches(plan, b), meet = (s, t) => [...s].some(v => t.has(v));
+  return meet(x.items, y.items) || meet(x.dels, y.uses) || meet(y.dels, x.uses) || meet(x.dels, y.dels);
+}
+// Working days gained (positive = earlier) on the project finish and on each milestone
+function planGain(cal, base, after, plan) {
+  const days = (was, now) => (was && now ? planDays(cal, now, was) : 0);
+  const ms = (plan.acts || []).filter(a => a.kind === 'ms').map(a => ({ id: a.id, name: actName(a), was: base.dates[a.id]?.start, now: after.dates[a.id]?.start }))
+    .map(m => ({ ...m, days: days(m.was, m.now) })).filter(m => m.days);
+  return { finish: days(base.finish, after.finish), ms };
+}
+// Several cards at once, worked out together (savings are never added up)
+function oppSet(plan, ids, base = planSchedule(plan)) {
+  const on = (plan.opps || []).filter(o => ids.includes(o.id) && o.status !== 'Approved' && o.status !== 'Rejected' && !o.archivedRev);
+  const r = applyOpps(plan, on), sc = planSchedule(r.plan), cal = planCalendar(plan.holidays);
+  const risks = on.flatMap(o => o.risks || []);
+  return { ...r, sc, on, gain: planGain(cal, base, sc, r.plan), cost: on.reduce((n, o) => n + (o.cost || 0), 0), risk: riskTotals(risks) };
+}
+const riskRating = pct => (pct === undefined || pct === null || pct === '' ? '' : pct < 20 ? 'Low' : pct < 70 ? 'Medium' : 'High');
+function riskTotals(risks = []) {
+  const t = { count: risks.length, rating: '', low: 0, high: 0, wLow: 0, wHigh: 0 }, order = ['', 'Low', 'Medium', 'High'];
+  for (const r of risks) {
+    const lo = r.costLow ?? r.costHigh ?? 0, hi = r.costHigh ?? r.costLow ?? 0, p = (r.likelihoodPct || 0) / 100, g = riskRating(r.likelihoodPct);
+    t.low += lo; t.high += hi; t.wLow += Math.round(lo * p); t.wHigh += Math.round(hi * p);
+    if (order.indexOf(g) > order.indexOf(t.rating)) t.rating = g;
+  }
+  return t;
+}
+// Approving: the card's changes go into the working schedule, and what each item was before and after is kept so it can be undone.
+function approveOpp(plan, id) {
+  const o = plan.opps.find(x => x.id === id), base = planSchedule(plan), r = applyOpps(plan, [o]);
+  const diffList = (a, b) => {
+    const A = new Map(a.map((x, i) => [x.id, [x, i]])), B = new Map(b.map(x => [x.id, x])), out = [];
+    for (const x of b) { const was = A.get(x.id); if (!was) out.push({ id: x.id, before: null, after: x }); else if (JSON.stringify(was[0]) !== JSON.stringify(x)) out.push({ id: x.id, before: was[0], after: x, at: was[1] }); }
+    for (const [x, i] of A.values()) if (!B.has(x.id)) out.push({ id: x.id, before: x, after: null, at: i });
+    return copy(out);
+  };
+  const applied = { acts: diffList(plan.acts, r.plan.acts), ties: diffList(plan.ties, r.plan.ties), gain: planGain(planCalendar(plan.holidays), base, planSchedule(r.plan), r.plan) };
+  const P = r.plan;
+  Object.assign(P.opps.find(x => x.id === id), { status: 'Approved', applied });
+  return { plan: P, problems: r.problems };
+}
+// Taking an approval back. edited: items changed again since the approval (their later edits are overwritten).
+function revertOpp(plan, id, status) {
+  const P = { ...emptyPlan(), ...copy(plan) }, o = P.opps.find(x => x.id === id), edited = [];
+  for (const key of ['acts', 'ties']) for (const rec of o.applied?.[key] || []) {
+    const i = P[key].findIndex(x => x.id === rec.id), now = i < 0 ? null : P[key][i];
+    if (JSON.stringify(now) !== JSON.stringify(rec.after)) edited.push(key === 'acts' ? actName(now || rec.after || rec.before) : 'a tie');
+    if (rec.before === null) { if (i >= 0) P[key].splice(i, 1); }
+    else if (i >= 0) P[key][i] = rec.before; else P[key].splice(Math.min(rec.at ?? P[key].length, P[key].length), 0, rec.before);
+  }
+  const ids = new Set(P.acts.map(a => a.id)); // a later edit may still point at something just taken out
+  P.ties = P.ties.filter(t => ids.has(t.from) && ids.has(t.to));
+  for (const a of P.acts) if (a.p && !ids.has(a.p)) a.p = '';
+  delete o.applied; o.status = status;
+  return { plan: P, edited };
+}
+// When a decision is needed. {date, from: text, warn: text, flag: 'past'|'soon'|''}; soon = within 30 days.
+function decideInfo(plan, o, sc, today) {
+  const cal = planCalendar(plan.holidays), starts = id => sc.dates[id]?.start;
+  const touched = [];
+  for (const c of o.changes || []) {
+    if (c.op === 'dur' || c.op === 'actDel') touched.push(c.act);
+    if (c.op === 'tieAdd') touched.push(c.tie.to);
+    if (c.op === 'tieEdit' || c.op === 'tieDel') touched.push((plan.ties || []).find(t => t.id === c.tie)?.to);
+    if (c.op === 'actAdd') touched.push(...(c.ties || []).map(t => t.to));
+  }
+  // an approved card's changes are in the schedule already, so its activities are read from what it changed
+  const first = [...new Set(touched)].filter(starts).sort((a, b) => (starts(a) < starts(b) ? -1 : 1))[0];
+  let date = '', from = '', warn = '';
+  if (o.decideSource === 'act') {
+    const ref = o.decideRef && starts(o.decideRef) ? o.decideRef : first;
+    if (o.decideRef && !starts(o.decideRef)) warn = 'The activity it was tied to is gone or has no dates.';
+    if (ref) { date = cal.date(cal.at(starts(ref)) - (o.leadDays || 0)); from = `${o.leadDays || 0} working days before ${actName(plan.acts.find(a => a.id === ref))} starts`; }
+  } else if (o.decideBy) {
+    date = o.decideBy;
+    from = o.decideSource === 'file' ? `from ${o.decideRef?.file || 'a schedule file'}: ${o.decideRef?.name || ''}` : 'fixed date';
+    if (o.decideSource === 'file' && o.decideRef?.missing) warn = 'That activity is not in the last file loaded.';
+    if (first && date > starts(first)) warn = 'This date is later than the affected work starts.';
+  }
+  const open = o.status === 'Idea' || o.status === 'Under review';
+  const flag = !date || !open ? '' : date < today ? 'past' : date <= addDays(today, 30) ? 'soon' : '';
+  return { date, from, warn, flag };
+}
+// Activities and dates from a P6 XER, P6 XML or Microsoft Project XML file (only names and dates are read). uid: task code / activity id / UID.
+function parseScheduleFile(text) {
+  const out = [], day = v => (isDate(String(v || '').slice(0, 10)) ? String(v).slice(0, 10) : '');
+  const unxml = v => v.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&');
+  const tag = (block, name) => unxml(new RegExp(`<${name}>([^<]*)</${name}>`).exec(block)?.[1] || '');
+  text = String(text).replace(/^\uFEFF/, '');
+  if (text.startsWith('ERMHDR') || /^%T\t/m.test(text)) {
+    let table = '', fields = [];
+    for (const line of text.split(/\r?\n/)) {
+      const cells = line.split('\t');
+      if (cells[0] === '%T') table = cells[1];
+      else if (cells[0] === '%F') fields = cells.slice(1);
+      else if (cells[0] === '%R' && table === 'TASK') {
+        const r = Object.fromEntries(fields.map((f, i) => [f, cells[i + 1] || '']));
+        const date = day(r.task_type === 'TT_FinMile' ? r.act_end_date || r.early_end_date || r.target_end_date : r.act_start_date || r.early_start_date || r.target_start_date);
+        if (date) out.push({ uid: r.task_code || r.task_id, name: r.task_name || r.task_code, date });
+      }
+    }
+  } else if (/^\s*</.test(text)) {
+    const project = /<Project[\s>]/.test(text) && /<Tasks>/.test(text);
+    const blocks = text.match(project ? /<Task>[\s\S]*?<\/Task>/g : /<Activity>[\s\S]*?<\/Activity>/g) || [];
+    for (let b of blocks) {
+      b = b.replace(/<(Baseline|ExtendedAttribute|TimephasedData|PredecessorLink)>[\s\S]*?<\/\1>/g, '');
+      const finishMs = /finish milestone/i.test(tag(b, 'Type'));
+      const date = day(project ? tag(b, 'Start') : finishMs ? tag(b, 'FinishDate') || tag(b, 'PlannedFinishDate') : tag(b, 'ActualStartDate') || tag(b, 'StartDate') || tag(b, 'PlannedStartDate'));
+      const uid = project ? tag(b, 'UID') : tag(b, 'Id'), name = tag(b, 'Name');
+      if (date && uid && name) out.push({ uid, name, date });
+    }
+  } else return { error: 'This is not a P6 XER, P6 XML or Project XML file. A .mpp file has to be saved as XML in Project first.' };
+  return out.length ? { activities: out } : { error: 'No activities with dates were found in this file.' };
+}
+// Re-reads a newer file: every card that took its date from a file gets the new one. Returns what moved and what went missing.
+function reloadDecideDates(plan, file, activities) {
+  const by = new Map(activities.map(a => [a.uid, a])), moved = [], missing = [];
+  for (const o of plan.opps || []) {
+    if (o.decideSource !== 'file' || !o.decideRef) continue;
+    const a = by.get(o.decideRef.uid);
+    if (!a) { o.decideRef.missing = true; missing.push(o.name); continue; }
+    if (a.date !== o.decideBy) moved.push(`${o.name}: ${o.decideBy || 'no date'} → ${a.date}`);
+    o.decideBy = a.date; o.decideRef = { uid: a.uid, name: a.name, file };
+  }
+  return { moved, missing };
+}
+
+if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, parseScheduleFile, reloadDecideDates };

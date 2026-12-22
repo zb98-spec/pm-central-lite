@@ -38,9 +38,13 @@ app.whenReady().then(() => {
     fs.writeFileSync(r.filePath, text, 'utf8');
     return true;
   });
-  ipcMain.handle('importFile', async () => { // open dialog, then the file's text (null when cancelled)
-    const r = await dialog.showOpenDialog({ filters: [{ name: 'JSON', extensions: ['json'] }], properties: ['openFile'] });
-    return r.canceled || !r.filePaths[0] ? null : fs.readFileSync(r.filePaths[0], 'utf8');
+  ipcMain.handle('importFile', async (_, kind) => { // open dialog, then the file's text (null when cancelled)
+    const sched = kind === 'sched'; // a P6 or Project file for decide-by dates: {name, text}
+    const r = await dialog.showOpenDialog({ filters: [sched ? { name: 'P6 or Project', extensions: ['xer', 'xml'] } : { name: 'JSON', extensions: ['json'] }], properties: ['openFile'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    if (!sched) return fs.readFileSync(r.filePaths[0], 'utf8');
+    const buf = fs.readFileSync(r.filePaths[0]), text = buf.toString('utf8');
+    return { name: path.basename(r.filePaths[0]), text: text.includes('\uFFFD') ? buf.toString('latin1') : text }; // XER files are often not UTF-8
   });
   ipcMain.handle('backupNow', () => { backup(file, 'import'); }); // the db copy goes in backups/ beside it, before an import replaces the data
   const win = new BrowserWindow({ width: 1400, height: 900, title: 'PM-Central Lite', webPreferences: { preload: path.join(__dirname, 'preload.js') } });

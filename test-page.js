@@ -740,5 +740,38 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.equal(p.state().plan.acts.find(x => x.id === 'd').p, 'b');
   });
 
+  await run('opportunities: a card previews without changing the schedule, conflicts are refused, approve applies and can be taken back', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'b', p:'', name:'Steel', kind:'bar', dur:'10'}], ties: [{id:'t1', from:'a', to:'b', type:'FS', lag:0}] }; commit()`);
+    const fields = { oname: '', odesc: '', ostatus: '', oowner: '', odecidedon: '', odecidedby: '', ocost: '', ocostnote: '', oscope: '', odsrc: 'act', odact: '', olead: '0', odate: '', ofile: '' };
+    const save = (id, vals, changes) => { p.ev(`openOppCard(${JSON.stringify(id)})`); if (changes) p.ev(`oppDraft.changes = ${JSON.stringify(changes)}`);
+      for (const [k, v] of Object.entries({ ...fields, ...vals })) p.setVal(k, v); p.closeCard('save'); return p.state().plan.opps.at(-1); };
+    const x = save(null, { oname: 'Night shift', ocost: '50000' }, [{ op: 'dur', act: 'b', dur: '5' }]), y = save(null, { oname: 'Precast' }, [{ op: 'dur', act: 'b', dur: '8' }]);
+    const dates = () => p.ev('planSchedule(S.plan).finish');
+    assert.equal(dates(), '2027-01-29');
+    let h = p.ev('schHTML(S.panes[0])');
+    assert(h.includes('Night shift') && h.includes('5 working days earlier · $10,000 per day gained'));
+    assert(p.ev(`toggleOpp('a', '${x.id}')`));
+    h = p.ev('schHTML(S.panes[0])'); assert(h.includes('Selected cost: $50,000') && h.includes('Jan 22, 27')); assert.equal(dates(), '2027-01-29', 'preview only');
+    p.ev(`toggleOpp('a', '${y.id}')`); assert.match(p.host.alerts.at(-1), /cannot both be on/); assert.deepEqual(p.state().plan.sets.a, [x.id]);
+    p.ev(`toggleOpp('b', '${y.id}')`); p.ev(`S.panes[0].sch.view = 'cmp'`);
+    h = p.ev('schHTML(S.panes[0])'); assert(h.includes('<b>Set A</b>') && h.includes('<b>Set B</b>') && h.includes('2 working days earlier'));
+    save(x.id, { oname: 'Night shift', ocost: '50000', ostatus: 'Approved', odecidedby: 'Zach' });
+    assert.equal(dates(), '2027-01-22'); assert.deepEqual(p.state().plan.sets.a, []); assert.equal(p.state().plan.opps[0].decidedBy, 'Zach'); assert(p.state().plan.opps[0].decidedOn);
+    p.ev('undo()'); assert.equal(dates(), '2027-01-29'); p.ev('redo()');
+    save(x.id, { oname: 'Night shift', ocost: '50000', ostatus: 'Under review' });
+    assert.equal(dates(), '2027-01-29', 'taking the approval back removes its changes'); assert.equal(p.state().plan.opps[0].decidedOn, undefined);
+    assert.deepEqual(p.host.alerts.slice(1), []);
+  });
+  await run('opportunities: decide-by date from a schedule file, and a newer file moves it', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const xer = d => `ERMHDR\t1\n%T\tTASK\n%F\ttask_id\ttask_code\ttask_name\ttask_type\tearly_start_date\n%R\t1\tA100\tOrder\tTT_Task\t${d} 08:00\n`;
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), opps: [{ id: 'o', name: 'Early order', status: 'Idea', decideSource: 'file', decideBy: '2027-03-01', decideRef: { uid: 'A100', name: 'Order' }, changes: [] }] }; commit()`);
+    p.ev(`io.importFile = async () => ({ name: 'new.xer', text: ${JSON.stringify(xer('2027-03-08'))} })`);
+    await p.ev(`run('oppfile', ${A('')})`);
+    assert.equal(p.state().plan.opps[0].decideBy, '2027-03-08');
+    assert.match(p.host.alerts.at(-1), /Early order: 2027-03-01 → 2027-03-08/);
+  });
+
   finish();
 })();

@@ -201,6 +201,24 @@ td input,td select{width:100%}
 .schc g[data-act]{cursor:pointer}
 #card .tierow{display:grid;grid-template-columns:minmax(0,1fr) 70px 70px 28px;gap:6px;align-items:end;margin:4px 0}
 #card .tierow select,#card .tierow input{margin:0}
+.schbody>.schcol{flex:1;min-width:0;display:flex;flex-direction:column}
+.schbody>.schcol+.schcol{border-left:4px solid #1f2a44}
+.schcol .schl{width:230px}.schcol .schh,.schcol .schr{grid-template-columns:minmax(0,1fr) 44px}
+.schcol .sum-box{padding:6px 10px;border-bottom:1px solid #e3e6ec;font-size:12px}
+.sum-box .big{font-size:18px;font-weight:700;margin-right:8px}.good{color:#177a37;font-weight:600}.badc{color:#b42318;font-weight:600}
+.sum-box .opchk{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;max-height:58px;overflow:auto}
+.sum-box .opchk button.on,.opc .tog.on{background:#177a37;border-color:#177a37;color:#fff}
+.schside{width:290px;flex:none;border-left:1px solid #e3e6ec;overflow:auto;padding:8px;font-size:12px;background:#f8f9fb}
+.opc{border:1px solid #d5d8e0;border-radius:6px;background:#fff;padding:6px 8px;margin-top:6px;cursor:pointer}
+.opc.on,.opc.Approved{border-color:#177a37;background:#eef8f0}.opc.Rejected{opacity:.65}
+.opc .oph{display:flex;gap:6px;align-items:center}.opc .oph b{flex:1;font-size:13px}.opc .tog{font-size:11px;padding:0 8px}
+.opc dl{display:grid;grid-template-columns:62px minmax(0,1fr);gap:1px 6px;margin:4px 0 0}.opc dt{color:#667}.opc dd{margin:0}
+.schfoot{flex:none;display:flex;justify-content:flex-end;gap:6px;padding:6px 8px;border-top:1px solid #e3e6ec}
+.schfoot button.on,.schside .sum-box button.on{background:#1f2a44;color:#fff}
+#card .rk{border:1px solid #e3e6ec;border-radius:4px;padding:6px;margin:4px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px}
+#card .rk label{margin:0;font-size:11px}#card .rk .wide{grid-column:1/-1;display:flex;gap:8px;align-items:end}#card .rk .wide label{flex:1}
+#card .rk button,#card .chg button{width:auto}
+#card .chg{display:flex;gap:6px;justify-content:space-between;align-items:center;padding:2px 0}
 </style>
 <header>
   <b>PM-Central Lite</b>
@@ -243,7 +261,7 @@ const fileApi = (() => {
       return { ok: true, json };
     },
     onReload: f => { cb = f; setInterval(async () => { const j = await text(); if (j !== null && j !== known) { known = j; cb(j); } }, 2000); },
-    importFile: async () => { const [h] = await showOpenFilePicker({ types: [{ description: 'PM-Central export', accept: { 'application/json': ['.json'] } }] }); return (await h.getFile()).text(); },
+    importFile: async kind => { const sched = kind === 'sched'; const [h] = await showOpenFilePicker({ types: [sched ? { description: 'P6 or Project', accept: { 'text/plain': ['.xer', '.xml'] } } : { description: 'PM-Central export', accept: { 'application/json': ['.json'] } }] }); const f = await h.getFile(); return sched ? { name: f.name, text: await f.text() } : f.text(); },
     backupNow: async text => { // asks for a backup folder once per run (Chrome drops folder access between sessions)
       dir ||= await showDirectoryPicker({ mode: 'readwrite' });
       const f = await dir.getFileHandle(`pmcl-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`, { create: true });
@@ -966,7 +984,6 @@ function ganttSVG(rows, P, sc, o) {
   }
   let body = grid;
   rows.forEach((r, i) => {
-    if (o.hi?.has(r.a.id)) body += `<rect x="0" y="${i * SCH_ROW}" width="${W}" height="${SCH_ROW}" fill="#fff4d6"/>`;
     body += `<line x1="0" y1="${(i + 1) * SCH_ROW}" x2="${W}" y2="${(i + 1) * SCH_ROW}" stroke="#eef0f4"/>`;
   });
   if (o.today && o.today >= o.t0 && o.today < o.t1) body += `<line x1="${X(o.today)}" y1="0" x2="${X(o.today)}" y2="${H}" stroke="#e11d48" stroke-width="1.5"><title>Today</title></line>`;
@@ -988,12 +1005,13 @@ function ganttSVG(rows, P, sc, o) {
     }
     if (d) {
       const b = span(d), w = Math.max(b.x2 - b.x1, 3);
-      if (d.ms) g += `<path d="M${b.x1} ${top + 6}l7 7l-7 7l-7-7z" fill="#1f2a44"/><text x="${b.x1 + 10}" y="${top + 17}" font-size="10" fill="#1f2430">${schDate(d.start)}</text>`;
-      else if (d.summary) g += `<path d="M${b.x1} ${top + 8}h${w}v10l-5-4h${-(w - 10)}l-5 4z" fill="#1f2a44"/>`;
-      else g += `<rect x="${b.x1}" y="${top + 6}" width="${w}" height="14" rx="3" fill="${levelOf(r.a, r.depth) === 1 ? '#3b5998' : '#7f9bd1'}"/>${w > 34 ? `<text x="${b.x1 + 5}" y="${top + 17}" font-size="10" fill="#fff">${d.dur}d</text>` : ''}`;
+      const hi = o.hi?.has(r.a.id);
+      if (d.ms) g += `<path d="M${b.x1} ${top + 6}l7 7l-7 7l-7-7z" fill="${hi ? '#177a37' : '#1f2a44'}"/><text x="${b.x1 + 10}" y="${top + 17}" font-size="10" fill="#1f2430">${schDate(d.start)}</text>`;
+      else if (d.summary) g += `<path d="M${b.x1} ${top + 8}h${w}v10l-5-4h${-(w - 10)}l-5 4z" fill="${hi ? '#0f5c28' : '#1f2a44'}"/>`;
+      else g += `<rect x="${b.x1}" y="${top + 6}" width="${w}" height="14" rx="3" fill="${hi ? '#177a37' : levelOf(r.a, r.depth) === 1 ? '#3b5998' : '#7f9bd1'}"/>${w > 34 ? `<text x="${b.x1 + 5}" y="${top + 17}" font-size="10" fill="#fff">${d.dur}d</text>` : ''}`;
       body += `<g data-act="schbar" data-id="${esc(r.a.id)}"><title>${esc(actName(r.a))}\n${schDate(d.start)}${d.ms ? '' : ` to ${schDate(d.finish)} · ${d.dur} working days`}</title>${g}</g>`;
     } else body += g;
-    if (LW) body += `<rect x="0" y="${top}" width="${LW - 2}" height="${SCH_ROW - 1}" fill="${o.hi?.has(r.a.id) ? '#fff4d6' : '#fff'}"/><text x="${4 + (r.depth - 1) * 12}" y="${top + 17}" font-size="11" font-weight="${r.kids ? 700 : 400}" fill="#1f2430">${esc(r.code + '  ' + clip(actName(r.a), 34 - r.depth * 2))}</text><text x="${LW - 128}" y="${top + 17}" font-size="10" fill="#475467">${d ? schDate(d.start) : ''}</text><text x="${LW - 64}" y="${top + 17}" font-size="10" fill="#475467">${d && !d.ms ? schDate(d.finish) : ''}</text>`;
+    if (LW) body += `<rect x="0" y="${top}" width="${LW - 2}" height="${SCH_ROW - 1}" fill="${o.hi?.has(r.a.id) ? '#e6f4ea' : '#fff'}"/><text x="${4 + (r.depth - 1) * 12}" y="${top + 17}" font-size="11" font-weight="${r.kids ? 700 : 400}" fill="#1f2430">${esc(r.code + '  ' + clip(actName(r.a), 34 - r.depth * 2))}</text><text x="${LW - 128}" y="${top + 17}" font-size="10" fill="#475467">${d ? schDate(d.start) : ''}</text><text x="${LW - 64}" y="${top + 17}" font-size="10" fill="#475467">${d && !d.ms ? schDate(d.finish) : ''}</text>`;
   });
   const defs = '<defs><marker id="scha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8a93a6"/></marker></defs>';
   return { head: months, body: defs + body, width: W, height: H };
@@ -1002,29 +1020,119 @@ function ganttSVG(rows, P, sc, o) {
 function ganttHTML(P, sc, rows, o) {
   const g = ganttSVG(rows, P, sc, o);
   const list = rows.map(r => {
-    const d = sc.dates[r.a.id], bad = sc.issues[r.a.id], was = o.base?.dates[r.a.id];
-    return `<div class="schr ${r.kids ? 'sum' : ''} ${o.sel === r.a.id ? 'sel' : ''}" data-act="schsel" data-id="${esc(r.a.id)}" ${o.drag ? 'draggable="true"' : ''} style="${o.hi?.has(r.a.id) ? 'background:#fff4d6' : ''}">
-      <span class="nm" style="padding-left:${(r.depth - 1) * 14}px" title="${esc(bad ? bad.msg : actName(r.a))}">${r.kids ? `<span class="chev" data-act="schtog" data-id="${esc(r.a.id)}">${o.closed?.[r.a.id] ? '▸' : '▾'}</span>` : '<span class="chev"></span>'}<span class="code">${r.code}</span>${r.a.kind === 'ms' ? '◆ ' : ''}${esc(actName(r.a))}${bad ? ` <span class="flag">⚠ ${esc(bad.msg)}</span>` : ''}</span>
-      <span>${d && !d.ms ? d.dur + 'd' : ''}</span><span title="${was && d && was.start !== d.start ? 'Was ' + schDate(was.start) : ''}">${d ? schDate(d.start) : ''}</span><span title="${was && d && was.finish !== d.finish ? 'Was ' + schDate(was.finish) : ''}">${d && !d.ms ? schDate(d.finish) : ''}</span></div>`;
+    const d = sc.dates[r.a.id], bad = sc.issues[r.a.id], was = o.base?.dates[r.a.id], gone = o.gone?.has(r.a.id), hi = o.hi?.has(r.a.id);
+    const moved = o.base && d && was ? planDays(o.cal, was.finish, d.finish) : 0;
+    const cells = o.compact ? `<span class="${moved < 0 ? 'good' : moved > 0 ? 'badc' : ''}" title="Working days the finish moves">${moved ? (moved > 0 ? '+' : '') + moved + 'd' : ''}</span>`
+      : `<span>${d && !d.ms ? d.dur + 'd' : ''}</span><span title="${was && d && was.start !== d.start ? 'Was ' + schDate(was.start) : ''}">${d ? schDate(d.start) : ''}</span><span title="${was && d && was.finish !== d.finish ? 'Was ' + schDate(was.finish) : ''}">${d && !d.ms ? schDate(d.finish) : ''}</span>`;
+    return `<div class="schr ${r.kids ? 'sum' : ''} ${o.sel === r.a.id ? 'sel' : ''}" ${o.compact || gone ? '' : `data-act="schsel" data-id="${esc(r.a.id)}"`} ${o.drag && !gone ? 'draggable="true"' : ''} style="${hi ? 'background:#e6f4ea' : ''}">
+      <span class="nm" style="padding-left:${(r.depth - 1) * (o.compact ? 9 : 14)}px" title="${esc(bad ? bad.msg : actName(r.a))}">${r.kids ? `<span class="chev" data-act="schtog" data-id="${esc(r.a.id)}">${o.closed?.[r.a.id] ? '▸' : '▾'}</span>` : '<span class="chev"></span>'}<span class="code">${r.code}</span>${r.a.kind === 'ms' ? '◆ ' : ''}${gone ? `<s>${esc(actName(r.a))}</s> (removed)` : esc(actName(r.a))}${bad && !gone ? ` <span class="flag">⚠ ${esc(bad.msg)}</span>` : ''}</span>${cells}</div>`;
   }).join('');
-  return `<div class="schw"><div class="schl"><div class="schh"><span>Activity</span><span>Days</span><span>Start</span><span>Finish</span></div>${list}</div>
+  return `<div class="schw"><div class="schl"><div class="schh">${o.compact ? '<span>Activity</span><span>Moved</span>' : '<span>Activity</span><span>Days</span><span>Start</span><span>Finish</span>'}</div>${list}</div>
     <div class="schc"><svg class="hd" width="${g.width}" height="${SCH_HDR}">${g.head}</svg><svg width="${g.width}" height="${g.height}">${g.body}</svg></div></div>`;
 }
+// A what-if (a set of cards) laid over a base schedule: the rows to show (removed rows kept, struck out) and which ones differ
+function whatIf(base, baseSc, set) {
+  const have = new Set(set.plan.acts.map(a => a.id)), acts = [...set.plan.acts], gone = new Set();
+  base.acts.forEach((a, i) => { if (!have.has(a.id)) { acts.splice(Math.min(i, acts.length), 0, a); gone.add(a.id); } });
+  const hi = new Set();
+  for (const a of set.plan.acts) {
+    const d = set.sc.dates[a.id], w = baseSc.dates[a.id];
+    if (set.changed.has(a.id) || d?.start !== w?.start || d?.finish !== w?.finish) hi.add(a.id);
+  }
+  return { view: { ...set.plan, acts }, hi, gone };
+}
+// ---- Opportunity cards and the two what-if sets ----
+const setsOf = () => ({ a: [], b: [], ...(plan().sets || {}) });
+const money = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-US');
+const moneyRange = (a, b) => (a === b ? money(a) : `${money(a)}–${money(b)}`);
+const gainText = n => (n ? `${Math.abs(n)} working day${Math.abs(n) === 1 ? '' : 's'} ${n > 0 ? 'earlier' : 'later'}` : 'No change to finish');
+const perDay = (cost, gain) => (cost > 0 && gain > 0 ? ` · ${money(cost / gain)} per day gained` : '');
+const riskText = t => (t.count ? `${t.count} risk${t.count === 1 ? '' : 's'}${t.rating ? ', highest ' + t.rating : ''}${t.high ? ` · ${moneyRange(t.low, t.high)} (weighted ${moneyRange(t.wLow, t.wHigh)})` : ''}` : 'None listed');
+const openOpps = P => P.opps.filter(o => !o.archivedRev);
+function toggleOpp(key, id) {
+  const P = plan(), sets = setsOf(), list = sets[key], o = P.opps.find(x => x.id === id);
+  if (!o || o.status === 'Approved' || o.status === 'Rejected') return false;
+  if (list.includes(id)) sets[key] = list.filter(x => x !== id);
+  else {
+    const clash = P.opps.find(x => list.includes(x.id) && oppConflict(P, x, o));
+    if (clash) return void alert(`“${o.name}” and “${clash.name}” change the same item, so they cannot both be on. Turn “${clash.name}” off first.`);
+    sets[key] = [...list, id];
+  }
+  S.plan = { ...P, sets };
+  return true;
+}
+function setSummary(set, sc) {
+  const g = set.gain.finish;
+  return `<span class="big">${set.sc.finish ? schDate(set.sc.finish) : '—'}</span><span class="${g > 0 ? 'good' : g < 0 ? 'badc' : ''}">${set.on.length ? gainText(g) : 'Base schedule'}</span>
+    <div>Selected cost: ${money(set.cost)}${perDay(set.cost, g)}</div><div>Risk: ${riskText(set.risk)}</div>
+    ${set.gain.ms.length ? `<div>Milestones: ${set.gain.ms.map(m => `${esc(m.name)} ${m.days > 0 ? '−' : '+'}${Math.abs(m.days)}d`).join(', ')}</div>` : ''}
+    ${set.problems.length ? `<div class="badc">${set.problems.map(esc).join('<br>')}</div>` : ''}`;
+}
+// A card's own effect on the working schedule, and the pair it needs when it gains nothing alone
+function cardSchedule(P, o, sc, onIds) {
+  if (o.status === 'Approved') return `Applied: ${gainText(o.applied?.gain?.finish || 0).toLowerCase()}`;
+  if (!(o.changes || []).length) return 'Notes only';
+  const alone = oppSet(P, [o.id], sc), g = o.status === 'Rejected' ? planGain(planCalendar(P.holidays), sc, planSchedule(applyOpps(P, [o]).plan), P).finish : alone.gain.finish;
+  let t = gainText(g) + perDay(o.cost, g);
+  if (!g) for (const id of onIds) {
+    if (id === o.id) continue;
+    const other = oppSet(P, [id], sc), both = oppSet(P, [id, o.id], sc);
+    if (both.gain.finish > other.gain.finish) { t += ` alone. With “${other.on[0]?.name}”: ${gainText(both.gain.finish)}${perDay(both.cost, both.gain.finish)} for the pair`; break; }
+  }
+  return esc(t);
+}
+function cardHTML(P, o, sc, onIds, today) {
+  const on = onIds.includes(o.id), d = decideInfo(P, o, sc, today), t = riskTotals(o.risks), locked = o.status === 'Approved' || o.status === 'Rejected';
+  const clash = P.opps.filter(x => x !== o && onIds.includes(x.id) && oppConflict(P, x, o)).map(x => x.name);
+  return `<div class="opc ${on ? 'on' : ''} ${o.status.replace(' ', '')}" data-act="oppedit" data-id="${esc(o.id)}">
+    <div class="oph"><b>${esc(o.name)}</b>${locked ? `<span class="pill ${o.status === 'Approved' ? 'ac' : 'cl'}">${o.status}</span>` : `<button class="tog ${on ? 'on' : ''}" data-act="opptog" data-id="${esc(o.id)}">${on ? 'ON' : 'OFF'}</button>`}</div>
+    <dl><dt>Status</dt><dd>${esc(o.status)}${o.decidedOn ? ` · ${schDate(o.decidedOn)}${o.decidedBy ? ' by ' + esc(o.decidedBy) : ''}` : ''}</dd>
+    <dt>Owner</dt><dd>${esc(o.owner || '—')}</dd>
+    <dt>Decide by</dt><dd title="${esc(d.from)}" class="${d.flag === 'past' ? 'badc' : ''}" style="${d.flag === 'soon' ? 'color:#b45309;font-weight:600' : ''}">${d.date ? schDate(d.date) : '—'}${d.flag === 'past' ? ' (missed: check the days still count)' : d.flag === 'soon' ? ' (within 30 days)' : ''}${d.warn ? `<br><span class="badc">${esc(d.warn)}</span>` : ''}</dd>
+    <dt>Cost</dt><dd>${o.cost === undefined ? '—' : (o.cost > 0 ? '+' : '') + money(o.cost)}${o.costNote ? ` <span style="color:#667">${esc(o.costNote)}</span>` : ''}</dd>
+    <dt>Schedule</dt><dd>${cardSchedule(P, o, sc, onIds)}${clash.length && !on ? `<br><span class="badc">Conflicts with ${esc(clash.join(', '))}</span>` : ''}</dd>
+    <dt>Scope</dt><dd>${esc(o.scope || '—')}</dd>
+    <dt>Risk</dt><dd>${riskText(t)}</dd></dl></div>`;
+}
+// The schedule a what-if is compared with: the working one, or the last official baseline
+function compareBase(P, o) {
+  const b = o.vsBase && P.baselines.at(-1);
+  return b ? { ...P, acts: b.acts, ties: b.ties || [] } : P;
+}
+function compareCol(p, key, P, sc, today) {
+  const o = schOpts(p), ids = setsOf()[key], set = oppSet(P, ids, sc), base = compareBase(P, o), baseSc = base === P ? sc : planSchedule(base);
+  const w = whatIf(base, baseSc, set), rows = planRows(w.view, o), range = ganttRange([baseSc, set.sc], today);
+  const avail = (main.clientWidth || 1200) / S.panes.length / 2 - 250, px = Math.max(1, Math.min(6, avail / ((Date.parse(range.t1) - Date.parse(range.t0)) / 864e5)));
+  const chips = openOpps(P).filter(x => x.status !== 'Approved' && x.status !== 'Rejected').map(x => `<button data-act="opptog" data-v="${key}" data-id="${esc(x.id)}" class="${ids.includes(x.id) ? 'on' : ''}">${ids.includes(x.id) ? '☑' : '☐'} ${esc(x.name)}</button>`).join('');
+  return `<div class="schcol"><div class="sum-box"><b>Set ${key.toUpperCase()}</b> ${setSummary(set, sc)}<div class="opchk">${chips || 'No open opportunities'}</div></div>
+    <div class="schbody">${ganttHTML(w.view, set.sc, rows, { ...range, px, ties: !o.noties, today, closed: o.closed, base: baseSc, hi: w.hi, gone: w.gone, compact: true, cal: planCalendar(P.holidays) })}</div></div>`;
+}
 function schHTML(p) {
-  const P = plan(), o = schOpts(p), sc = planSchedule(P), rows = planRows(P, o), today = localDay();
+  const P = { ...emptyPlan(), ...plan() }, o = schOpts(p), sc = planSchedule(P), today = localDay(), cmp = o.view === 'cmp', key = o.set || 'a';
   if (p.act && !P.acts.some(a => a.id === p.act)) p.act = null;
   const flags = Object.keys(sc.issues).length, px = SCH_PX[o.zoom || 'm'];
   const btn = (act, v, label, on) => `<button data-act="${act}" data-v="${v}" class="${on ? 'on' : ''}">${label}</button>`;
-  const tools = `<div class="tb"><button data-act="schadd" data-v="bar">+ Activity</button><button data-act="schadd" data-v="ms">+ Milestone</button>
-    <button data-act="schedit" ${p.act ? '' : 'disabled'}>Edit</button><button data-act="schin" title="Indent: put under the row above" ${p.act ? '' : 'disabled'}>→</button><button data-act="schout" title="Outdent" ${p.act ? '' : 'disabled'}>←</button>
+  const tools = `<div class="tb">${cmp ? (P.baselines.length ? `<span>Compare with ${btn('schvs', '', 'Working schedule', !o.vsBase)}${btn('schvs', '1', 'Official baseline', o.vsBase)}</span>` : '<span class="lv" style="margin:0">Grey: working schedule · green: what-if</span>')
+      : `<button data-act="schadd" data-v="bar">+ Activity</button><button data-act="schadd" data-v="ms">+ Milestone</button>
+    <button data-act="schedit" ${p.act ? '' : 'disabled'}>Edit</button><button data-act="schin" title="Indent: put under the row above" ${p.act ? '' : 'disabled'}>→</button><button data-act="schout" title="Outdent" ${p.act ? '' : 'disabled'}>←</button>`}
     <span>${btn('schlv', '1', 'Level 1', o.lv1)}${btn('schlv', '2', 'Level 1 + 2', !o.lv1)}</span>
-    <span>${btn('schzoom', 'm', 'Month', (o.zoom || 'm') === 'm')}${btn('schzoom', 'q', 'Quarter', o.zoom === 'q')}</span>
+    ${cmp ? '' : `<span>${btn('schzoom', 'm', 'Month', (o.zoom || 'm') === 'm')}${btn('schzoom', 'q', 'Quarter', o.zoom === 'q')}</span>`}
     <button data-act="schties">${o.noties ? 'Show ties' : 'Hide ties'}</button><button data-act="schhol">Holidays (${P.holidays.length})</button>
     ${flags ? `<span class="clash" title="Rows marked ⚠ draw no bar">${flags} row(s) need attention</span>` : ''}
     <span class="fin">${sc.finish ? 'Completion: ' + schDate(sc.finish) : ''}</span></div>`;
-  const body = P.acts.length ? ganttHTML(P, sc, rows, { ...ganttRange([sc], today), px, ties: !o.noties, today, sel: p.act, closed: o.closed, drag: true })
-    : '<p class="empty">No schedule yet. Start with “+ Activity” for a plant or system, then add rows under it.</p>';
-  return `<div class="sch">${tools}<div class="schbody">${body}</div></div>`;
+  let body;
+  if (cmp) body = compareCol(p, 'a', P, sc, today) + compareCol(p, 'b', P, sc, today);
+  else {
+    const ids = setsOf()[key], set = oppSet(P, ids, sc), w = whatIf(P, sc, set), on = set.on.length > 0;
+    const view = on ? w.view : P, vsc = on ? set.sc : sc, rows = planRows(view, o);
+    const chart = P.acts.length ? ganttHTML(view, vsc, rows, { ...ganttRange(on ? [sc, vsc] : [sc], today), px, ties: !o.noties, today, sel: p.act, closed: o.closed, drag: !on, ...(on ? { base: sc, hi: w.hi, gone: w.gone, cal: planCalendar(P.holidays) } : {}) })
+      : '<p class="empty">No schedule yet. Start with “+ Activity” for a plant or system, then add rows under it.</p>';
+    const cards = openOpps(P).map(x => cardHTML(P, x, sc, ids, today)).join('');
+    const files = P.opps.some(x => x.decideSource === 'file') ? '<button data-act="oppfile" title="Load a newer P6 or Project file and update decide-by dates">Reload dates file</button>' : '';
+    body = `${chart}<aside class="schside"><div class="sum-box">Show ${btn('schset', 'a', 'Set A', key === 'a')}${btn('schset', 'b', 'Set B', key === 'b')}<div style="margin-top:6px">${setSummary(set, sc)}</div></div>
+      <div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap"><button data-act="oppadd">+ Opportunity</button>${files}</div>${cards || '<p class="lv">No opportunities yet.</p>'}</aside>`;
+  }
+  return `<div class="sch">${tools}<div class="schbody">${body}</div><div class="schfoot">${btn('schview', 'tl', 'Timeline', !cmp)}${btn('schview', 'cmp', 'Compare', cmp)}</div></div>`;
 }
 // ---- activity card and holiday card ----
 let actDraft = null; // {id, ties: [{from, type, lag}]} of the open activity card
@@ -1103,6 +1211,148 @@ document.addEventListener('click', e => { // buttons inside the activity card
   if (b.dataset.tie === 'add') actDraft.ties.push({ from: '', type: 'FS', lag: 0 }); else actDraft.ties.splice(+b.dataset.i, 1);
   $('#ties').innerHTML = tieRows();
 });
+// ---- opportunity card dialog. oppDraft holds what is typed, so lists can be redrawn without losing it ----
+let oppDraft = null, schFile = null; // schFile: {name, activities} of the P6/Project file loaded this session
+const OPS = { dur: 'Change a duration', tieAdd: 'Add a tie', tieEdit: 'Change a tie', tieDel: 'Remove a tie', actAdd: 'Add an activity', actDel: 'Remove an activity' };
+const draftPlan = () => { const P = { ...emptyPlan(), ...plan() }; return oppDraft.locked ? P : applyOpps(P, [{ changes: oppDraft.changes }]).plan; };
+const actOptions = (P, keep, first) => { const I = info(P.acts); return (first === undefined ? '' : `<option value="">${first}</option>`) + dfs(I).filter(keep).map(a => `<option value="${a.id}">${I.code[a.id]} ${esc(actName(a))}</option>`).join(''); };
+function changeFields(op) {
+  const P = draftPlan(), parents = planParents(P), leaf = a => !parents.has(a.id), ties = `<select id="ctie">${P.ties.map(t => `<option value="${t.id}">${esc(tieText(P, t))}</option>`).join('')}</select>`;
+  const type = `<select id="ctype">${TIE_TYPES.map(x => `<option>${x}</option>`).join('')}</select><input id="clag" type="number" step="1" value="0" title="Lag in working days">`;
+  if (op === 'dur') return `<label>Activity<select id="cact">${actOptions(P, a => leaf(a) && a.kind !== 'ms')}</select></label><label>New duration (working days)<input id="cdur" type="number" min="1" step="1"></label>`;
+  if (op === 'tieAdd') return `<label>From<select id="cfrom">${actOptions(P, leaf)}</select></label><label>To<select id="cto">${actOptions(P, leaf)}</select></label><label>Type and lag<span style="display:flex;gap:6px">${type}</span></label>`;
+  if (op === 'tieEdit') return `<label>Tie${ties}</label><label>New type and lag<span style="display:flex;gap:6px">${type}</span></label>`;
+  if (op === 'tieDel') return `<label>Tie${ties}</label>`;
+  if (op === 'actDel') return `<label>Activity<select id="cact">${actOptions(P, () => true)}</select></label>`;
+  return `<label>Name<input id="cname2"></label><label>Under<select id="cparent">${actOptions(P, a => a.kind !== 'ms' && !P.ties.some(t => t.from === a.id || t.to === a.id), '(top level)')}</select></label>
+    <label>Duration (working days)<input id="cdur" type="number" min="1" step="1"></label><label>Comes after<select id="cfrom">${actOptions(P, leaf, '(nothing: give a start)')}</select></label>
+    <label>Type and lag<span style="display:flex;gap:6px">${type}</span></label><label>Start (only with nothing before it)<input id="cstart" type="date"></label><label>Drives<select id="cto">${actOptions(P, leaf, '(nothing)')}</select></label>`;
+}
+// The change built from the fields, or a message saying what is missing
+function readChange(op) {
+  const v = id => $('#' + id).value, lag = Number(v('clag') || 0), type = v('ctype') || 'FS', P = draftPlan();
+  if ((op === 'tieAdd' || op === 'tieEdit' || (op === 'actAdd' && (v('cfrom') || v('cto')))) && !Number.isInteger(lag)) return 'Lag is a whole number of working days.';
+  if (op === 'dur') return v('cact') && /^[1-9]\d*$/.test(v('cdur')) ? { op, act: v('cact'), dur: v('cdur') } : 'Pick an activity and a duration of 1 day or more.';
+  if (op === 'tieAdd') return tieProblem(P, v('cfrom'), v('cto'), type) || { op, tie: { id: uid(), from: v('cfrom'), to: v('cto'), type, lag } };
+  if (op === 'tieEdit') return v('ctie') ? { op, tie: v('ctie'), type, lag } : 'There is no tie to change.';
+  if (op === 'tieDel') return v('ctie') ? { op, tie: v('ctie') } : 'There is no tie to remove.';
+  if (op === 'actDel') return v('cact') ? { op, act: v('cact') } : 'Pick an activity.';
+  const name = v('cname2').trim(), dur = v('cdur'), from = v('cfrom'), to = v('cto'), start = v('cstart');
+  if (!name || !/^[1-9]\d*$/.test(dur)) return 'Give the new activity a name and a duration.';
+  if (!from && !start) return 'Pick what it comes after, or give it a start date.';
+  const act = { id: uid(), p: v('cparent'), name, kind: 'bar', dur, ...(from ? {} : { start }) };
+  const ties = [...(from ? [{ id: uid(), from, to: act.id, type, lag }] : []), ...(to ? [{ id: uid(), from: act.id, to, type: 'FS', lag: 0 }] : [])];
+  return { op, act, ties };
+}
+const changeList = () => { const P = draftPlan(), base = { ...emptyPlan(), ...plan() }; const all = { ...base, acts: [...base.acts, ...P.acts.filter(a => !base.acts.some(b => b.id === a.id))] };
+  return oppDraft.changes.map((c, i) => `<div class="chg"><span>${esc(opText(all, c))}</span>${oppDraft.locked ? '' : `<button type="button" data-opp="chgrm" data-i="${i}" title="Remove this change">✕</button>`}</div>`).join('') || '<div class="lv">None: notes, cost and risk only</div>'; };
+const riskRows = () => oppDraft.risks.map((r, i) => `<div class="rk"><div class="wide"><label>Risk<input id="rd${i}" value="${esc(r.desc)}"></label><button type="button" data-opp="riskrm" data-i="${i}" title="Remove this risk">✕</button></div>
+  <label>Likelihood %<input id="rp${i}" type="number" min="0" max="100" value="${esc(r.likelihoodPct)}"></label><label>Impact<select id="ri${i}">${['', ...RISK_IMPACTS].map(x => `<option ${x === (r.impact || '') ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+  <label>Dollars, low<input id="rlo${i}" type="number" value="${esc(r.costLow)}"></label><label>Dollars, high<input id="rhi${i}" type="number" value="${esc(r.costHigh)}"></label>
+  <label style="grid-column:1/4">Mitigation<input id="rm${i}" value="${esc(r.mitigation)}"></label><label>Owner<input id="ro${i}" value="${esc(r.owner)}"></label></div>`).join('');
+const num = v => (String(v).trim() === '' ? undefined : Number(v));
+const readRisks = () => oppDraft.risks.map((r, i) => {
+  const out = { id: r.id, desc: $('#rd' + i).value.trim(), likelihoodPct: num($('#rp' + i).value), impact: $('#ri' + i).value, costLow: num($('#rlo' + i).value), costHigh: num($('#rhi' + i).value), mitigation: $('#rm' + i).value.trim(), owner: $('#ro' + i).value.trim() };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined && v !== ''));
+});
+const fileOptions = ref => (schFile ? schFile.activities : ref?.uid ? [{ uid: ref.uid, name: ref.name, date: oppDraft.fileDate }] : []).map(a => `<option value="${esc(a.uid)}" ${a.uid === ref?.uid ? 'selected' : ''}>${esc(a.uid)} ${esc(a.name)} (${schDate(a.date)})</option>`).join('');
+function openOppCard(id) {
+  const P = { ...emptyPlan(), ...plan() }, o = P.opps.find(x => x.id === id), locked = o?.status === 'Approved';
+  oppDraft = { id: o?.id || uid(), isNew: !o, locked, changes: copy(o?.changes || []), risks: copy(o?.risks || []), fileRef: o?.decideRef?.uid ? o.decideRef : null, fileDate: o?.decideBy };
+  const src = o?.decideSource || 'act', sel = (v, cur) => (v === cur ? 'selected' : ''), d = o && decideInfo(P, o, planSchedule(P), localDay());
+  const acts = dfs(info(P.acts)), I = info(P.acts);
+  $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">${o ? esc(o.name) : 'New opportunity'}</h3>
+    <label>Name<input id="oname" value="${esc(o?.name)}"></label><label>Description<textarea id="odesc" rows="2">${esc(o?.desc)}</textarea></label>
+    <div class="cgrid"><label>Status<select id="ostatus">${OPP_STATUSES.map(x => `<option ${sel(x, o?.status || 'Idea')}>${x}</option>`).join('')}</select></label><label>Owner<input id="oowner" value="${esc(o?.owner)}"></label>
+    <label>Date decided<input type="date" id="odecidedon" value="${esc(o?.decidedOn)}"></label><label>Decided by<input id="odecidedby" value="${esc(o?.decidedBy)}"></label>
+    <label>Cost impact, $ (negative = saving)<input type="number" id="ocost" value="${esc(o?.cost)}"></label><label>Note on the estimate<input id="ocostnote" value="${esc(o?.costNote)}"></label></div>
+    <label>Scope impact<textarea id="oscope" rows="2">${esc(o?.scope)}</textarea></label>
+    <fieldset><legend>Decide by</legend>${d?.date ? `<p class="lv" style="margin:0">Now ${schDate(d.date)}: ${esc(d.from)}</p>` : ''}
+      <label>Date comes from<select id="odsrc"><option value="act" ${sel('act', src)}>A schedule activity, less a lead time</option><option value="date" ${sel('date', src)}>A fixed date</option><option value="file" ${sel('file', src)}>A P6 or Project file</option></select></label>
+      <div class="cgrid"><label>Activity<select id="odact"><option value="">(earliest changed activity)</option>${acts.map(a => `<option value="${a.id}" ${sel(a.id, o?.decideRef)}>${I.code[a.id]} ${esc(actName(a))}</option>`).join('')}</select></label><label>Lead time (working days)<input type="number" min="0" step="1" id="olead" value="${esc(o?.leadDays ?? 0)}"></label>
+      <label>Fixed date<input type="date" id="odate" value="${esc(src === 'date' ? o?.decideBy : '')}"></label><label>Activity in the file<select id="ofile">${fileOptions(oppDraft.fileRef)}</select></label></div>
+      <button type="button" data-opp="load">Load a P6 XER, P6 XML or Project XML file</button></fieldset>
+    <fieldset><legend>Schedule changes</legend><div id="chgs">${changeList()}</div>${locked ? '<p class="lv">Approved: these are in the working schedule. Set the status back to change them.</p>' : `
+      <label>New change<select id="cop"><option value="">(pick one)</option>${Object.entries(OPS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label><div id="copfields" class="cgrid"></div><button type="button" data-opp="chgadd">+ Add this change</button>`}</fieldset>
+    <fieldset><legend>Risks</legend><div id="risks">${riskRows()}</div><button type="button" data-opp="riskadd">+ Risk</button></fieldset>
+    ${o ? '<p><button type="button" data-opp="del">Delete this opportunity</button></p>' : ''}`;
+  card.dataset.kind = 'opp'; card.returnValue = '';
+  card.showModal(); $('#oname').select();
+}
+function saveOppCard() {
+  const P = { ...emptyPlan(), ...copy(plan()) }, v = id => $('#' + id).value.trim(), again = msg => { if (msg) alert(msg); card.returnValue = ''; card.showModal(); };
+  let o = P.opps.find(x => x.id === oppDraft.id);
+  const was = o?.status || 'Idea', status = v('ostatus') || was, src = v('odsrc') || 'act';
+  if (!v('oname')) return again('Give the opportunity a name.');
+  if (!o) { o = { id: oppDraft.id }; P.opps.push(o); }
+  Object.assign(o, { name: v('oname'), status: was, decideSource: src, changes: oppDraft.changes, risks: readRisks().filter(r => Object.keys(r).length > 1) }); // an untouched risk row is dropped
+  for (const [k, id] of [['desc', 'odesc'], ['owner', 'oowner'], ['costNote', 'ocostnote'], ['scope', 'oscope'], ['decidedOn', 'odecidedon'], ['decidedBy', 'odecidedby']]) setOpt(o, k, v(id));
+  if (v('ocost') === '') delete o.cost; else o.cost = Number(v('ocost'));
+  delete o.decideRef; delete o.decideBy; delete o.leadDays;
+  if (src === 'act') { setOpt(o, 'decideRef', v('odact')); o.leadDays = Number(v('olead') || 0); }
+  else if (src === 'date') setOpt(o, 'decideBy', v('odate'));
+  else {
+    const a = schFile?.activities.find(x => x.uid === v('ofile')), ref = a ? { uid: a.uid, name: a.name, file: schFile.name } : oppDraft.fileRef;
+    if (ref) { o.decideRef = ref; o.decideBy = a ? a.date : oppDraft.fileDate; }
+  }
+  if (status === 'Approved' || status === 'Rejected') o.decidedOn ||= localDay(); else { delete o.decidedOn; delete o.decidedBy; }
+  let next = P;
+  if (was === 'Approved' && status !== 'Approved') {
+    const r = revertOpp(next, o.id, status);
+    if (r.edited.length && !confirm(`These were edited again since the approval, and go back to how they were before it: ${r.edited.join(', ')}. Continue?`)) return again();
+    next = r.plan;
+  } else if (status === 'Approved' && was !== 'Approved') {
+    const r = approveOpp(next, o.id);
+    const warn = r.problems.length ? `\n\nCheck these:\n${r.problems.join('\n')}` : '';
+    if ((o.changes.length || warn) && !confirm(`Approve “${o.name}”? Its ${o.changes.length} change(s) go into the working schedule. The official baseline does not change.${warn}`)) return again();
+    next = r.plan;
+  } else next.opps.find(x => x.id === o.id).status = status;
+  if (status === 'Approved' || status === 'Rejected') next.sets = Object.fromEntries(Object.entries(setsOf()).map(([k, l]) => [k, l.filter(x => x !== o.id)]));
+  const bad = [];
+  checkPlan(next, bad);
+  if (bad.length) return again(bad.slice(0, 6).join('\n'));
+  S.plan = next;
+  commit();
+}
+async function loadSchFile() {
+  try {
+    const f = await io.importFile('sched');
+    if (!f) return null;
+    const r = parseScheduleFile(f.text);
+    if (r.error) { alert(r.error); return null; }
+    return (schFile = { name: f.name, activities: r.activities });
+  } catch (e) { if (e.name !== 'AbortError') alert('Could not read the file: ' + e.message); return null; }
+}
+document.addEventListener('click', e => { // buttons inside the opportunity card
+  const b = e.target.closest?.('[data-opp]');
+  if (!b) return;
+  const act = b.dataset.opp;
+  if (act === 'del') {
+    const o = plan().opps.find(x => x.id === oppDraft.id);
+    card.returnValue = ''; card.close();
+    if (o.status === 'Approved') return alert('This one is approved and in the schedule. Set its status back first, then delete it.');
+    if (!confirm(`Delete the opportunity “${o.name}”?`)) return;
+    S.plan = { ...plan(), opps: plan().opps.filter(x => x.id !== o.id), sets: Object.fromEntries(Object.entries(setsOf()).map(([k, l]) => [k, l.filter(x => x !== o.id)])) };
+    return commit();
+  }
+  if (act === 'load') return loadSchFile().then(f => { if (f) { $('#ofile').innerHTML = fileOptions(oppDraft.fileRef); $('#odsrc').value = 'file'; } });
+  oppDraft.risks = readRisks().map((r, i) => ({ ...r, id: oppDraft.risks[i].id }));
+  if (act === 'riskadd') oppDraft.risks.push({ id: uid() });
+  if (act === 'riskrm') oppDraft.risks.splice(+b.dataset.i, 1);
+  if (act === 'riskadd' || act === 'riskrm') { $('#risks').innerHTML = riskRows(); return; }
+  if (act === 'chgrm') oppDraft.changes.splice(+b.dataset.i, 1);
+  if (act === 'chgadd') {
+    const op = $('#cop').value;
+    if (!op) return alert('Pick the kind of change first.');
+    const c = readChange(op);
+    if (typeof c === 'string') return alert(c);
+    oppDraft.changes.push(c);
+    $('#cop').value = ''; $('#copfields').innerHTML = '';
+  }
+  $('#chgs').innerHTML = changeList();
+});
+document.addEventListener('change', e => { if (e.target.id === 'cop') $('#copfields').innerHTML = e.target.value ? changeFields(e.target.value) : ''; });
+
 // Schedule rows drag on their own (the WBS handlers work on system nodes): top or bottom quarter = before or after, middle = under
 let schDrag = null;
 document.addEventListener('dragstart', e => { const el = e.target.closest?.('.schr[draggable]'); if (el) { schDrag = el.dataset.id; e.dataTransfer.setData('text', 'x'); e.dataTransfer.effectAllowed = 'move'; } });
@@ -1172,7 +1422,7 @@ function openCard(p, n, s = sysOf(p)) {
   card.returnValue = ''; // a save from an earlier open must not make this Esc save too (#25)
   card.showModal(); $("#cname").select();
 }
-card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard, act: saveActCard, hol: saveHolCard }[card.dataset.kind] || saveCtCard)(); });
+card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard, act: saveActCard, hol: saveHolCard, opp: saveOppCard }[card.dataset.kind] || saveCtCard)(); });
 async function saveCard() {
   const s = S.systems.find(x => x.id === card.dataset.sys), n = s?.nodes.find(x => x.id === card.dataset.node);
   if (!n) return;
@@ -1221,6 +1471,20 @@ async function run(act, a) {
     case 'schzoom': schOpts(p).zoom = a.dataset.v; break;
     case 'schties': schOpts(p).noties = !schOpts(p).noties; break;
     case 'schhol': return openHolCard();
+    case 'schview': schOpts(p).view = a.dataset.v; break;
+    case 'schset': schOpts(p).set = a.dataset.v; break;
+    case 'schvs': schOpts(p).vsBase = a.dataset.v === '1'; break;
+    case 'opptog': if (!toggleOpp(a.dataset.v || schOpts(p).set || 'a', id)) return; break;
+    case 'oppadd': return openOppCard(null);
+    case 'oppedit': return openOppCard(id);
+    case 'oppfile': {
+      const f = await loadSchFile();
+      if (!f) return;
+      const P = { ...emptyPlan(), ...copy(plan()) }, r = reloadDecideDates(P, f.name, f.activities);
+      S.plan = P;
+      alert(`${r.moved.length ? 'Decide-by dates that moved:\n' + r.moved.join('\n') : 'No decide-by date moved.'}${r.missing.length ? '\n\nNot found in this file (date kept): ' + r.missing.join(', ') : ''}`);
+      break;
+    }
     case 'schin': case 'schout': {
       const P = plan(), x = P.acts.find(q => q.id === p.act);
       if (!x) return;

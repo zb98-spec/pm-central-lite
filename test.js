@@ -945,4 +945,57 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   assert.match(bad(p => { p.acts = 5; }), /malformed/);
   fs.rmSync(dir, { recursive: true, force: true });
 }
+{ // opportunities: preview, combine, conflict, approve and take back, decide-by, risk totals, schedule files
+  const L = require('./logic.js');
+  const A = (id, o = {}) => ({ id, p: '', name: id, kind: 'bar', ...o }), T = (from, to, type = 'FS', lag = 0) => ({ id: from + to, from, to, type, lag });
+  // two parallel chains of 10 days into c: saving on one alone gains nothing
+  const plan = { ...L.emptyPlan(), acts: [A('s', { kind: 'ms', start: '2027-01-04' }), A('a', { dur: '10' }), A('b', { dur: '10' }), A('c', { dur: '5' }), A('end', { kind: 'ms' })],
+    ties: [T('s', 'a'), T('s', 'b'), T('a', 'c'), T('b', 'c'), T('c', 'end')] };
+  const O = (id, changes, o = {}) => ({ id, name: id, status: 'Idea', changes, ...o });
+  plan.opps = [O('oa', [{ op: 'dur', act: 'a', dur: '5' }], { cost: 100 }), O('ob', [{ op: 'dur', act: 'b', dur: '5' }], { cost: 200 }), O('oc', [{ op: 'dur', act: 'c', dur: '2' }]),
+    O('oa2', [{ op: 'dur', act: 'a', dur: '8' }]), O('del', [{ op: 'actDel', act: 'a' }]), O('add', [{ op: 'actAdd', act: A('x', { dur: '20' }), ties: [T('c', 'x'), T('x', 'end')] }])];
+  const before = JSON.stringify(plan), base = L.planSchedule(plan), gain = ids => L.oppSet(plan, ids).gain.finish;
+  assert.equal(gain(['oa']), 0); assert.equal(gain(['ob']), 0); assert.equal(gain(['oa', 'ob']), 5, 'the pair gains, though neither does alone');
+  assert.equal(gain(['oc']), 3); assert.equal(gain(['oa', 'ob', 'oc']), 8, 'worked out together'); assert.equal(gain(['add']), -20, 'added work loses days');
+  assert.equal(JSON.stringify(plan), before, 'preview leaves the schedule alone');
+  assert.equal(L.oppSet(plan, ['oa', 'ob']).cost, 300);
+  assert(L.oppConflict(plan, plan.opps[0], plan.opps[3]), 'same duration'); assert(L.oppConflict(plan, plan.opps[0], plan.opps[4]), 'removes what the other changes');
+  assert(!L.oppConflict(plan, plan.opps[0], plan.opps[1]));
+  assert.equal(L.applyOpps(plan, [plan.opps[4]]).problems.length, 0, 'c still has b');
+  assert.match(L.applyOpps({ ...plan, ties: [T('a', 'c')] }, [plan.opps[4]]).problems[0], /without logic or dates/);
+  // typed start and finish: a new duration keeps the start
+  const typed = { ...L.emptyPlan(), acts: [A('t', { start: '2027-01-04', finish: '2027-01-15' })] };
+  assert.equal(L.planSchedule(L.applyOpps(typed, [O('o', [{ op: 'dur', act: 't', dur: '5' }])]).plan).dates.t.finish, '2027-01-08');
+  // approve, then take it back
+  let r = L.approveOpp(plan, 'oc');
+  assert.equal(r.plan.acts.find(a => a.id === 'c').dur, '2'); assert.equal(r.plan.opps[2].status, 'Approved'); assert.equal(r.plan.opps[2].applied.gain.finish, 3);
+  assert.equal(L.oppSet(r.plan, ['oc']).on.length, 0, 'an approved card is not applied twice');
+  let back = L.revertOpp(r.plan, 'oc', 'Under review');
+  assert.equal(back.plan.acts.find(a => a.id === 'c').dur, '5'); assert.deepEqual(back.edited, []); assert.equal(back.plan.opps[2].applied, undefined);
+  r.plan.acts.find(a => a.id === 'c').dur = '4';
+  assert.deepEqual(L.revertOpp(r.plan, 'oc', 'Idea').edited, ['c'], 'warns about a later edit');
+  r = L.approveOpp(plan, 'del'); back = L.revertOpp(r.plan, 'del', 'Idea');
+  assert.deepEqual(back.plan.acts.map(a => a.id), plan.acts.map(a => a.id), 'a removed row goes back where it was'); assert.equal(back.plan.ties.length, plan.ties.length);
+  r = L.approveOpp(plan, 'add'); assert.equal(L.revertOpp(r.plan, 'add', 'Idea').plan.acts.length, 5);
+  // decide-by: from the schedule, a fixed date, and flags
+  const o = { ...plan.opps[2], decideSource: 'act', leadDays: 5 };
+  let d = L.decideInfo(plan, o, base, '2026-12-22');
+  assert.equal(d.date, '2027-01-12', 'five working days before c starts on the 19th'); assert.equal(d.flag, 'soon');
+  assert.equal(L.decideInfo(plan, o, base, '2027-03-01').flag, 'past');
+  assert.equal(L.decideInfo(plan, { ...o, status: 'Rejected' }, base, '2027-03-01').flag, '');
+  d = L.decideInfo(plan, { ...o, decideSource: 'date', decideBy: '2027-06-01' }, base, '2026-12-22'); assert.match(d.warn, /later than the affected work/); assert.equal(d.flag, '');
+  // risks
+  assert.deepEqual(['', 'Low', 'Medium', 'Medium', 'High'], [undefined, 19, 20, 69, 70].map(L.riskRating));
+  assert.deepEqual(L.riskTotals([{ likelihoodPct: 40, costLow: 10000, costHigh: 50000 }, { likelihoodPct: 10, costLow: 1000, costHigh: 2000 }]), { count: 2, rating: 'Medium', low: 11000, high: 52000, wLow: 4100, wHigh: 20200 });
+  // schedule files
+  const xer = 'ERMHDR\t19.12\n%T\tTASK\n%F\ttask_id\ttask_code\ttask_name\ttask_type\tact_start_date\tearly_start_date\tearly_end_date\n%R\t1\tA100\tPour mats\tTT_Task\t\t2027-02-01 08:00\t2027-02-05 17:00\n%R\t2\tM1\tPower on\tTT_FinMile\t\t\t2027-03-01 17:00\n%E\n';
+  assert.deepEqual(L.parseScheduleFile(xer).activities, [{ uid: 'A100', name: 'Pour mats', date: '2027-02-01' }, { uid: 'M1', name: 'Power on', date: '2027-03-01' }]);
+  const msp = '<?xml version="1.0"?><Project xmlns="x"><Tasks><Task><UID>7</UID><Name>Set &amp; align</Name><Baseline><Start>2020-01-01T00:00:00</Start></Baseline><Start>2027-04-05T08:00:00</Start></Task></Tasks></Project>';
+  assert.deepEqual(L.parseScheduleFile(msp).activities, [{ uid: '7', name: 'Set & align', date: '2027-04-05' }]);
+  const p6 = '<APIBusinessObjects><Project><Activity><Id>A1</Id><Name>Dig</Name><PlannedStartDate>2027-05-03T08:00:00</PlannedStartDate><StartDate>2027-05-04T08:00:00</StartDate><Type>Task Dependent</Type></Activity></Project></APIBusinessObjects>';
+  assert.deepEqual(L.parseScheduleFile(p6).activities, [{ uid: 'A1', name: 'Dig', date: '2027-05-04' }]);
+  assert.match(L.parseScheduleFile('\xd0\xcf\x11\xe0junk').error, /\.mpp/);
+  const cards = { opps: [{ name: 'x', decideSource: 'file', decideBy: '2027-01-01', decideRef: { uid: 'A100' } }, { name: 'y', decideSource: 'file', decideRef: { uid: 'gone' } }] };
+  assert.deepEqual(L.reloadDecideDates(cards, 'new.xer', L.parseScheduleFile(xer).activities), { moved: ['x: 2027-01-01 → 2027-02-01'], missing: ['y'] });
+}
 console.log('all tests passed');
