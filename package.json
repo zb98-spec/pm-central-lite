@@ -1,13 +1,13 @@
 {
   "name": "pm-central-lite",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "dist:mac": "electron-builder --mac",
     "dist:win": "electron-builder --win",
     "dist:browser": "node build-browser.js",
-    "test": "node test.js && node test-cli.js && node test-page.js && node test-mcp.js",
+    "test": "node test.js && node test-cli.js && node test-page.js && node test-mcp.js && node test-win.js",
     "install:mac": "sh install-mac.sh",
     "mcp": "node mcp-server.js",
     "bench": "node bench.js"

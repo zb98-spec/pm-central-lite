@@ -15,7 +15,7 @@ try { db = store.open(file, { allowMigrate }); }
 catch (e) { console.error(e.message); process.exit(1); }
 if (process.argv[2] === 'get') console.log(JSON.stringify({ ...(store.load(db) ?? {}), _base: store.revision(db) }));
 else if (process.argv[2] === 'set') {
-  const { _base, ...S } = JSON.parse(fs.readFileSync(0, 'utf8'));
+  const { _base, ...S } = JSON.parse(fs.readFileSync(0, 'utf8').replace(/^\uFEFF/, '')); // BOM: PowerShell and Notepad add one
   if (!_base) { console.error('Rejected, nothing written: the file has no _base. Run "node cli.js get" and edit that file.'); process.exit(1); }
   // The base check, validation, stamps and write are one guarded transaction (store.commitGuarded, #38); backup only after the check passes.
   let saved;

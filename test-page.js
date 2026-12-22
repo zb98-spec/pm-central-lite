@@ -444,6 +444,24 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert(/data-act="reject" disabled/.test(h), 'nothing pending: reject disabled');
   });
 
+  await run('start from baseline: backup first, data replaced, undo brings it back, compare and history render', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.systems[0].baselines = []; S.systems[0].changes = []; BK = 0; io.backupNow = async () => { BK++; }");
+    await press(p, 'snap', 'One');
+    p.ev("S.systems[0].nodes.find(n=>n.id==='d1').name='Spec 2'; commit()");
+    await press(p, 'snap', 'Two');
+    p.ev("S.systems[0].nodes.find(n=>n.id==='d1').name='Spec 3'; commit()");
+    const h = p.ev("S.panes[0].hq = 'Spec'; baseHTML(S.panes[0], S.systems[0])");
+    assert(h.includes('data-cmp="cmpA"') && h.includes('data-hq') && h.includes('Start from baseline 1'), 'compare, history search and restore button show');
+    const r = p.ev(`run('startfrom', {dataset:{id:'', rev:'1'}, closest:()=>({dataset:{pane:'0'}})})`);
+    p.ev("$('#di').value = ''; dlg.returnValue = 'ok'; dlg.onclose()"); await r;
+    assert.equal(p.ev('BK'), 1, 'backup written first');
+    assert.notEqual(p.ev("S.systems[0].nodes.find(n=>n.id==='d1').name"), 'Spec 3', 'working data replaced');
+    assert.equal(p.ev('S.systems[0].baselines.length'), 2, 'baselines kept');
+    p.ev('undo()');
+    assert.equal(p.ev("S.systems[0].nodes.find(n=>n.id==='d1').name"), 'Spec 3', 'undo brings it back');
+  });
+
   // ---- one column list for the sheet and the CSV (#7), one status list (#8) ----
   await run('the sheet headers and the CSV header are the same columns, in the same order (#7)', async () => {
     const p = await loadPage({ loaded: sample() });

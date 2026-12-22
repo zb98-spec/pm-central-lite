@@ -24,7 +24,6 @@ Two separate permissions. **Merge** (a branch into `main`) needs the user to say
 Do not run `cli.js` from the code folder against live data. Its code can be on a different schema.
 - **Migrations on live data:** `PMCL_ALLOW_MIGRATE=1 node cli.js get`, run from the live folder. It migrates an older db, backing up first. Without the flag, cli.js refuses an older db and writes nothing. A dev copy (`PMCL_DATA` set) migrates on open, so never point `PMCL_DATA` at the live folder.
 - The installed app also refuses to migrate an older db on open unless `PMCL_ALLOW_MIGRATE` is set (ERROR_LOG #36). Do not start the app on live data older than the code.
-- Status: `_base` and `PMCL_ALLOW_MIGRATE` are on `main` and shipped in v0.9.0.
 
 ## State shape
 Also `plan?` (schema 8), the Level 1 and 2 schedule, separate from the systems (DEV_PLAN_2026-12-22.md): `{holidays:[{date,name}], acts:[{id,p,name,kind:'bar'|'ms',level:1|2,start?,finish?,dur?,systemId?,nodeId?,milestoneId?}], ties:[{id,from,to,type:'FS'|'SS'|'FF',lag}], opps:[...], sets?:{a:[oppId],b:[oppId]}, changes:[Change], baselines:[...]}`. An opp = `{id,name,desc?,status,owner?,cost?,costNote?,scope?,decideSource:'act'|'date'|'file',decideRef?,decideBy?,leadDays?,decidedOn?,decidedBy?,applied?,archivedRev?,risks:[{id,desc?,likelihoodPct?,impact?,costLow?,costHigh?,mitigation?,owner?}],changes:[op]}` (ops and `applyOpps`/`approveOpp`/`revertOpp` in `logic.js`; `applied` keeps what approving changed, so it can be taken back). The schedule has its own baselines: `plan.changes` = pending (`planPending`), `plan.baselines` = `[{rev,date,note,acts,ties,holidays,opps,changes,decisions,milestones}]` (`approveBaseline`/`rejectPlan`); decided cards get `archivedRev` and leave the screen. Dates of an act are only what was typed; the rest is worked out by `planSchedule` in `logic.js` (never stored). `dur` is whole working days as text, `lag` a whole number (may be negative). A milestone's date is `start`. Over-constrained entries and loops are refused by `validate()`. A risk card is kept in `opps` too, with `kind:'risk'`: status Open, Mitigating, Mitigated or Realized; `likelihoodPct?`, `costLow?`, `costHigh?`, `actions?:[{id,desc?,owner?,due?,cost?,done?}]` (mitigating actions; no `risks`/`cost`). `changes` is the schedule impact if realized; `decideBy`/`decideSource` hold the date it is expected to be mitigated or realized, `decidedOn` when it was. `residual?:{likelihoodPct?,costLow?,costHigh?,schedule:'same'|'none'|'changes',changes?}` is the after-mitigation impact (`residualOf`/`asResidual`); `realizeAs:'residual'` applies that one when realized. Realized behaves like Approved (applies, `applied`), Mitigated like Rejected (`isApplied`/`isClosed` in `logic.js`).
@@ -48,19 +47,17 @@ Software tasks live in `BACKLOG.md` (checkbox list). Add/tick items there when a
 
 ## Layout
 - `index.html` UI (vanilla JS, no framework) · `logic.js` pure rules (levels, cycles, diff, validate; shared by app, cli, tests)
-- `main.js` Electron main (backup, outside-edit watcher) · `preload.js` · `cli.js` · `store.js` (tables <-> state object, migration; node:sqlite) · `backup.js`
-- `mcp-server.js` (stdio MCP server) · `mcp-tools.js` (its tools) · `bench.js` (speed check) · `build-browser.js` (browser package)
-- Tests: `test.js` (logic, store), `test-cli.js`, `test-page.js` (the page on a fake DOM, helpers in `test-lib.js`), `test-mcp.js`; `npm test` runs all four.
-- Run `npm test` after changing `logic.js`, `store.js` or `cli.js`. Node lives in `~/.local/node/bin` (on PATH via `~/.zprofile`).
+- `main.js` Electron main (backup, outside-edit watcher) · `preload.js` · `cli.js` · `store.js` (tables <-> state object, migration; node:sqlite) · `backup.js` · `test.js`
+- `mcp-server.js` (stdio) + `mcp-tools.js` (tool layer, same write guard as `cli.js set`) · `build-browser.js` (browser package: `index.html` + `logic.js`) · `bench.js` (speed check) · tests: `test.js` (logic, store), `test-cli.js`, `test-page.js` (page in a vm, helpers in `test-lib.js`), `test-mcp.js`, `test-win.js` (Windows-readiness checks that run on any OS, and the browser `fileApi` with fake pickers)
+- `npm test` runs all five test files. Run it after changing `logic.js`, `store.js`, `cli.js`, `mcp-*.js` or `index.html`. Node lives in `~/.local/node/bin` (on PATH via `~/.zprofile`).
 - Data: see "Folders and data" above; backups in `backups/` beside each db.
 - Electron has no `prompt()`; use `ask()`. Keep it simple: one file UI, no new dependencies without asking.
 
 ## Docs
-`ERROR_LOG.md` (known issues, fixed/won't-fix) · `FUTURE_IMPROVEMENTS.md` · `BACKLOG.md` (next tasks).
+`ERROR_LOG.md` (bugs: open, fixed, won't-fix) · `BACKLOG.md` (next tasks, open questions, done, future ideas). Open questions sit on their item.
 
 ## Run
-`npm start` (dev, dev data) · `npm run dist:mac` / `npm run dist:win` (installers; Windows builds need a Windows machine) · `npm run install:mac` (build, copy to `/Applications`, add to Dock).
-- `npm run bench` (times store and logic steps on a large system) · `npm run dist:browser` (browser package in `dist-browser/`).
+`npm start` (dev, dev data) · `npm run bench` (speed check; run on Mac and Windows and compare) · `npm run dist:browser` (browser package in `dist-browser/`) · `npm run dist:mac` / `npm run dist:win` (installers; Windows builds need a Windows machine) · `npm run install:mac` (build, copy to `/Applications`, add to Dock).
 - `npm run mcp` (MCP server, stdio, no dependency). Dev data by default; the live database is refused unless `PMCL_MCP_ALLOW_LIVE=1` is set (set only after ship).
 
 ## Feature workflow (every feature, in order)
@@ -77,7 +74,7 @@ Software tasks live in `BACKLOG.md` (checkbox list). Add/tick items there when a
    d. Update the live folder: `cd ../PM-Central-live && git checkout --detach main`.
    e. If the schema changed: from the live folder run `PMCL_ALLOW_MIGRATE=1 node cli.js get`. This runs the migration, which backs up first. Check the schema and node count.
    f. Install: `npm run install:mac` (from the code folder). Open the app and check the version and data.
-7. Docs: move the item in `BACKLOG.md` to Done with the version or branch that built it. Add new bugs to the Open table of `ERROR_LOG.md`; when a bug is fixed, move it to Fixed with the fix commit and branch. Update `FUTURE_IMPROVEMENTS.md` if it touches the item. Update `CLAUDE.md` if the data shape changed (schema number, state shape, storage).
+7. Docs: move the item in `BACKLOG.md` to Done with the version or branch that built it. Add new bugs to the Open table of `ERROR_LOG.md`; when a bug is fixed, move it to Fixed with the fix commit and branch. Update `CLAUDE.md` if the data shape changed (schema number, state shape, storage).
 8. Summary, in this format:
     - **Changed:** what was built or fixed
     - **Tests:** `npm test` result and what was checked in the app
