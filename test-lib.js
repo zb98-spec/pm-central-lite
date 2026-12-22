@@ -44,7 +44,7 @@ async function loadPage(opts = {}) {
     onReload: cb => { host.reload = cb; },
   };
   const ctx = {
-    document, api, console, dlg: makeEl(),
+    document, api, console, setTimeout, clearTimeout, dlg: makeEl(),
     alert: m => host.alerts.push(m),
     confirm: m => { host.confirms.push(m); return host.confirmAnswer; },
   };

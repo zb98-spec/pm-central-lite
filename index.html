@@ -329,7 +329,7 @@ const io = globalThis.api || fileApi; // Electron's preload sets window.api; the
 const $ = s => document.querySelector(s), main = $('#main');
 let S; // loaded from SQLite via Electron (main.js) at startup, see init at bottom
 let synced; // raw json string we believe is on disk; sent with each save as its conflict-check base
-let lastTog = null; // the last card switched by a click: a double-click puts it back, then opens it
+let cardWait = null; // a Schedule card clicked once: it switches after a moment unless a second click comes (then it opens instead)
 const uid = () => Math.random().toString(36).slice(2, 9);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const newSys = name => ({ id: uid(), name, nodes: [], baselines: [] });
@@ -1270,8 +1270,8 @@ function cardHTML(P, o, sc, onIds, today) {
   const on = onIds.includes(o.id), d = decideInfo(P, o, sc, today), t = riskTotals(o.risks), locked = isClosed(o), risk = o.kind === 'risk';
   const when = `<dd title="${esc(d.from)}" class="${d.flag === 'past' ? 'badc' : ''}" style="${d.flag === 'soon' ? 'color:#b45309;font-weight:600' : ''}">${d.date ? schDate(d.date) : '—'}${d.flag === 'past' ? (risk ? ' (passed: mitigated or realized?)' : ' (missed: check the days still count)') : d.flag === 'soon' ? ' (within 30 days)' : ''}${d.warn ? `<br><span class="badc">${esc(d.warn)}</span>` : ''}</dd>`;
   const clash = P.opps.filter(x => x !== o && onIds.includes(x.id) && oppConflict(P, x, o)).map(x => x.name);
-  return `<div class="opc ${risk ? 'risk' : ''} ${on ? 'on' : ''} ${o.status.replace(' ', '')}" data-act="${locked ? 'oppedit' : 'opptog'}" data-id="${esc(o.id)}" title="${locked ? 'Click to open' : 'Click to switch on or off, double-click to edit'}">
-    <div class="oph"><b>${risk ? '⚠ ' : ''}${esc(o.name)}</b>${locked ? `<span class="pill ${o.status === 'Approved' ? 'ac' : 'cl'}">${o.status}</span>` : `<button class="tog ${on ? 'on' : ''}" data-act="opptog" data-id="${esc(o.id)}">${on ? 'ON' : 'OFF'}</button>`}</div>
+  return `<div class="opc ${risk ? 'risk' : ''} ${on ? 'on' : ''} ${o.status.replace(' ', '')}" data-act="oppcard" data-id="${esc(o.id)}" title="${locked ? 'Double-click to open' : 'Click to switch on or off, double-click to open'}">
+    <div class="oph"><b>${risk ? '⚠ ' : ''}${esc(o.name)}</b>${locked ? `<span class="pill ${o.status === 'Approved' ? 'ac' : 'cl'}">${o.status}</span>` : `<button class="tog ${on ? 'on' : ''}">${on ? 'ON' : 'OFF'}</button>`}</div>
     <dl><dt>Status</dt><dd>${esc(o.status)}${o.decidedOn ? ` · ${schDate(o.decidedOn)}${o.decidedBy ? ' by ' + esc(o.decidedBy) : ''}` : ''}</dd>
     <dt>Owner</dt><dd>${esc(o.owner || '—')}</dd>
     <dt>${risk ? 'Expected by' : 'Decide by'}</dt>${when}
@@ -1288,7 +1288,7 @@ function compareBase(P, o) {
 }
 function compareCol(p, key, P, sc, today) {
   const o = schOpts(p), ids = setsOf()[key], base = compareBase(P, o), baseSc = base === P ? sc : planSchedule(base);
-  let set = setFor(o.mit ? asResidual(P) : P, ids, sc);
+  let set = setFor(P, ids, sc);
   if (base !== P) set = { ...set, gain: planGain(planCalendar(P.holidays), baseSc, set.sc, set.plan) }; // the figures are against what the chart shows
   const w = whatIf(base, baseSc, set), rows = planRows(w.view, o), range = ganttRange([baseSc, set.sc], today);
   const avail = (main.clientWidth || 1200) / cols() / 2 - 250, px = Math.max(1, Math.min(6, avail / ((Date.parse(range.t1) - Date.parse(range.t0)) / 864e5)));
@@ -1331,18 +1331,15 @@ function schBaseHTML(p, P) {
 function schHTML(p) {
   const P = { ...emptyPlan(), ...plan() }, o = schOpts(p), sc = planSchedule(P), today = localDay(), cmp = o.view === 'cmp', baseView = o.view === 'base', msView = o.view === 'ms', key = o.set || 'a';
   if (p.act && !P.acts.some(a => a.id === p.act)) p.act = null;
-  const zo = zoomOpts(p), flags = Object.keys(sc.issues).length, pxOf = r => { const days = (Date.parse(r.t1) - Date.parse(r.t0)) / 864e5; // fit: the whole range in the width left after the row list and the side bar
-    const z = zoomOpts(p);
-    return z.pxv || (z.zoom === 'f' ? Math.max(0.3, Math.min(12, ((main.clientWidth || 1200) / cols() - 430 - 290 - 40) / days)) : SCH_PX[z.zoom || 'm']); };
+  const zo = zoomOpts(p), flags = Object.keys(sc.issues).length, pxOf = () => zoomOpts(p).pxv || SCH_PX.m;
   const btn = (act, v, label, on) => `<button data-act="${act}" data-v="${v}" class="${on ? 'on' : ''}">${label}</button>`;
   let tools = `<div class="tb">${cmp ? (P.baselines.length ? `<span>Compare with ${btn('schvs', '', 'Working schedule', !o.vsBase)}${btn('schvs', '1', 'Official baseline', o.vsBase)}</span>` : '<span class="lv" style="margin:0">Grey: working schedule · green: what-if</span>')
       : `<button data-act="schadd" data-v="bar">+ Activity</button><button data-act="schadd" data-v="ms">+ Milestone</button>
     <button data-act="schedit" ${p.act ? '' : 'disabled'}>Edit</button><button data-act="schcopy" title="Copy the selected row and the rows under it (Ctrl/Cmd+C)" ${p.act ? '' : 'disabled'}>Copy</button><button data-act="schpaste" title="Paste after the selected row (Ctrl/Cmd+V)" ${schClip ? '' : 'disabled'}>Paste</button><button data-act="schin" title="Indent: put under the row above" ${p.act ? '' : 'disabled'}>→</button><button data-act="schout" title="Outdent" ${p.act ? '' : 'disabled'}>←</button>`}
     <span>${btn('schlv', '1', 'Level 1', o.lv1)}${btn('schlv', '2', 'Level 1 + 2', !o.lv1)}</span>
-    ${cmp ? '' : `<span title="Mouse wheel over the chart zooms too">${btn('schzoom', 'm', 'Month', !zo.pxv && (zo.zoom || 'm') === 'm')}${btn('schzoom', 'q', 'Quarter', !zo.pxv && zo.zoom === 'q')}${btn('schzoom', 'f', 'Fit', !zo.pxv && zo.zoom === 'f')}</span>${S.panes[1] === p ? btn('schlink', '', 'Match zoom', o.linked).replace('<button', '<button title="Use the first view\'s zoom and move both views together"') : ''}`}
-    ${openOpps(P).some(x => x.residual && !isClosed(x)) ? `<span title="What switched-on risks do to the schedule">Risks: ${btn('schmit', '', 'Unmitigated', !o.mit)}${btn('schmit', '1', 'After mitigation', o.mit)}</span>` : ''}
+    ${cmp ? '' : `<span title="Mouse wheel over the chart zooms too">${zo.pxv ? btn('schzoom', 'm', 'Reset zoom', false) : ''}</span>${S.panes[1] === p ? btn('schlink', '', 'Match zoom', o.linked).replace('<button', '<button title="Use the first view\'s zoom and move both views together"') : ''}`}
     ${cmp ? '' : `<select data-sch="cpto" title="Highlight in red the rows and ties that decide this milestone's date">${[['', 'Critical path to…'], ...P.acts.filter(a => a.kind === 'ms').map(a => [a.id, a.name || '(unnamed)'])].map(([v, l]) => `<option value="${esc(v)}" ${v === (o.cpto || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><!--cp-->`}
-    <button data-act="schties">${o.noties ? 'Show ties' : 'Hide ties'}</button><button data-act="schhol">Holidays (${P.holidays.length})</button>
+    <button data-act="schties">${o.noties ? 'Show ties' : 'Hide ties'}</button>
     ${flags ? `<span class="clash" title="Rows marked ⚠ draw no bar">${flags} row(s) need attention</span>` : ''}
     <span class="fin">${sc.finish ? 'Completion: ' + schDate(sc.finish) : ''}</span></div>`;
   const foot = `<div class="schfoot">${btn('schview', 'tl', 'Timeline', !cmp && !baseView && !msView)}${btn('schview', 'ms', 'Milestones', msView)}${btn('schview', 'cmp', 'Compare', cmp)}${btn('schview', 'base', `Baseline${planPending(P).length ? ` (${planPending(P).length})` : ''}`, baseView)}</div>`;
@@ -1351,7 +1348,7 @@ function schHTML(p) {
   let body;
   if (cmp) body = compareCol(p, 'a', P, sc, today) + compareCol(p, 'b', P, sc, today);
   else {
-    const ids = setsOf()[key], set = setFor(o.mit ? asResidual(P) : P, ids, sc), w = whatIf(P, sc, set), on = set.on.length > 0;
+    const ids = setsOf()[key], set = setFor(P, ids, sc), w = whatIf(P, sc, set), on = set.on.length > 0;
     const view = on ? w.view : P, vsc = on ? set.sc : sc, rows = planRows(view, o);
     const rng = ganttRange(on ? [sc, vsc] : [sc], today), px = o.pxcur = pxOf(rng);
     const crit = o.cpto && vsc.dates[o.cpto] ? criticalTo(view, vsc, o.cpto) : null;
@@ -1536,10 +1533,10 @@ document.addEventListener('click', e => { // buttons inside the activity card
 const PAPER = { letter: { w: 11, h: 8.5, name: '8.5 x 11' }, tabloid: { w: 17, h: 11, name: '11 x 17' } };
 function pdfHTML(P, o, today) {
   const paper = PAPER[o.paper] || PAPER.letter, W = Math.floor((paper.w - .8) * 96), H = Math.floor((paper.h - .8) * 96);
-  const sc = planSchedule(P), sets = { a: [], b: [], ...(P.sets || {}) }, Q = o.mit ? asResidual(P) : P, card = q => P.opps.find(x => x.id === q.id);
+  const sc = planSchedule(P), sets = { a: [], b: [], ...(P.sets || {}) }, Q = P, card = q => P.opps.find(x => x.id === q.id);
   const picks = [...(o.base ? [{ key: 'base', title: 'Base schedule', plan: P, sc, on: [] }] : []),
     ...['a', 'b'].filter(k => o[k]).map(k => { const set = oppSet(Q, sets[k], sc), w = whatIf(P, sc, set);
-      return { key: k, title: `What-if Set ${k.toUpperCase()}${o.mit ? ' (risks after mitigation)' : ''}`, plan: w.view, sc: set.sc, on: set.on, set, hi: w.hi, late: w.late, gone: w.gone }; })];
+      return { key: k, title: `What-if Set ${k.toUpperCase()}`, plan: w.view, sc: set.sc, on: set.on, set, hi: w.hi, late: w.late, gone: w.gone }; })];
   const included = x => (x.key === 'base' ? 'No cards' : x.on.length ? x.on.map(q => (q.kind === 'risk' ? 'Risk: ' : '') + q.name).join(', ') : 'No cards switched on');
   const head = (x, page) => `<div class="ph"><b>Level 1 and 2 schedule: ${esc(x ? x.title : 'Summary')}</b><span>Printed ${schDate(today)}${page ? ` · page ${page}` : ''}</span></div>
     ${x ? `<div class="inc">Cards: ${esc(included(x))}</div>
@@ -1896,6 +1893,7 @@ const byIdName = (s, id) => s.nodes.find(n => n.id === id)?.name || '';
 function paneHTML(p) {
   const s = sysOf(p); p.sys = s.id;
   if (p.sel && !s.nodes.some(n => n.id === p.sel)) p.sel = null;
+  if (S.tab === 'wbs' && p.focusBack && p.sel && p.sel !== p.focusId) { p.focusId = p.sel; applyFocus(p, s); } // in Focus, clicking another item moves the focus to it
   if (S.tab === 'sch') return schHTML(p);
   const sysBar = S.tab === 'wbs' ? `<div class="ph"><select data-act="sys">${S.systems.map(x => `<option value="${x.id}" ${x.id === s.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
     <button data-act="newsys">+ System</button><button data-act="rensys">Rename</button><button data-act="delsys">Delete</button><span class="rev">Rev ${s.baselines.length + 1}</span></div>`
@@ -2160,8 +2158,8 @@ async function run(act, a) {
     case 'sum': p.nosum = !p.nosum; break;
     case 'band': p.bands ||= {}; p.bands[a.dataset.band] ? delete p.bands[a.dataset.band] : p.bands[a.dataset.band] = 1; break;
     case 'schadd': { const x = plan().acts.find(q => q.id === p.act); return openActCard(null, a.dataset.v, x?.p || ''); } // a new row goes beside the selected one
-    case 'schsel': if (p.act === id) { render(); return openActCard(id); } p.act = id; break; // a second click opens the card
-    case 'schbar': if (!plan().acts.some(x => x.id === id)) return; p.act = id; render(); return openActCard(id); // a bar that only exists in a what-if is edited on its card
+    case 'schsel': p.act = id; break; // a click selects the row; a double-click opens its card (see the click handler)
+    case 'schbar': if (!plan().acts.some(x => x.id === id)) return; p.act = id; break; // a bar that only exists in a what-if has no row to select
     case 'schedit': return p.act && openActCard(p.act);
     case 'schcopy': return schCopy(p);
     case 'schpaste': return schPaste(p);
@@ -2169,9 +2167,7 @@ async function run(act, a) {
     case 'schlv': schOpts(p).lv1 = a.dataset.v === '1'; break;
     case 'schzoom': { const z = zoomOpts(p); z.zoom = a.dataset.v; delete z.pxv; break; }
     case 'schlink': schOpts(p).linked = !schOpts(p).linked; break;
-    case 'schmit': schOpts(p).mit = a.dataset.v === '1'; break;
     case 'schties': schOpts(p).noties = !schOpts(p).noties; break;
-    case 'schhol': return openHolCard();
     case 'settings': return openSettings();
     case 'msedit': return openMsCard();
     case 'schsnap': S.plan = approveBaseline(plan(), pe.querySelector('.note').value.trim(), new Date().toISOString(), localDay()); break;
@@ -2186,7 +2182,7 @@ async function run(act, a) {
     case 'schview': schOpts(p).view = a.dataset.v; break;
     case 'schset': schOpts(p).set = a.dataset.v; break;
     case 'schvs': schOpts(p).vsBase = a.dataset.v === '1'; break;
-    case 'opptog': { const key = a.dataset.v || schOpts(p).set || 'a', did = toggleOpp(key, id); lastTog = did ? { id, key } : null; if (!did) return; break; }
+    case 'opptog': { const key = a.dataset.v || schOpts(p).set || 'a'; if (!toggleOpp(key, id)) return; break; }
     case 'oppadd': return openOppCard(null);
     case 'riskcard': return openOppCard(null, 'risk');
     case 'oppedit': return openOppCard(id);
@@ -2353,9 +2349,15 @@ document.addEventListener('click', e => { // the File menu closes after a pick o
     if (n) { p.sel = n.id; render(); return openCard(p, n); }
     return;
   }
-  if (e.detail === 2 && a.dataset.act === 'opptog' && a.classList.contains('opc')) { // double-click on a card: undo the first click's switch, open the card
-    if (lastTog?.id === a.dataset.id) toggleOpp(lastTog.key, lastTog.id);
-    lastTog = null; render(); return openOppCard(a.dataset.id);
+  if (a.dataset.act === 'oppcard') { // a Schedule card: one click switches it on or off (after a moment), a double-click opens it and switches nothing
+    const wait = cardWait; clearTimeout(wait?.t); cardWait = null;
+    if (e.detail >= 2 && wait?.a === a) return openOppCard(a.dataset.id);
+    if (e.detail >= 2) return; // a quick click on another card, or a third click: not a switch
+    cardWait = { a, t: setTimeout(() => { cardWait = null; if (a.isConnected) run('opptog', a); }, 250) };
+    return;
+  }
+  if (e.detail === 2 && (a.dataset.act === 'schsel' || a.dataset.act === 'schbar') && plan().acts.some(x => x.id === a.dataset.id)) { // a Schedule row or bar: double-click opens its card
+    const p = S.panes[+a.closest('[data-pane]').dataset.pane]; p.act = a.dataset.id; render(); return openActCard(a.dataset.id);
   }
   run(a.dataset.act, a);
 });

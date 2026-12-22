@@ -855,12 +855,62 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.deepEqual(p.state().plan.opps[0].residual, { schedule: 'none', likelihoodPct: 10, costLow: 100, costHigh: 500 });
     assert(p.ev(`toggleOpp('a', '${r.id}')`));
     h = p.ev('schHTML(S.panes[0])'); assert(h.includes('After mitigation: 10% (Low)') && h.includes('Jan 29') && h.includes('1 risk, highest Medium'));
-    p.ev('S.panes[0].sch.mit = true'); h = p.ev('schHTML(S.panes[0])'); assert(h.includes('1 risk, highest Low'), 'the set uses the smaller risk');
+    h = p.ev('schHTML(S.panes[0])'); assert(!h.includes('Unmitigated') && !h.includes('data-act="schmit"'), 'the unmitigated / after-mitigation switch is gone from the toolbar');
     const pdf = p.ev(`pdfHTML(S.plan, { reg: true, paper: 'letter' }, '2027-01-04')`);
     assert(pdf.includes('Risk register') && pdf.includes('+5d<br>→ 0d') && pdf.includes('Visit the mill') && !pdf.includes('What-if'));
     assert.deepEqual(p.host.alerts, []);
   });
 
+  await run('Schedule cards: one click switches on or off, a double-click opens the card and switches nothing, closed cards only open (no mix of settings gets it wrong)', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'b', p:'', name:'Steel', kind:'bar', dur:'10'}], ties: [{id:'t1', from:'a', to:'b', type:'FS', lag:0}],
+      opps: [{ id: 'o1', name: 'Night shift', status: 'Open', decideSource: 'date', risks: [], changes: [{ op: 'dur', act: 'b', dur: '5' }] },
+             { id: 'r1', kind: 'risk', name: 'Late steel', status: 'Open', decideSource: 'date', changes: [{ op: 'dur', act: 'b', dur: '15' }] },
+             { id: 'x1', name: 'Old idea', status: 'Rejected', decideSource: 'date', risks: [], changes: [] }] }; commit()`);
+    p.ev('var __opened = []; openOppCard = id => __opened.push(id)');
+    const wait = () => new Promise(r => setTimeout(r, 330));
+    const el = id => ({ dataset: { act: 'oppcard', id }, tagName: 'DIV', isConnected: true, closest(s) { return s === '[data-pane]' ? { dataset: { pane: '0' } } : s === '[data-act]' ? this : null; } });
+    const click = (a, detail) => p.fire('click', { target: a, detail });
+    const on = () => p.state().plan.sets?.a || [], opened = () => p.ev('__opened.slice()');
+    const h = p.ev('schHTML(S.panes[0])');
+    assert(h.includes('data-act="oppcard" data-id="o1"') && h.includes('data-act="oppcard" data-id="x1"') && !/data-act="(opptog|oppedit)"/.test(h.replace(/<button data-act="opptog" data-v="[ab]"[^>]*>/g, '')), 'every card, open or closed, uses the one click rule; the ON/OFF button has no click rule of its own');
+    for (const bad of ['Holidays (', '>Quarter<', '>Fit<', '>Month<']) assert(!h.includes(bad), bad + ' is gone');
+    let a = el('o1'); click(a, 1); assert.deepEqual(on(), [], 'nothing happens until the double-click window has passed'); await wait();
+    assert.deepEqual(on(), ['o1'], 'one click: on'); assert.deepEqual(opened(), []);
+    click(a, 1); await wait(); assert.deepEqual(on(), [], 'one click: off again');
+    click(a, 1); click(a, 2); await wait(); assert.deepEqual(on(), [], 'a double-click switches nothing'); assert.deepEqual(opened(), ['o1'], 'and opens the card');
+    p.ev('__opened.length = 0');
+    a = el('x1'); click(a, 1); await wait(); assert.deepEqual(on(), [], 'a closed card does not switch'); assert.deepEqual(opened(), [], 'and one click does not open it');
+    click(a, 1); click(a, 2); assert.deepEqual(opened(), ['x1'], 'a double-click opens a closed card');
+    p.ev('__opened.length = 0');
+    const b = el('r1'), c = el('o1'); click(b, 1); click(c, 2); await wait(); assert.deepEqual(on(), [], 'a quick click on another card is neither a switch nor an open'); assert.deepEqual(opened(), []);
+    click(b, 1); click(b, 2); click(b, 3); await wait(); assert.deepEqual(on(), [], 'a third click does not switch it back'); assert.deepEqual(opened(), ['r1']);
+    // the switch on the Compare view keeps working: a chip is a plain button
+    const chip = { dataset: { act: 'opptog', v: 'a', id: 'o1' }, tagName: 'BUTTON', closest(s) { return s === '[data-pane]' ? { dataset: { pane: '0' } } : s === '[data-act]' ? this : null; } };
+    click(chip, 1); assert.deepEqual(on(), ['o1'], 'a Compare chip switches at once');
+  });
+  await run('Schedule rows and bars: one click selects, a double-click opens the card', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}] }; commit()`);
+    p.ev('var __acts = []; openActCard = id => __acts.push(id)');
+    for (const act of ['schsel', 'schbar']) {
+      const a = { dataset: { act, id: 'a' }, tagName: act === 'schbar' ? 'g' : 'DIV', closest(s) { return s === '[data-pane]' ? { dataset: { pane: '0' } } : s === '[data-act]' ? this : null; } };
+      p.ev('S.panes[0].act = null; __acts.length = 0');
+      p.fire('click', { target: a, detail: 1 }); assert.equal(p.ev('S.panes[0].act'), 'a', act + ': selected'); assert.deepEqual(p.ev('__acts.slice()'), [], act + ': one click opens nothing');
+      p.fire('click', { target: a, detail: 2 }); assert.deepEqual(p.ev('__acts.slice()'), ['a'], act + ': double-click opens the card');
+    }
+  });
+  await run('WBS Focus: clicking another item moves the focus to it', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.tab = 'wbs'; S.panes[0].sel = 'w3'; wbsFocus(S.panes[0], S.systems[0])");
+    assert.equal(p.ev('S.panes[0].focusId'), 'w3'); assert(p.ev('S.panes[0].collapsed.w1'), 'the other branch is folded');
+    p.ev("S.panes[0].sel = 'd2'; paneHTML(S.panes[0])");
+    assert.equal(p.ev('S.panes[0].focusId'), 'd2', 'a click on a deliverable moves the focus'); assert(p.ev('S.panes[0].focusBack'), 'still in Focus');
+    assert(!p.ev('S.panes[0].collapsed.w1') && p.ev('S.panes[0].collapsed.w3'), 'its branch is open and the one it left is folded');
+    p.ev("S.panes[0].sel = 'w1'; paneHTML(S.panes[0])"); assert.equal(p.ev('S.panes[0].focusId'), 'w1', 'and on an element on its path');
+    p.ev("wbsFocus(S.panes[0], S.systems[0])"); assert(!p.ev('S.panes[0].focusBack'), 'the button leaves Focus; the old folds come back');
+    p.ev("S.panes[0].sel = 'd3'; paneHTML(S.panes[0])"); assert.equal(p.ev('S.panes[0].focusId'), undefined, 'outside Focus a click changes nothing about folds');
+  });
   await run('overview: overdue risks and actions and upcoming decisions, only when there are open cards', async () => {
     const p = await loadPage({ loaded: sample() });
     assert(!p.ev("S.tab = 'ov'; ovHTML(S.panes[0])").includes('Opportunity decisions'));
