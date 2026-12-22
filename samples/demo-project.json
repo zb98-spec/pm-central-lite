@@ -3680,6 +3680,107 @@
     "costNote": "Saving against self-performed bypass",
     "scope": "Bypass design moves to the vendor",
     "decideBy": "2026-12-12"
+   },
+   {
+    "id": "jlwcxpb",
+    "name": "High water table floods the excavation",
+    "status": "Mitigating",
+    "decideSource": "act",
+    "changes": [
+     {
+      "op": "dur",
+      "act": "qwe7iw4",
+      "dur": "30"
+     }
+    ],
+    "desc": "Dewatering cannot keep up and the excavation stalls.",
+    "owner": "Ray Delgado",
+    "likelihoodPct": 55,
+    "costLow": 40000,
+    "costHigh": 120000,
+    "scope": "Added dewatering wells",
+    "decideRef": "qwe7iw4",
+    "leadDays": 5,
+    "actions": [
+     {
+      "id": "h2510yo",
+      "desc": "Pump test before mobilization",
+      "owner": "Tomasz Kowal",
+      "due": "2026-12-16",
+      "cost": 8000,
+      "done": true
+     },
+     {
+      "id": "qpjopiq",
+      "desc": "Price a standby well point system",
+      "owner": "Ray Delgado",
+      "due": "2026-12-30",
+      "cost": 3000
+     }
+    ],
+    "kind": "risk"
+   },
+   {
+    "id": "ncwpb17",
+    "name": "MCC delivery slips",
+    "status": "Open",
+    "decideSource": "date",
+    "changes": [
+     {
+      "op": "dur",
+      "act": "enl7qjw",
+      "dur": "120"
+     }
+    ],
+    "desc": "The switchgear vendor is running behind on breakers.",
+    "owner": "Grace Liu",
+    "likelihoodPct": 35,
+    "costLow": 15000,
+    "costHigh": 45000,
+    "scope": "Temporary power for testing",
+    "decideBy": "2027-01-16",
+    "actions": [
+     {
+      "id": "q2dtghz",
+      "desc": "Visit the vendor factory",
+      "owner": "Elena Marsh",
+      "due": "2026-12-20",
+      "cost": 2500
+     },
+     {
+      "id": "ja2mk69",
+      "desc": "Order long-lead breakers directly",
+      "owner": "Grace Liu",
+      "due": "2027-01-06",
+      "cost": 22000
+     }
+    ],
+    "kind": "risk"
+   },
+   {
+    "id": "qt23aus",
+    "name": "Building permit comments delay mobilization",
+    "status": "Mitigated",
+    "decideSource": "date",
+    "changes": [],
+    "desc": "The county asks for a second review round.",
+    "owner": "Dana Whitfield",
+    "likelihoodPct": 15,
+    "costLow": 0,
+    "costHigh": 20000,
+    "decidedOn": "2026-12-17",
+    "decidedBy": "Dana Whitfield",
+    "decideBy": "2026-12-17",
+    "actions": [
+     {
+      "id": "aqp6yrb",
+      "desc": "Pre-submittal meeting with the county",
+      "owner": "Tomasz Kowal",
+      "due": "2026-12-02",
+      "done": true
+     }
+    ],
+    "kind": "risk"
    }
   ],
   "changes": [
@@ -3748,6 +3849,36 @@
     "item": "ud5th88",
     "code": "",
     "name": "Opportunity Vendor-designed bypass pumping",
+    "kind": "added",
+    "field": null,
+    "old": null,
+    "new": null
+   },
+   {
+    "at": "2026-12-19T14:10:00.000Z",
+    "item": "jlwcxpb",
+    "code": "",
+    "name": "Risk High water table floods the excavation",
+    "kind": "added",
+    "field": null,
+    "old": null,
+    "new": null
+   },
+   {
+    "at": "2026-12-19T14:10:00.000Z",
+    "item": "ncwpb17",
+    "code": "",
+    "name": "Risk MCC delivery slips",
+    "kind": "added",
+    "field": null,
+    "old": null,
+    "new": null
+   },
+   {
+    "at": "2026-12-19T14:10:00.000Z",
+    "item": "qt23aus",
+    "code": "",
+    "name": "Risk Building permit comments delay mobilization",
     "kind": "added",
     "field": null,
     "old": null,
@@ -4366,7 +4497,8 @@
     "lkoviro"
    ],
    "b": [
-    "6o2b389"
+    "6o2b389",
+    "jlwcxpb"
    ]
   }
  }

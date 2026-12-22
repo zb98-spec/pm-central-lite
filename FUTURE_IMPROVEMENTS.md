@@ -55,4 +55,5 @@ Ordered roughly by value for a one-person tool. Items already in `BACKLOG.md` ar
 - Full activity import from P6 or Project (today only decide-by dates are read)
 - Roll schedule baselines into project baselines (needs a mapping: the schedule covers the whole project, project baselines are per system)
 - PDF: tie arrows between rows that fall on different pages are not drawn
+- Risk cards: show residual impact after mitigation, and a likelihood-weighted completion date
 - Storage: the schedule is one JSON value; move to tables if saves get slow on a large one

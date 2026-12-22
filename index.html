@@ -206,13 +206,14 @@ td input,td select{width:100%}
 .schcol .schl{width:230px}.schcol .schh,.schcol .schr{grid-template-columns:minmax(0,1fr) 44px}
 .schcol .sum-box{padding:6px 10px;border-bottom:1px solid #e3e6ec;font-size:12px}
 .sum-box .big{font-size:18px;font-weight:700;margin-right:8px}.good{color:#177a37;font-weight:600}.badc{color:#b42318;font-weight:600}
-.sum-box .opchk{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;max-height:58px;overflow:auto}
+.sum-box .opchk{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;max-height:92px;overflow:auto}
 .sum-box .opchk button.on,.opc .tog.on{background:#177a37;border-color:#177a37;color:#fff}
 .schside{width:290px;flex:none;border-left:1px solid #e3e6ec;overflow:auto;padding:8px;font-size:12px;background:#f8f9fb}
 .opc{border:1px solid #d5d8e0;border-radius:6px;background:#fff;padding:6px 8px;margin-top:6px;cursor:pointer}
-.opc.on,.opc.Approved{border-color:#177a37;background:#eef8f0}.opc.Rejected{opacity:.65}
+.opc.on,.opc.Approved{border-color:#177a37;background:#eef8f0}.opc.Rejected,.opc.Mitigated{opacity:.65}
+.opc.risk{border-left:4px solid #b42318}.opc.risk.on,.opc.risk.Realized{border-color:#b42318;background:#fdf0ef}.opc.risk .tog.on,.sum-box .opchk button.risk.on{background:#b42318;border-color:#b42318}
 .opc .oph{display:flex;gap:6px;align-items:center}.opc .oph b{flex:1;font-size:13px}.opc .tog{font-size:11px;padding:0 8px}
-.opc dl{display:grid;grid-template-columns:62px minmax(0,1fr);gap:1px 6px;margin:4px 0 0}.opc dt{color:#667}.opc dd{margin:0}
+.opc dl{display:grid;grid-template-columns:72px minmax(0,1fr);gap:1px 6px;margin:4px 0 0}.opc dt{color:#667}.opc dd{margin:0}
 .schfoot{flex:none;display:flex;justify-content:flex-end;gap:6px;padding:6px 8px;border-top:1px solid #e3e6ec}
 .schfoot button.on,.schside .sum-box button.on{background:#1f2a44;color:#fff}
 #card .rk{border:1px solid #e3e6ec;border-radius:4px;padding:6px;margin:4px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px}
@@ -1011,13 +1012,13 @@ function ganttSVG(rows, P, sc, o) {
     }
     if (d) {
       const b = span(d), w = Math.max(b.x2 - b.x1, 3);
-      const hi = o.hi?.has(r.a.id);
-      if (d.ms) g += `<path d="M${b.x1} ${top + 6}l7 7l-7 7l-7-7z" fill="${hi ? '#177a37' : '#1f2a44'}"/><text x="${b.x1 + 10}" y="${top + 17}" font-size="10" fill="#1f2430">${schDate(d.start)}</text>`;
-      else if (d.summary) g += `<path d="M${b.x1} ${top + 8}h${w}v10l-5-4h${-(w - 10)}l-5 4z" fill="${hi ? '#0f5c28' : '#1f2a44'}"/>`;
-      else g += `<rect x="${b.x1}" y="${top + 6}" width="${w}" height="14" rx="3" fill="${hi ? '#177a37' : levelOf(r.a, r.depth) === 1 ? '#3b5998' : '#7f9bd1'}"/>${w > 34 ? `<text x="${b.x1 + 5}" y="${top + 17}" font-size="10" fill="#fff">${d.dur}d</text>` : ''}`;
+      const hi = o.hi?.has(r.a.id), late = o.late?.has(r.a.id);
+      if (d.ms) g += `<path d="M${b.x1} ${top + 6}l7 7l-7 7l-7-7z" fill="${late ? '#b42318' : hi ? '#177a37' : '#1f2a44'}"/><text x="${b.x1 + 10}" y="${top + 17}" font-size="10" fill="#1f2430">${schDate(d.start)}</text>`;
+      else if (d.summary) g += `<path d="M${b.x1} ${top + 8}h${w}v10l-5-4h${-(w - 10)}l-5 4z" fill="${late ? '#8f1c13' : hi ? '#0f5c28' : '#1f2a44'}"/>`;
+      else g += `<rect x="${b.x1}" y="${top + 6}" width="${w}" height="14" rx="3" fill="${late ? '#b42318' : hi ? '#177a37' : levelOf(r.a, r.depth) === 1 ? '#3b5998' : '#7f9bd1'}"/>${w > 34 ? `<text x="${b.x1 + 5}" y="${top + 17}" font-size="10" fill="#fff">${d.dur}d</text>` : ''}`;
       body += `<g data-act="schbar" data-id="${esc(r.a.id)}"><title>${esc(actName(r.a))}\n${schDate(d.start)}${d.ms ? '' : ` to ${schDate(d.finish)} · ${d.dur} working days`}</title>${g}</g>`;
     } else body += g;
-    if (LW) body += `<rect x="0" y="${top}" width="${LW - 2}" height="${SCH_ROW - 1}" fill="${o.hi?.has(r.a.id) ? '#e6f4ea' : '#fff'}"/><text x="${4 + (r.depth - 1) * 12}" y="${top + 17}" font-size="11" font-weight="${r.kids ? 700 : 400}" fill="#1f2430">${esc(r.code + '  ' + clip(actName(r.a), 34 - r.depth * 2))}</text><text x="${LW - 128}" y="${top + 17}" font-size="10" fill="#475467">${d ? schDate(d.start) : ''}</text><text x="${LW - 64}" y="${top + 17}" font-size="10" fill="#475467">${d && !d.ms ? schDate(d.finish) : ''}</text>`;
+    if (LW) body += `<rect x="0" y="${top}" width="${LW - 2}" height="${SCH_ROW - 1}" fill="${o.late?.has(r.a.id) ? '#fdecea' : o.hi?.has(r.a.id) ? '#e6f4ea' : '#fff'}"/><text x="${4 + (r.depth - 1) * 12}" y="${top + 17}" font-size="11" font-weight="${r.kids ? 700 : 400}" fill="#1f2430">${esc(r.code + '  ' + clip(actName(r.a), 34 - r.depth * 2))}</text><text x="${LW - 128}" y="${top + 17}" font-size="10" fill="#475467">${d ? schDate(d.start) : ''}</text><text x="${LW - 64}" y="${top + 17}" font-size="10" fill="#475467">${d && !d.ms ? schDate(d.finish) : ''}</text>`;
   });
   const defs = '<defs><marker id="scha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8a93a6"/></marker></defs>';
   return { head: months, body: defs + body, width: W, height: H };
@@ -1030,7 +1031,7 @@ function ganttHTML(P, sc, rows, o) {
     const moved = o.base && d && was ? planDays(o.cal, was.finish, d.finish) : 0;
     const cells = o.compact ? `<span class="${moved < 0 ? 'good' : moved > 0 ? 'badc' : ''}" title="Working days the finish moves">${moved ? (moved > 0 ? '+' : '') + moved + 'd' : ''}</span>`
       : `<span>${d && !d.ms ? d.dur + 'd' : ''}</span><span title="${was && d && was.start !== d.start ? 'Was ' + schDate(was.start) : ''}">${d ? schDate(d.start) : ''}</span><span title="${was && d && was.finish !== d.finish ? 'Was ' + schDate(was.finish) : ''}">${d && !d.ms ? schDate(d.finish) : ''}</span>`;
-    return `<div class="schr ${r.kids ? 'sum' : ''} ${o.sel === r.a.id ? 'sel' : ''}" ${o.compact || gone ? '' : `data-act="schsel" data-id="${esc(r.a.id)}"`} ${o.drag && !gone ? 'draggable="true"' : ''} style="${hi ? 'background:#e6f4ea' : ''}">
+    return `<div class="schr ${r.kids ? 'sum' : ''} ${o.sel === r.a.id ? 'sel' : ''}" ${o.compact || gone ? '' : `data-act="schsel" data-id="${esc(r.a.id)}"`} ${o.drag && !gone ? 'draggable="true"' : ''} style="${o.late?.has(r.a.id) ? 'background:#fdecea' : hi ? 'background:#e6f4ea' : ''}">
       <span class="nm" style="padding-left:${(r.depth - 1) * (o.compact ? 9 : 14)}px" title="${esc(bad ? bad.msg : actName(r.a))}">${r.kids ? `<span class="chev" data-act="schtog" data-id="${esc(r.a.id)}">${o.closed?.[r.a.id] ? '▸' : '▾'}</span>` : '<span class="chev"></span>'}<span class="code">${r.code}</span>${r.a.kind === 'ms' ? '◆ ' : ''}${gone ? `<s>${esc(actName(r.a))}</s> (removed)` : esc(actName(r.a))}${bad && !gone ? ` <span class="flag">⚠ ${esc(bad.msg)}</span>` : ''}</span>${cells}</div>`;
   }).join('');
   return `<div class="schw"><div class="schl"><div class="schh">${o.compact ? '<span>Activity</span><span>Moved</span>' : '<span>Activity</span><span>Days</span><span>Start</span><span>Finish</span>'}</div>${list}</div>
@@ -1040,12 +1041,13 @@ function ganttHTML(P, sc, rows, o) {
 function whatIf(base, baseSc, set) {
   const have = new Set(set.plan.acts.map(a => a.id)), acts = [...set.plan.acts], gone = new Set();
   base.acts.forEach((a, i) => { if (!have.has(a.id)) { acts.splice(Math.min(i, acts.length), 0, a); gone.add(a.id); } });
-  const hi = new Set();
+  const hi = new Set(), late = new Set(); // late: finishes later than the base (a risk at work)
   for (const a of set.plan.acts) {
     const d = set.sc.dates[a.id], w = baseSc.dates[a.id];
     if (set.changed.has(a.id) || d?.start !== w?.start || d?.finish !== w?.finish) hi.add(a.id);
+    if (d && (!w || d.finish > w.finish)) late.add(a.id);
   }
-  return { view: { ...set.plan, acts }, hi, gone };
+  return { view: { ...set.plan, acts }, hi, gone, late };
 }
 // ---- Opportunity cards and the two what-if sets ----
 const setsOf = () => ({ a: [], b: [], ...(plan().sets || {}) });
@@ -1066,7 +1068,7 @@ function setFor(P, ids, sc) {
 }
 function toggleOpp(key, id) {
   const P = plan(), sets = setsOf(), list = sets[key], o = P.opps.find(x => x.id === id);
-  if (!o || o.status === 'Approved' || o.status === 'Rejected') return false;
+  if (!o || isClosed(o)) return false;
   if (list.includes(id)) sets[key] = list.filter(x => x !== id);
   else {
     const clash = P.opps.find(x => list.includes(x.id) && oppConflict(P, x, o));
@@ -1085,29 +1087,39 @@ function setSummary(set, sc, vsBase) {
 }
 // A card's own effect on the working schedule, and the pair it needs when it gains nothing alone
 function cardSchedule(P, o, sc, onIds) {
-  if (o.status === 'Approved') return `Applied: ${gainText(o.applied?.gain?.finish || 0).toLowerCase()}`;
+  if (isApplied(o)) return `${o.kind === 'risk' ? 'In the schedule' : 'Applied'}: ${gainText(o.applied?.gain?.finish || 0).toLowerCase()}`;
   if (!(o.changes || []).length) return 'Notes only';
-  const alone = setFor(P, [o.id], sc), g = o.status === 'Rejected' ? planGain(planCalendar(P.holidays), sc, planSchedule(applyOpps(P, [o]).plan), P).finish : alone.gain.finish;
+  const alone = setFor(P, [o.id], sc), g = isClosed(o) ? planGain(planCalendar(P.holidays), sc, planSchedule(applyOpps(P, [o]).plan), P).finish : alone.gain.finish;
   let t = gainText(g) + perDay(o.cost, g);
-  if (!g) for (const id of onIds) {
+  if (!g && o.kind !== 'risk') for (const id of onIds) {
     if (id === o.id) continue;
     const other = setFor(P, [id], sc), both = setFor(P, [id, o.id], sc);
     if (both.gain.finish > other.gain.finish) { t += ` alone. With “${other.on[0]?.name}”: ${gainText(both.gain.finish)}${perDay(both.cost, both.gain.finish)} for the pair`; break; }
   }
   return esc(t);
 }
+// Mitigating actions in one line: how many are done, what they cost, and the next one due
+function actionText(o, today) {
+  const all = o.actions || [], open = all.filter(m => !m.done).sort((a, b) => ((a.due || '9999') < (b.due || '9999') ? -1 : 1)), cost = all.reduce((n, m) => n + (m.cost || 0), 0), next = open[0];
+  if (!all.length) return 'None listed';
+  return `${all.length - open.length} of ${all.length} done${cost ? ' · ' + money(cost) : ''}${next ? `<br>Next: ${esc(next.desc || 'Action')}${next.due ? ` <span class="${next.due < today ? 'badc' : ''}">(${next.due < today ? 'overdue, ' : ''}due ${schDate(next.due)})</span>` : ''}` : ''}`;
+}
+const likeText = o => (o.likelihoodPct === undefined ? '—' : `${o.likelihoodPct}% (${riskRating(o.likelihoodPct)})`);
+const rangeText = o => (o.costLow === undefined && o.costHigh === undefined ? '—' : moneyRange(o.costLow ?? o.costHigh, o.costHigh ?? o.costLow));
 function cardHTML(P, o, sc, onIds, today) {
-  const on = onIds.includes(o.id), d = decideInfo(P, o, sc, today), t = riskTotals(o.risks), locked = o.status === 'Approved' || o.status === 'Rejected';
+  const on = onIds.includes(o.id), d = decideInfo(P, o, sc, today), t = riskTotals(o.risks), locked = isClosed(o), risk = o.kind === 'risk';
+  const when = `<dd title="${esc(d.from)}" class="${d.flag === 'past' ? 'badc' : ''}" style="${d.flag === 'soon' ? 'color:#b45309;font-weight:600' : ''}">${d.date ? schDate(d.date) : '—'}${d.flag === 'past' ? (risk ? ' (passed: mitigated or realized?)' : ' (missed: check the days still count)') : d.flag === 'soon' ? ' (within 30 days)' : ''}${d.warn ? `<br><span class="badc">${esc(d.warn)}</span>` : ''}</dd>`;
   const clash = P.opps.filter(x => x !== o && onIds.includes(x.id) && oppConflict(P, x, o)).map(x => x.name);
-  return `<div class="opc ${on ? 'on' : ''} ${o.status.replace(' ', '')}" data-act="oppedit" data-id="${esc(o.id)}">
-    <div class="oph"><b>${esc(o.name)}</b>${locked ? `<span class="pill ${o.status === 'Approved' ? 'ac' : 'cl'}">${o.status}</span>` : `<button class="tog ${on ? 'on' : ''}" data-act="opptog" data-id="${esc(o.id)}">${on ? 'ON' : 'OFF'}</button>`}</div>
+  return `<div class="opc ${risk ? 'risk' : ''} ${on ? 'on' : ''} ${o.status.replace(' ', '')}" data-act="oppedit" data-id="${esc(o.id)}">
+    <div class="oph"><b>${risk ? '⚠ ' : ''}${esc(o.name)}</b>${locked ? `<span class="pill ${o.status === 'Approved' ? 'ac' : 'cl'}">${o.status}</span>` : `<button class="tog ${on ? 'on' : ''}" data-act="opptog" data-id="${esc(o.id)}">${on ? 'ON' : 'OFF'}</button>`}</div>
     <dl><dt>Status</dt><dd>${esc(o.status)}${o.decidedOn ? ` · ${schDate(o.decidedOn)}${o.decidedBy ? ' by ' + esc(o.decidedBy) : ''}` : ''}</dd>
     <dt>Owner</dt><dd>${esc(o.owner || '—')}</dd>
-    <dt>Decide by</dt><dd title="${esc(d.from)}" class="${d.flag === 'past' ? 'badc' : ''}" style="${d.flag === 'soon' ? 'color:#b45309;font-weight:600' : ''}">${d.date ? schDate(d.date) : '—'}${d.flag === 'past' ? ' (missed: check the days still count)' : d.flag === 'soon' ? ' (within 30 days)' : ''}${d.warn ? `<br><span class="badc">${esc(d.warn)}</span>` : ''}</dd>
-    <dt>Cost</dt><dd>${o.cost === undefined ? '—' : (o.cost > 0 ? '+' : '') + money(o.cost)}${o.costNote ? ` <span style="color:#667">${esc(o.costNote)}</span>` : ''}</dd>
+    <dt>${risk ? 'Expected by' : 'Decide by'}</dt>${when}
+    ${risk ? `<dt>Likelihood</dt><dd>${likeText(o)}</dd>` : ''}
+    <dt>Cost</dt><dd>${risk ? rangeText(o) : o.cost === undefined ? '—' : (o.cost > 0 ? '+' : '') + money(o.cost)}${o.costNote ? ` <span style="color:#667">${esc(o.costNote)}</span>` : ''}</dd>
     <dt>Schedule</dt><dd>${cardSchedule(P, o, sc, onIds)}${clash.length && !on ? `<br><span class="badc">Conflicts with ${esc(clash.join(', '))}</span>` : ''}</dd>
     <dt>Scope</dt><dd>${esc(o.scope || '—')}</dd>
-    <dt>Risk</dt><dd>${riskText(t)}</dd></dl></div>`;
+    ${risk ? `<dt>Mitigation</dt><dd>${actionText(o, today)}</dd>` : `<dt>Risk</dt><dd>${riskText(t)}</dd>`}</dl></div>`;
 }
 // The schedule a what-if is compared with: the working one, or the last official baseline
 function compareBase(P, o) {
@@ -1120,23 +1132,25 @@ function compareCol(p, key, P, sc, today) {
   if (base !== P) set = { ...set, gain: planGain(planCalendar(P.holidays), baseSc, set.sc, set.plan) }; // the figures are against what the chart shows
   const w = whatIf(base, baseSc, set), rows = planRows(w.view, o), range = ganttRange([baseSc, set.sc], today);
   const avail = (main.clientWidth || 1200) / S.panes.length / 2 - 250, px = Math.max(1, Math.min(6, avail / ((Date.parse(range.t1) - Date.parse(range.t0)) / 864e5)));
-  const chips = openOpps(P).filter(x => x.status !== 'Approved' && x.status !== 'Rejected').map(x => `<button data-act="opptog" data-v="${key}" data-id="${esc(x.id)}" class="${ids.includes(x.id) ? 'on' : ''}">${ids.includes(x.id) ? '☑' : '☐'} ${esc(x.name)}</button>`).join('');
-  return `<div class="schcol"><div class="sum-box"><b>Set ${key.toUpperCase()}</b> ${setSummary(set, sc, base !== P)}<div class="opchk">${chips || 'No open opportunities'}</div></div>
-    <div class="schbody">${ganttHTML(w.view, set.sc, rows, { ...range, px, ties: !o.noties, today, closed: o.closed, base: baseSc, hi: w.hi, gone: w.gone, compact: true, cal: planCalendar(P.holidays) })}</div></div>`;
+  const chips = openOpps(P).filter(x => !isClosed(x)).map(x => `<button data-act="opptog" data-v="${key}" data-id="${esc(x.id)}" class="${x.kind === 'risk' ? 'risk ' : ''}${ids.includes(x.id) ? 'on' : ''}">${ids.includes(x.id) ? '☑' : '☐'} ${x.kind === 'risk' ? '⚠ ' : ''}${esc(x.name)}</button>`).join('');
+  return `<div class="schcol"><div class="sum-box"><b>Set ${key.toUpperCase()}</b> ${setSummary(set, sc, base !== P)}<div class="opchk">${chips || 'No open cards'}</div></div>
+    <div class="schbody">${ganttHTML(w.view, set.sc, rows, { ...range, px, ties: !o.noties, today, closed: o.closed, base: baseSc, hi: w.hi, late: w.late, gone: w.gone, compact: true, cal: planCalendar(P.holidays) })}</div></div>`;
 }
 // ---- Schedule baseline control ----
-const PLAN_FIELDS = { p: 'parent row', dur: 'duration', start: 'start', finish: 'finish', kind: 'type', level: 'level', name: 'name', lag: 'lag', type: 'tie type', status: 'status', cost: 'cost', changes: 'schedule changes', risks: 'risks', archivedRev: 'moved to History' };
+const PLAN_FIELDS = { actions: 'mitigating actions', likelihoodPct: 'likelihood', costLow: 'cost low', costHigh: 'cost high', p: 'parent row', dur: 'duration', start: 'start', finish: 'finish', kind: 'type', level: 'level', name: 'name', lag: 'lag', type: 'tie type', status: 'status', cost: 'cost', changes: 'schedule changes', risks: 'risks', archivedRev: 'moved to History' };
 function planChangeTable(list) {
   if (!list.length) return '<p class="empty">No changes.</p>';
-  const val = (c, v) => (v === null || v === undefined ? '—' : c.field === 'changes' || c.field === 'risks' || c.field === 'decideRef' ? 'edited' : esc(clip(String(v), 60)));
+  const val = (c, v) => (v === null || v === undefined ? '—' : c.field === 'changes' || c.field === 'risks' || c.field === 'actions' || c.field === 'decideRef' ? 'edited' : esc(clip(String(v), 60)));
   return `<table><tr><th>When</th><th>Code</th><th>Item</th><th>Change</th></tr>${list.map(c => `<tr><td>${esc(fmtStamp(c.at))}</td><td>${esc(c.code || '')}</td><td>${esc(c.name)}</td><td>${c.kind === 'changed' ? `${esc(PLAN_FIELDS[c.field] || c.field)}: ${val(c, c.old)} → ${val(c, c.new)}` : c.kind === 'moved' ? `moved: ${esc(c.old)} → ${esc(c.new)}` : esc(c.kind)}</td></tr>`).join('')}</table>`;
 }
 const signed = n => (n === undefined ? '—' : n > 0 ? '+' + n + 'd' : n + 'd');
 function cardRecord(o, d) {
-  return `<details><summary><b>${esc(d.name)}</b> · ${esc(d.status)}${d.decidedOn ? ' ' + schDate(d.decidedOn) : ''}${d.decidedBy ? ' by ' + esc(d.decidedBy) : ''}${d.decideBy ? ` · decide by ${schDate(d.decideBy)}${d.passed ? ' <span class="badc">(passed)</span>' : ''}` : ''}</summary>
-    <p>Owner: ${esc(o?.owner || '—')} · Cost: ${o?.cost === undefined ? '—' : money(o.cost)}${o?.costNote ? ' (' + esc(o.costNote) + ')' : ''}<br>Scope: ${esc(o?.scope || '—')}<br>Risk: ${riskText(riskTotals(o?.risks))}
+  return `<details><summary><b>${esc(d.name)}</b> · ${esc(d.status)}${d.decidedOn ? ' ' + schDate(d.decidedOn) : ''}${d.decidedBy ? ' by ' + esc(d.decidedBy) : ''}${d.decideBy ? ` · ${d.kind === 'risk' ? 'expected' : 'decide'} by ${schDate(d.decideBy)}${d.passed ? ' <span class="badc">(passed)</span>' : ''}` : ''}</summary>
+    ${d.kind === 'risk' ? `<p>Owner: ${esc(o?.owner || '—')} · Likelihood: ${likeText(o || {})} · Cost: ${rangeText(o || {})}<br>Scope: ${esc(o?.scope || '—')}
+    ${(o?.actions || []).map(m => `<br>• ${m.done ? '☑' : '☐'} ${esc(m.desc || 'Action')}${m.owner ? ' · ' + esc(m.owner) : ''}`).join('')}
+    ${o?.applied ? `<br>Schedule: ${gainText(o.applied.gain.finish).toLowerCase()} when realized` : ''}</p></details>` : `<p>Owner: ${esc(o?.owner || '—')} · Cost: ${o?.cost === undefined ? '—' : money(o.cost)}${o?.costNote ? ' (' + esc(o.costNote) + ')' : ''}<br>Scope: ${esc(o?.scope || '—')}<br>Risk: ${riskText(riskTotals(o?.risks))}
     ${(o?.risks || []).map(r => `<br>• ${esc(r.desc || 'Risk')} ${r.likelihoodPct !== undefined ? `(${r.likelihoodPct}%, ${riskRating(r.likelihoodPct)})` : ''} ${r.mitigation ? '· ' + esc(r.mitigation) : ''}`).join('')}
-    ${o?.applied ? `<br>Schedule: ${gainText(o.applied.gain.finish).toLowerCase()} when approved` : ''}</p></details>`;
+    ${o?.applied ? `<br>Schedule: ${gainText(o.applied.gain.finish).toLowerCase()} when approved` : ''}</p></details>`}`;
 }
 function schBaseHTML(p, P) {
   const last = P.baselines.at(-1), nb = P.baselines.length, L = planPending(P, new Date().toISOString());
@@ -1144,7 +1158,8 @@ function schBaseHTML(p, P) {
     const group = (title, list) => (list.length ? `<h4>${title}</h4>${list.map(d => cardRecord(b.opps.find(o => o.id === d.oppId), d)).join('')}` : '');
     return `<details><summary><b>Baseline ${b.rev}</b> · ${esc(fmtStamp(b.date))} · ${b.acts.length} rows · ${b.rev > 1 ? `${b.changes.length} change(s)` : 'initial'}${b.note ? ' · ' + esc(b.note) : ''}</summary>
       <h4>Major milestones</h4>${b.milestones.length ? `<table><tr><th>Milestone</th><th>Date</th><th>Working days from previous</th><th>Date moved</th><th>Duration change</th></tr>${b.milestones.map(m => `<tr><td>${esc(m.name)}</td><td>${schDate(m.date)}</td><td>${m.dur}</td><td>${signed(m.dateChange)}</td><td>${signed(m.durChange)}</td></tr>`).join('')}</table>` : '<p class="empty">No Level 1 milestones.</p>'}
-      ${group('Accepted', b.decisions.filter(d => d.status === 'Approved'))}${group('Declined', b.decisions.filter(d => d.status === 'Rejected'))}${group('Open, no decision yet', b.decisions.filter(d => d.status !== 'Approved' && d.status !== 'Rejected'))}
+      ${group('Accepted', b.decisions.filter(d => d.status === 'Approved'))}${group('Declined', b.decisions.filter(d => d.status === 'Rejected'))}${group('Open, no decision yet', b.decisions.filter(d => d.kind !== 'risk' && !isClosed(d)))}
+      ${group('Risks realized', b.decisions.filter(d => d.status === 'Realized'))}${group('Risks mitigated', b.decisions.filter(d => d.status === 'Mitigated'))}${group('Risks still open', b.decisions.filter(d => d.kind === 'risk' && !isClosed(d)))}
       <h4>Changes</h4>${b.rev > 1 ? planChangeTable(b.changes) : '<p class="empty">First baseline, nothing to compare.</p>'}</details>`;
   }).join('');
   return `<div class="pb"><h3>Schedule: working revision ${nb + 1}</h3>
@@ -1173,12 +1188,13 @@ function schHTML(p) {
   else {
     const ids = setsOf()[key], set = setFor(P, ids, sc), w = whatIf(P, sc, set), on = set.on.length > 0;
     const view = on ? w.view : P, vsc = on ? set.sc : sc, rows = planRows(view, o);
-    const chart = P.acts.length ? ganttHTML(view, vsc, rows, { ...ganttRange(on ? [sc, vsc] : [sc], today), px, ties: !o.noties, today, sel: p.act, closed: o.closed, drag: !on, ...(on ? { base: sc, hi: w.hi, gone: w.gone, cal: planCalendar(P.holidays) } : {}) })
+    const chart = P.acts.length ? ganttHTML(view, vsc, rows, { ...ganttRange(on ? [sc, vsc] : [sc], today), px, ties: !o.noties, today, sel: p.act, closed: o.closed, drag: !on, ...(on ? { base: sc, hi: w.hi, late: w.late, gone: w.gone, cal: planCalendar(P.holidays) } : {}) })
       : '<p class="empty">No schedule yet. Start with “+ Activity” for a plant or system, then add rows under it.</p>';
-    const cards = openOpps(P).map(x => cardHTML(P, x, sc, ids, today)).join('');
-    const files = P.opps.some(x => x.decideSource === 'file') ? '<button data-act="oppfile" title="Load a newer P6 or Project file and update decide-by dates">Reload dates file</button>' : '';
+    const cards = risk => openOpps(P).filter(x => (x.kind === 'risk') === risk).map(x => cardHTML(P, x, sc, ids, today)).join('');
+    const files = P.opps.some(x => x.decideSource === 'file') ? '<button data-act="oppfile" title="Load a newer P6 or Project file and update decide-by and expected-by dates">Reload dates file</button>' : '';
     body = `${chart}<aside class="schside"><div class="sum-box">Show ${btn('schset', 'a', 'Set A', key === 'a')}${btn('schset', 'b', 'Set B', key === 'b')}<div style="margin-top:6px">${setSummary(set, sc)}</div></div>
-      <div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap"><button data-act="oppadd">+ Opportunity</button>${files}</div>${cards || '<p class="lv">No opportunities yet.</p>'}</aside>`;
+      <div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap"><button data-act="oppadd">+ Opportunity</button><button data-act="riskcard">+ Risk card</button>${files}</div>
+      <h4 style="margin:8px 0 0">Opportunities</h4>${cards(false) || '<p class="lv">No opportunities yet.</p>'}<h4 style="margin:10px 0 0">Risks</h4>${cards(true) || '<p class="lv">No risk cards yet.</p>'}</aside>`;
   }
   return `<div class="sch">${tools}<div class="schbody">${body}</div>${foot}</div>`;
 }
@@ -1267,15 +1283,16 @@ function pdfHTML(P, o, today) {
   const sc = planSchedule(P), sets = { a: [], b: [], ...(P.sets || {}) };
   const picks = [...(o.base ? [{ key: 'base', title: 'Base schedule', plan: P, sc, on: [] }] : []),
     ...['a', 'b'].filter(k => o[k]).map(k => { const set = oppSet(P, sets[k], sc), w = whatIf(P, sc, set);
-      return { key: k, title: `What-if Set ${k.toUpperCase()}`, plan: w.view, sc: set.sc, on: set.on, set, hi: w.hi, gone: w.gone }; })];
-  const included = x => (x.key === 'base' ? 'No opportunities' : x.on.length ? x.on.map(q => q.name).join(', ') : 'No opportunities switched on');
+      return { key: k, title: `What-if Set ${k.toUpperCase()}`, plan: w.view, sc: set.sc, on: set.on, set, hi: w.hi, late: w.late, gone: w.gone }; })];
+  const included = x => (x.key === 'base' ? 'No cards' : x.on.length ? x.on.map(q => (q.kind === 'risk' ? 'Risk: ' : '') + q.name).join(', ') : 'No cards switched on');
   const head = (x, page) => `<div class="ph"><b>Level 1 and 2 schedule: ${esc(x ? x.title : 'Summary')}</b><span>Printed ${schDate(today)}${page ? ` · page ${page}` : ''}</span></div>
-    ${x ? `<div class="inc">Opportunities: ${esc(included(x))}</div>
-    <div class="leg"><i style="background:#3b5998"></i>Level 1<i style="background:#7f9bd1"></i>Level 2<i style="background:#1f2a44;height:5px"></i>Summary<b>◆</b>Milestone${o.ties ? '<b>→</b>Tie' : ''}<i style="background:#e11d48;width:2px"></i>Today${x.key === 'base' ? '' : '<i style="background:#177a37"></i>Changed<i class="dash"></i>Base'}</div>` : ''}`;
+    ${x ? `<div class="inc">Cards: ${esc(included(x))}</div>
+    <div class="leg"><i style="background:#3b5998"></i>Level 1<i style="background:#7f9bd1"></i>Level 2<i style="background:#1f2a44;height:5px"></i>Summary<b>◆</b>Milestone${o.ties ? '<b>→</b>Tie' : ''}<i style="background:#e11d48;width:2px"></i>Today${x.key === 'base' ? '' : '<i style="background:#177a37"></i>Changed<i style="background:#b42318"></i>Later<i class="dash"></i>Base'}</div>` : ''}`;
   // ---- summary ----
   const milestones = sc.dates ? planRows(P, {}).filter(r => r.a.kind === 'ms' && levelOf(r.a, r.depth) === 1 && sc.dates[r.a.id]) : [];
   const cells = fn => picks.map(x => `<td>${fn(x)}</td>`).join('');
   const oppLines = x => x.on.map(q => {
+    if (q.kind === 'risk') { const d = decideInfo(P, q, sc, today); return `<div class="op"><b>Risk: ${esc(q.name)}</b><br>Owner: ${esc(q.owner || '—')} · Expected by: ${d.date ? schDate(d.date) : '—'}<br>Likelihood: ${likeText(q)} · Cost: ${rangeText(q)}${q.scope ? `<br>Scope: ${esc(q.scope)}` : ''}${(q.actions || []).map(m => `<br>&nbsp;&nbsp;${m.done ? '☑' : '☐'} ${esc(m.desc || 'Action')}`).join('')}</div>`; }
     const d = decideInfo(P, q, sc, today), t = riskTotals(q.risks), main = [...(q.risks || [])].sort((a, b) => (b.likelihoodPct || 0) * (b.costHigh || 0) - (a.likelihoodPct || 0) * (a.costHigh || 0)).slice(0, 3);
     return `<div class="op"><b>${esc(q.name)}</b><br>Owner: ${esc(q.owner || '—')} · Decide by: ${d.date ? schDate(d.date) : '—'}<br>Cost: ${q.cost === undefined ? '—' : money(q.cost)}${q.scope ? `<br>Scope: ${esc(q.scope)}` : ''}
       <br>Risk: ${riskText(t)}${main.map(r => `<br>&nbsp;&nbsp;• ${esc(r.desc || 'Risk')}${r.likelihoodPct !== undefined ? ` (${r.likelihoodPct}%, ${riskRating(r.likelihoodPct)})` : ''}`).join('')}</div>`;
@@ -1285,14 +1302,14 @@ function pdfHTML(P, o, today) {
     ${milestones.map(r => `<tr><th>◆ ${esc(actName(r.a))}</th>${cells(x => { const d = x.sc.dates[r.a.id], m = x.set?.gain.ms.find(q => q.id === r.a.id); return `${d ? schDate(d.start) : '—'}${m ? ` (${gainText(m.days).toLowerCase()})` : ''}`; })}</tr>`).join('')}
     <tr><th>Cost</th>${cells(x => (x.set ? money(x.set.cost) + perDay(x.set.cost, x.set.gain.finish) : '—'))}</tr>
     <tr><th>Risk</th>${cells(x => (x.set ? riskText(x.set.risk) : '—'))}</tr>
-    <tr><th>Opportunities</th>${cells(oppLines)}</tr></table></div>`;
+    <tr><th>Cards</th>${cells(oppLines)}</tr></table></div>`;
   // ---- schedule pages ----
   const perPage = Math.max(1, Math.floor((H - 62 - SCH_HDR - 6) / SCH_ROW)), LW = Math.min(440, Math.round(W * .4));
   const pages = picks.map(x => {
     const rows = planRows(x.plan, { lv1: o.lv1 }), range = ganttRange(x.key === 'base' ? [x.sc] : [sc, x.sc], today);
     const px = (W - LW) / ((Date.parse(range.t1) - Date.parse(range.t0)) / 864e5), out = [];
     for (let i = 0; i < rows.length; i += perPage) {
-      const g = ganttSVG(rows.slice(i, i + perPage), x.plan, x.sc, { ...range, px, labelW: LW, ties: o.ties, today, base: x.key === 'base' ? null : sc, hi: x.hi });
+      const g = ganttSVG(rows.slice(i, i + perPage), x.plan, x.sc, { ...range, px, labelW: LW, ties: o.ties, today, base: x.key === 'base' ? null : sc, hi: x.hi, late: x.late });
       out.push(`<div class="page">${head(x, rows.length > perPage ? `${i / perPage + 1} of ${Math.ceil(rows.length / perPage)}` : '')}
         <svg width="${W}" height="${SCH_HDR}" style="background:#eef1f6"><text x="4" y="22" font-size="11" font-weight="700">Activity</text><text x="${LW - 128}" y="22" font-size="11" font-weight="700">Start</text><text x="${LW - 64}" y="22" font-size="11" font-weight="700">Finish</text>${g.head}</svg>
         <svg width="${W}" height="${g.height}">${g.body}</svg></div>`);
@@ -1377,38 +1394,52 @@ const readRisks = () => oppDraft.risks.map((r, i) => {
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined && v !== ''));
 });
 const fileOptions = ref => (schFile ? schFile.activities : ref?.uid ? [{ uid: ref.uid, name: ref.name, date: oppDraft.fileDate }] : []).map(a => `<option value="${esc(a.uid)}" ${a.uid === ref?.uid ? 'selected' : ''}>${esc(a.uid)} ${esc(a.name)} (${schDate(a.date)})</option>`).join('');
-function openOppCard(id) {
-  const P = { ...emptyPlan(), ...plan() }, o = P.opps.find(x => x.id === id), locked = o?.status === 'Approved';
-  oppDraft = { id: o?.id || uid(), isNew: !o, locked, changes: copy(o?.changes || []), risks: copy(o?.risks || []), fileRef: o?.decideRef?.uid ? o.decideRef : null, fileDate: o?.decideBy };
+const actionRows = () => oppDraft.actions.map((m, i) => `<div class="rk"><div class="wide"><label>Action<input id="md${i}" value="${esc(m.desc)}"></label><button type="button" data-opp="mitrm" data-i="${i}" title="Remove this action">✕</button></div>
+  <label>Owner<input id="mo${i}" value="${esc(m.owner)}"></label><label>Due<input id="mu${i}" type="date" value="${esc(m.due)}"></label><label>Cost, $<input id="mc${i}" type="number" value="${esc(m.cost)}"></label><label>Done<input id="mx${i}" type="checkbox" style="width:auto" ${m.done ? 'checked' : ''}></label></div>`).join('');
+const readActions = () => oppDraft.actions.map((m, i) => {
+  const out = { id: m.id, desc: $('#md' + i).value.trim(), owner: $('#mo' + i).value.trim(), due: $('#mu' + i).value, cost: num($('#mc' + i).value), done: $('#mx' + i).checked };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined && v !== '' && v !== false));
+});
+function openOppCard(id, kind) {
+  const P = { ...emptyPlan(), ...plan() }, o = P.opps.find(x => x.id === id), locked = !!o && isApplied(o), risk = (o?.kind || kind) === 'risk';
+  oppDraft = { id: o?.id || uid(), isNew: !o, locked, kind: risk ? 'risk' : '', actions: copy(o?.actions || []), changes: copy(o?.changes || []), risks: copy(o?.risks || []), fileRef: o?.decideRef?.uid ? o.decideRef : null, fileDate: o?.decideBy };
   const src = o?.decideSource || 'act', sel = (v, cur) => (v === cur ? 'selected' : ''), d = o && decideInfo(P, o, planSchedule(P), localDay());
   const acts = dfs(info(P.acts)), I = info(P.acts);
-  $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">${o ? esc(o.name) : 'New opportunity'}</h3>
+  $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">${o ? esc(o.name) : risk ? 'New risk' : 'New opportunity'}</h3>
     <label>Name<input id="oname" value="${esc(o?.name)}"></label><label>Description<textarea id="odesc" rows="2">${esc(o?.desc)}</textarea></label>
-    <div class="cgrid"><label>Status<select id="ostatus">${OPP_STATUSES.map(x => `<option ${sel(x, o?.status || 'Idea')}>${x}</option>`).join('')}</select></label><label>Owner<input id="oowner" value="${esc(o?.owner)}"></label>
-    <label>Date decided<input type="date" id="odecidedon" value="${esc(o?.decidedOn)}"></label><label>Decided by<input id="odecidedby" value="${esc(o?.decidedBy)}"></label>
-    <label>Cost impact, $ (negative = saving)<input type="number" id="ocost" value="${esc(o?.cost)}"></label><label>Note on the estimate<input id="ocostnote" value="${esc(o?.costNote)}"></label></div>
+    <div class="cgrid"><label>Status<select id="ostatus">${(risk ? RISK_STATUSES : OPP_STATUSES).map(x => `<option ${sel(x, o?.status || (risk ? 'Open' : 'Idea'))}>${x}</option>`).join('')}</select></label><label>Owner<input id="oowner" value="${esc(o?.owner)}"></label>
+    <label>${risk ? 'Date mitigated or realized' : 'Date decided'}<input type="date" id="odecidedon" value="${esc(o?.decidedOn)}"></label><label>${risk ? 'Closed by' : 'Decided by'}<input id="odecidedby" value="${esc(o?.decidedBy)}"></label>
+    ${risk ? `<label>Likelihood %<input type="number" min="0" max="100" id="opct" value="${esc(o?.likelihoodPct)}"></label><label>Note on the estimate<input id="ocostnote" value="${esc(o?.costNote)}"></label>
+    <label>Cost if realized, $ low<input type="number" id="olo" value="${esc(o?.costLow)}"></label><label>Cost if realized, $ high<input type="number" id="ohi" value="${esc(o?.costHigh)}"></label></div>`
+    : `<label>Cost impact, $ (negative = saving)<input type="number" id="ocost" value="${esc(o?.cost)}"></label><label>Note on the estimate<input id="ocostnote" value="${esc(o?.costNote)}"></label></div>`}
     <label>Scope impact<textarea id="oscope" rows="2">${esc(o?.scope)}</textarea></label>
-    <fieldset><legend>Decide by</legend>${d?.date ? `<p class="lv" style="margin:0">Now ${schDate(d.date)}: ${esc(d.from)}</p>` : ''}
+    <fieldset><legend>${risk ? 'Expected to be mitigated or realized by' : 'Decide by'}</legend>${d?.date ? `<p class="lv" style="margin:0">Now ${schDate(d.date)}: ${esc(d.from)}</p>` : ''}
       <label>Date comes from<select id="odsrc"><option value="act" ${sel('act', src)}>A schedule activity, less a lead time</option><option value="date" ${sel('date', src)}>A fixed date</option><option value="file" ${sel('file', src)}>A P6 or Project file</option></select></label>
       <div class="cgrid"><label>Activity<select id="odact"><option value="">(earliest changed activity)</option>${acts.map(a => `<option value="${a.id}" ${sel(a.id, o?.decideRef)}>${I.code[a.id]} ${esc(actName(a))}</option>`).join('')}</select></label><label>Lead time (working days)<input type="number" min="0" step="1" id="olead" value="${esc(o?.leadDays ?? 0)}"></label>
       <label>Fixed date<input type="date" id="odate" value="${esc(src === 'date' ? o?.decideBy : '')}"></label><label>Activity in the file<select id="ofile">${fileOptions(oppDraft.fileRef)}</select></label></div>
       <button type="button" data-opp="load">Load a P6 XER, P6 XML or Project XML file</button></fieldset>
-    <fieldset><legend>Schedule changes</legend><div id="chgs">${changeList()}</div>${locked ? '<p class="lv">Approved: these are in the working schedule. Set the status back to change them.</p>' : `
+    <fieldset><legend>${risk ? 'Schedule impact if realized' : 'Schedule changes'}</legend><div id="chgs">${changeList()}</div>${locked ? `<p class="lv">${o.status}: these are in the working schedule. Set the status back to change them.</p>` : `
       <label>New change<select id="cop"><option value="">(pick one)</option>${Object.entries(OPS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label><div id="copfields" class="cgrid"></div><button type="button" data-opp="chgadd">+ Add this change</button>`}</fieldset>
-    <fieldset><legend>Risks</legend><div id="risks">${riskRows()}</div><button type="button" data-opp="riskadd">+ Risk</button></fieldset>
-    ${o ? '<p><button type="button" data-opp="del">Delete this opportunity</button></p>' : ''}`;
+    ${risk ? `<fieldset><legend>Mitigating actions</legend><div id="mits">${actionRows()}</div><button type="button" data-opp="mitadd">+ Action</button></fieldset>`
+    : `<fieldset><legend>Risks</legend><div id="risks">${riskRows()}</div><button type="button" data-opp="riskadd">+ Risk</button></fieldset>`}
+    ${o ? `<p><button type="button" data-opp="del">Delete this ${risk ? 'risk card' : 'opportunity'}</button></p>` : ''}`;
   card.dataset.kind = 'opp'; card.returnValue = '';
   card.showModal(); $('#oname').select();
 }
 function saveOppCard() {
   const P = { ...emptyPlan(), ...copy(plan()) }, v = id => $('#' + id).value.trim(), again = msg => { if (msg) alert(msg); card.returnValue = ''; card.showModal(); };
   let o = P.opps.find(x => x.id === oppDraft.id);
-  const was = o?.status || 'Idea', status = v('ostatus') || was, src = v('odsrc') || 'act';
-  if (!v('oname')) return again('Give the opportunity a name.');
+  const risk = oppDraft.kind === 'risk', first = risk ? 'Open' : 'Idea', was = o?.status || first, status = v('ostatus') || was, src = v('odsrc') || 'act';
+  const applies = risk ? 'Realized' : 'Approved', closes = isClosed({ status });
+  if (!v('oname')) return again(risk ? 'Give the risk a name.' : 'Give the opportunity a name.');
   if (!o) { o = { id: oppDraft.id }; P.opps.push(o); }
   Object.assign(o, { name: v('oname'), status: was, decideSource: src, changes: oppDraft.changes, risks: readRisks().filter(r => Object.keys(r).length > 1) }); // an untouched risk row is dropped
   for (const [k, id] of [['desc', 'odesc'], ['owner', 'oowner'], ['costNote', 'ocostnote'], ['scope', 'oscope'], ['decidedOn', 'odecidedon'], ['decidedBy', 'odecidedby']]) setOpt(o, k, v(id));
-  if (v('ocost') === '') delete o.cost; else o.cost = Number(v('ocost'));
+  if (risk) {
+    o.kind = 'risk'; delete o.risks;
+    for (const [k, id] of [['likelihoodPct', 'opct'], ['costLow', 'olo'], ['costHigh', 'ohi']]) if (v(id) === '') delete o[k]; else o[k] = Number(v(id));
+    o.actions = readActions().filter(m => Object.keys(m).length > 1);
+  } else if (v('ocost') === '') delete o.cost; else o.cost = Number(v('ocost'));
   delete o.decideRef; delete o.decideBy; delete o.leadDays;
   if (src === 'act') { setOpt(o, 'decideRef', v('odact')); o.leadDays = Number(v('olead') || 0); }
   else if (src === 'date') setOpt(o, 'decideBy', v('odate'));
@@ -1416,19 +1447,19 @@ function saveOppCard() {
     const a = schFile?.activities.find(x => x.uid === v('ofile')), ref = a ? { uid: a.uid, name: a.name, file: schFile.name } : oppDraft.fileRef;
     if (ref) { o.decideRef = ref; o.decideBy = a ? a.date : oppDraft.fileDate; }
   }
-  if (status === 'Approved' || status === 'Rejected') o.decidedOn ||= localDay(); else { delete o.decidedOn; delete o.decidedBy; }
+  if (closes) o.decidedOn ||= localDay(); else { delete o.decidedOn; delete o.decidedBy; }
   let next = P;
-  if (was === 'Approved' && status !== 'Approved') {
+  if (was === applies && status !== applies) {
     const r = revertOpp(next, o.id, status);
-    if (r.edited.length && !confirm(`These were edited again since the approval, and go back to how they were before it: ${r.edited.join(', ')}. Continue?`)) return again();
+    if (r.edited.length && !confirm(`These were edited again since this went into the schedule, and go back to how they were before it: ${r.edited.join(', ')}. Continue?`)) return again();
     next = r.plan;
-  } else if (status === 'Approved' && was !== 'Approved') {
+  } else if (status === applies && was !== applies) {
     const r = approveOpp(next, o.id);
     const warn = r.problems.length ? `\n\nCheck these:\n${r.problems.join('\n')}` : '';
-    if ((o.changes.length || warn) && !confirm(`Approve “${o.name}”? Its ${o.changes.length} change(s) go into the working schedule. The official baseline does not change.${warn}`)) return again();
+    if ((o.changes.length || warn) && !confirm(`${risk ? 'Mark as realized' : 'Approve'} “${o.name}”? Its ${o.changes.length} change(s) go into the working schedule. The official baseline does not change.${warn}`)) return again();
     next = r.plan;
   } else next.opps.find(x => x.id === o.id).status = status;
-  if (status === 'Approved' || status === 'Rejected') next.sets = Object.fromEntries(Object.entries(setsOf()).map(([k, l]) => [k, l.filter(x => x !== o.id)]));
+  if (closes) next.sets = Object.fromEntries(Object.entries(setsOf()).map(([k, l]) => [k, l.filter(x => x !== o.id)]));
   const bad = [];
   checkPlan(next, bad);
   if (bad.length) return again(bad.slice(0, 6).join('\n'));
@@ -1451,13 +1482,17 @@ document.addEventListener('click', e => { // buttons inside the opportunity card
   if (act === 'del') {
     const o = plan().opps.find(x => x.id === oppDraft.id);
     card.returnValue = ''; card.close();
-    if (o.status === 'Approved') return alert('This one is approved and in the schedule. Set its status back first, then delete it.');
-    if (!confirm(`Delete the opportunity “${o.name}”?`)) return;
+    if (isApplied(o)) return alert(`This one is ${o.status.toLowerCase()} and in the schedule. Set its status back first, then delete it.`);
+    if (!confirm(`Delete the ${o.kind === 'risk' ? 'risk card' : 'opportunity'} “${o.name}”?`)) return;
     S.plan = { ...plan(), opps: plan().opps.filter(x => x.id !== o.id), sets: Object.fromEntries(Object.entries(setsOf()).map(([k, l]) => [k, l.filter(x => x !== o.id)])) };
     return commit();
   }
   if (act === 'load') return loadSchFile().then(f => { if (f) { $('#ofile').innerHTML = fileOptions(oppDraft.fileRef); $('#odsrc').value = 'file'; } });
   oppDraft.risks = readRisks().map((r, i) => ({ ...r, id: oppDraft.risks[i].id }));
+  oppDraft.actions = readActions().map((m, i) => ({ ...m, id: oppDraft.actions[i].id }));
+  if (act === 'mitadd') oppDraft.actions.push({ id: uid() });
+  if (act === 'mitrm') oppDraft.actions.splice(+b.dataset.i, 1);
+  if (act === 'mitadd' || act === 'mitrm') { $('#mits').innerHTML = actionRows(); return; }
   if (act === 'riskadd') oppDraft.risks.push({ id: uid() });
   if (act === 'riskrm') oppDraft.risks.splice(+b.dataset.i, 1);
   if (act === 'riskadd' || act === 'riskrm') { $('#risks').innerHTML = riskRows(); return; }
@@ -1597,7 +1632,7 @@ async function run(act, a) {
       const P = plan(), last = P.baselines.at(-1), n = planPending(P).length;
       if (!last || !n) return;
       const newCards = P.opps.filter(o => !last.opps.some(x => x.id === o.id)).map(o => o.name);
-      if (!confirm(`Reject ${n} pending schedule change${n === 1 ? '' : 's'}? The schedule, its opportunity cards and their decisions go back to baseline ${last.rev}.${newCards.length ? `\n\nThese cards are newer than that baseline and will be removed: ${newCards.join(', ')}` : ''}`)) return;
+      if (!confirm(`Reject ${n} pending schedule change${n === 1 ? '' : 's'}? The schedule, its opportunity and risk cards, and their decisions go back to baseline ${last.rev}.${newCards.length ? `\n\nThese cards are newer than that baseline and will be removed: ${newCards.join(', ')}` : ''}`)) return;
       S.plan = rejectPlan(P); break;
     }
     case 'schpdf': return openPdfCard(p);
@@ -1606,6 +1641,7 @@ async function run(act, a) {
     case 'schvs': schOpts(p).vsBase = a.dataset.v === '1'; break;
     case 'opptog': if (!toggleOpp(a.dataset.v || schOpts(p).set || 'a', id)) return; break;
     case 'oppadd': return openOppCard(null);
+    case 'riskcard': return openOppCard(null, 'risk');
     case 'oppedit': return openOppCard(id);
     case 'oppfile': {
       const f = await loadSchFile();

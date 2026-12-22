@@ -271,10 +271,24 @@ const crew = card('Second commissioning crew', { desc: 'Test pumps and controls 
 const bypass = card('Vendor-designed bypass pumping', { desc: 'Cost and risk note only: a rental vendor designs and runs the temporary bypass.', owner: 'Ray Delgado', cost: -15000, costNote: 'Saving against self-performed bypass', scope: 'Bypass design moves to the vendor',
   decideBy: addDays(TODAY, -10), risks: [risk('Vendor response time during a storm', 72, 'High', 10000, 50000, 'Standby pump written into the rental', 'Ray Delgado')] });
 plan.opps.push(night, overlap, skid, crew, bypass);
+// Risk cards: same store as the opportunities, kind 'risk'
+const rcard = (name, x) => ({ ...card(name, x), kind: 'risk', status: x.status || 'Open', });
+const action = (desc, owner, due, cost, done) => ({ id: uid(), desc, owner, due: addDays(TODAY, due), ...(cost ? { cost } : {}), ...(done ? { done: true } : {}) });
+const water = rcard('High water table floods the excavation', { desc: 'Dewatering cannot keep up and the excavation stalls.', status: 'Mitigating', owner: 'Ray Delgado', likelihoodPct: 55, costLow: 40000, costHigh: 120000, scope: 'Added dewatering wells',
+  decideSource: 'act', decideRef: A.excav.id, leadDays: 5, changes: [{ op: 'dur', act: A.excav.id, dur: '30' }],
+  actions: [action('Pump test before mobilization', 'Tomasz Kowal', -6, 8000, true), action('Price a standby well point system', 'Ray Delgado', 8, 3000)] });
+const lateMcc = rcard('MCC delivery slips', { desc: 'The switchgear vendor is running behind on breakers.', owner: 'Grace Liu', likelihoodPct: 35, costLow: 15000, costHigh: 45000, scope: 'Temporary power for testing',
+  decideBy: addDays(TODAY, 25), changes: [{ op: 'dur', act: A.mccfab.id, dur: '120' }],
+  actions: [action('Visit the vendor factory', 'Elena Marsh', -2, 2500), action('Order long-lead breakers directly', 'Grace Liu', 15, 22000)] });
+const permit = rcard('Building permit comments delay mobilization', { desc: 'The county asks for a second review round.', owner: 'Dana Whitfield', likelihoodPct: 15, costLow: 0, costHigh: 20000,
+  status: 'Mitigated', decidedOn: addDays(TODAY, -5), decidedBy: 'Dana Whitfield', decideBy: addDays(TODAY, -5), changes: [],
+  actions: [action('Pre-submittal meeting with the county', 'Tomasz Kowal', -20, 0, true)] });
+for (const r of [water, lateMcc, permit]) delete r.risks;
+plan.opps.push(water, lateMcc, permit);
 plan = approveOpp(plan, crew.id).plan;
 Object.assign(plan.opps.find(o => o.id === crew.id), { decidedOn: addDays(TODAY, -3), decidedBy: 'Dana Whitfield' });
 plan.acts.find(a => a.id === A.excav.id).dur = '18'; // same slip as the deliverable: shows as a pending schedule change
-plan.sets = { a: [night.id, overlap.id], b: [skid.id] };
+plan.sets = { a: [night.id, overlap.id], b: [skid.id, water.id] };
 plan.changes = planPending(plan, at(-3, '14:10'));
 
 // ---- Last updated: Complete items near their finish; open items spread so the Overview shows red, yellow and recent ----

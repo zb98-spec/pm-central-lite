@@ -847,9 +847,10 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   const { planSchedule, planPending, oppSet } = require('./logic.js'), P = J.plan, sc = planSchedule(P);
   assert.deepEqual(sc.issues, {}, 'every row of the demo Level 1 and 2 schedule has dates');
   assert.equal(P.baselines.length, 1); assert(planPending(P).length, 'changes are pending against the schedule baseline');
-  assert.deepEqual([...new Set(P.opps.map(o => o.status))].sort(), ['Approved', 'Idea', 'Rejected', 'Under review']);
+  assert.deepEqual([...new Set(P.opps.map(o => o.status))].sort(), ['Approved', 'Idea', 'Mitigated', 'Mitigating', 'Open', 'Rejected', 'Under review']);
   assert.deepEqual([...new Set(P.opps.map(o => o.decideSource))].sort(), ['act', 'date', 'file']);
-  for (const k of ['a', 'b']) { const r = oppSet(P, P.sets[k], sc); assert.deepEqual(r.problems, []); assert(r.gain.finish > 0, `set ${k} finishes sooner`); }
+  for (const k of ['a', 'b']) { const r = oppSet(P, P.sets[k], sc); assert.deepEqual(r.problems, []); }
+  assert(oppSet(P, P.sets.a, sc).gain.finish > 0, 'set A finishes sooner');
 }
 { // Level 1 and 2 schedule engine. 2027-01-04 is a Monday.
   const { planCalendar, planSchedule, planDays, tieProblem, overConstraint } = require('./logic.js');
@@ -1035,3 +1036,21 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   assert.deepEqual(L.validate({ systems: [{ id: 's', name: 'S', nodes: [] }], plan: two }), []);
 }
 console.log('all tests passed');
+
+{ // risk cards: same store as opportunities, but they cost time; realizing one applies it, mitigating one does not
+  const L = require('./logic.js'), A = (id, o = {}) => ({ id, p: '', name: id, kind: 'bar', ...o });
+  const risk = { id: 'r', kind: 'risk', name: 'Flood', status: 'Open', likelihoodPct: 50, costLow: 100, costHigh: 300, decideSource: 'date', decideBy: '2027-02-01', actions: [{ id: 'm', desc: 'Pump' }], changes: [{ op: 'dur', act: 'b', dur: '8' }] };
+  const P = { ...L.emptyPlan(), acts: [A('a', { start: '2027-01-04', dur: '5' }), A('b', { dur: '3' })], ties: [{ id: 't', from: 'a', to: 'b', type: 'FS', lag: 0 }], opps: [risk] };
+  const bad = []; L.checkPlan(P, bad); assert.deepEqual(bad, []);
+  const set = L.oppSet(P, ['r']);
+  assert.equal(set.gain.finish, -5, 'five working days later'); assert.equal(set.cost, 0);
+  assert.deepEqual([set.risk.count, set.risk.wLow, set.risk.wHigh], [1, 50, 150]);
+  const realized = L.approveOpp(P, 'r').plan;
+  assert.equal(realized.opps[0].status, 'Realized'); assert.equal(realized.acts[1].dur, '8');
+  assert.equal(L.revertOpp(realized, 'r', 'Open').plan.acts[1].dur, '3');
+  assert.equal(L.oppSet(realized, ['r']).on.length, 0, 'a realized risk is not counted twice');
+  const done = L.approveBaseline({ ...P, opps: [{ ...risk, status: 'Mitigated' }] }, '', '2027-01-05T00:00:00.000Z', '2027-01-05');
+  assert.equal(done.opps[0].archivedRev, 1); assert.equal(done.baselines[0].decisions[0].kind, 'risk'); assert.equal(done.acts[1].dur, '3');
+  const wrong = []; L.checkPlan({ ...P, opps: [{ ...risk, status: 'Approved' }, { ...risk, id: 'r2', costLow: 9, costHigh: 1 }] }, wrong);
+  assert.equal(wrong.length, 2, wrong.join());
+}

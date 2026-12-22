@@ -215,6 +215,10 @@ function pruneLinks(s, gone) {
 }
 // The Level 1 and 2 schedule (state.plan, schema 8): activities, ties, holidays, opportunity cards, its own baselines.
 const OPP_STATUSES = ['Idea', 'Under review', 'Approved', 'Rejected'], RISK_IMPACTS = ['Low', 'Medium', 'High'];
+// Risk cards are kept with the opportunity cards (kind 'risk'): the same schedule changes, but they cost time and money.
+const RISK_STATUSES = ['Open', 'Mitigating', 'Mitigated', 'Realized'];
+const isApplied = o => o.status === 'Approved' || o.status === 'Realized'; // its changes are in the working schedule
+const isClosed = o => isApplied(o) || o.status === 'Rejected' || o.status === 'Mitigated';
 const OPP_OPS = ['dur', 'tieAdd', 'tieEdit', 'tieDel', 'actAdd', 'actDel'];
 const emptyPlan = () => ({ holidays: [], acts: [], ties: [], opps: [], changes: [], baselines: [] });
 const PLAN_LISTS = Object.keys(emptyPlan());
@@ -265,14 +269,24 @@ function checkPlan(plan, bad) {
   const seen = new Set();
   for (const o of plan.opps || []) {
     if (!o || typeof o.id !== 'string' || !o.id) { bad.push('schedule: an opportunity has no id'); continue; }
-    const ol = `opportunity "${o.name ?? o.id}"`;
+    const isRisk = o.kind === 'risk', ol = `${isRisk ? 'risk card' : 'opportunity'} "${o.name ?? o.id}"`;
+    if (o.kind !== undefined && !isRisk) bad.push(`${ol}: unknown kind of card`);
     if (seen.has(o.id)) bad.push(`${ol}: duplicate id`);
     seen.add(o.id);
-    if (!OPP_STATUSES.includes(o.status)) bad.push(`${ol}: bad status "${o.status}"`);
+    if (!(isRisk ? RISK_STATUSES : OPP_STATUSES).includes(o.status)) bad.push(`${ol}: bad status "${o.status}"`);
     if (o.cost !== undefined && !Number.isFinite(o.cost)) bad.push(`${ol}: cost is not a number`);
     for (const k of ['decideBy', 'decidedOn']) if (o[k] && !isDate(o[k])) bad.push(`${ol}: bad date in ${k} (${o[k]})`);
     if (o.leadDays !== undefined && !(Number.isInteger(o.leadDays) && o.leadDays >= 0)) bad.push(`${ol}: lead time must be a whole number of working days`);
     if (!Array.isArray(o.changes ?? []) || (o.changes || []).some(c => !c || !OPP_OPS.includes(c.op))) bad.push(`${ol}: has a schedule change that is not understood`);
+    if (o.likelihoodPct !== undefined && !(Number.isFinite(o.likelihoodPct) && o.likelihoodPct >= 0 && o.likelihoodPct <= 100)) bad.push(`${ol}: likelihood must be 0 to 100 percent`);
+    for (const k of ['costLow', 'costHigh']) if (o[k] !== undefined && !Number.isFinite(o[k])) bad.push(`${ol}: dollar impact is not a number`);
+    if (o.costLow > o.costHigh) bad.push(`${ol}: dollar range is low above high`);
+    if (!Array.isArray(o.actions ?? [])) bad.push(`${ol}: mitigating actions are not a list`);
+    else for (const m of o.actions || []) {
+      if (!m || typeof m.id !== 'string') { bad.push(`${ol}: a mitigating action has no id`); continue; }
+      if (m.due && !isDate(m.due)) bad.push(`${ol}: a mitigating action has a bad due date (${m.due})`);
+      if (m.cost !== undefined && !Number.isFinite(m.cost)) bad.push(`${ol}: a mitigating action cost is not a number`);
+    }
     if (!Array.isArray(o.risks ?? [])) { bad.push(`${ol}: risks is not a list`); continue; }
     for (const r of o.risks || []) {
       if (!r || typeof r.id !== 'string') { bad.push(`${ol}: a risk has no id`); continue; }
@@ -935,9 +949,10 @@ function planGain(cal, base, after, plan) {
 }
 // Several cards at once, worked out together (savings are never added up)
 function oppSet(plan, ids, base = planSchedule(plan)) {
-  const on = (plan.opps || []).filter(o => ids.includes(o.id) && o.status !== 'Approved' && o.status !== 'Rejected' && !o.archivedRev);
+  const on = (plan.opps || []).filter(o => ids.includes(o.id) && !isClosed(o) && !o.archivedRev);
   const r = applyOpps(plan, on), sc = planSchedule(r.plan), cal = planCalendar(plan.holidays);
-  const risks = on.flatMap(o => o.risks || []);
+  // a risk card counts as one risk itself; its mitigation spend is shown on the card, not as a cost of the set
+  const risks = on.flatMap(o => (o.kind === 'risk' ? [o] : o.risks || []));
   return { ...r, sc, on, gain: planGain(cal, base, sc, r.plan), cost: on.reduce((n, o) => n + (o.cost || 0), 0), risk: riskTotals(risks) };
 }
 const riskRating = pct => (pct === undefined || pct === null || pct === '' ? '' : pct < 20 ? 'Low' : pct < 70 ? 'Medium' : 'High');
@@ -961,7 +976,7 @@ function approveOpp(plan, id) {
   };
   const applied = { acts: diffList(plan.acts, r.plan.acts), ties: diffList(plan.ties, r.plan.ties), gain: planGain(planCalendar(plan.holidays), base, planSchedule(r.plan), r.plan) };
   const P = r.plan;
-  Object.assign(P.opps.find(x => x.id === id), { status: 'Approved', applied });
+  Object.assign(P.opps.find(x => x.id === id), { status: o.kind === 'risk' ? 'Realized' : 'Approved', applied });
   return { plan: P, problems: r.problems };
 }
 // Taking an approval back. edited: items changed again since the approval (their later edits are overwritten).
@@ -1000,9 +1015,9 @@ function decideInfo(plan, o, sc, today) {
     date = o.decideBy;
     from = o.decideSource === 'file' ? `from ${o.decideRef?.file || 'a schedule file'}: ${o.decideRef?.name || ''}` : 'fixed date';
     if (o.decideSource === 'file' && o.decideRef?.missing) warn = 'That activity is not in the last file loaded.';
-    if (first && date > starts(first)) warn = 'This date is later than the affected work starts.';
+    if (first && date > starts(first) && o.kind !== 'risk') warn = 'This date is later than the affected work starts.';
   }
-  const open = o.status === 'Idea' || o.status === 'Under review';
+  const open = !isClosed(o);
   const flag = !date || !open ? '' : date < today ? 'past' : date <= addDays(today, 30) ? 'soon' : '';
   return { date, from, warn, flag };
 }
@@ -1055,7 +1070,7 @@ function reloadDecideDates(plan, file, activities) {
 function planRecs(x) {
   const names = new Map((x.acts || []).map(a => [a.id, actName(a)])), out = [];
   for (const t of x.ties || []) { const { id, ...f } = t; out.push({ id, code: '', name: `Tie ${names.get(t.from) ?? '?'} → ${names.get(t.to) ?? '?'}`, f }); }
-  for (const o of x.opps || []) { const { id, applied, ...f } = o; out.push({ id, code: '', name: `Opportunity ${o.name || ''}`.trim(), f }); }
+  for (const o of x.opps || []) { const { id, applied, ...f } = o; out.push({ id, code: '', name: `${o.kind === 'risk' ? 'Risk' : 'Opportunity'} ${o.name || ''}`.trim(), f }); }
   for (const h of x.holidays || []) out.push({ id: 'hol-' + h.date, code: '', name: `Holiday ${h.date}`, f: { name: h.name || '' } });
   return out;
 }
@@ -1089,11 +1104,11 @@ function approveBaseline(plan, note, now, today) {
   const P = { ...emptyPlan(), ...copy(plan) }, rev = P.baselines.length + 1, sc = planSchedule(P), previous = P.baselines.at(-1);
   const onScreen = P.opps.filter(o => !o.archivedRev);
   const decisions = onScreen.map(o => {
-    const decided = o.status === 'Approved' || o.status === 'Rejected', d = decideInfo(P, o, sc, today);
-    return { oppId: o.id, name: o.name, status: o.status, ...(o.decidedOn ? { decidedOn: o.decidedOn } : {}), ...(o.decidedBy ? { decidedBy: o.decidedBy } : {}),
+    const decided = isClosed(o), d = decideInfo(P, o, sc, today);
+    return { oppId: o.id, name: o.name, ...(o.kind ? { kind: o.kind } : {}), status: o.status, ...(o.decidedOn ? { decidedOn: o.decidedOn } : {}), ...(o.decidedBy ? { decidedBy: o.decidedBy } : {}),
       ...(!decided && d.date ? { decideBy: d.date, passed: d.date < today } : {}) };
   });
-  for (const o of onScreen) if (o.status === 'Approved' || o.status === 'Rejected') o.archivedRev = rev;
+  for (const o of onScreen) if (isClosed(o)) o.archivedRev = rev;
   if (P.sets) P.sets = Object.fromEntries(Object.entries(P.sets).map(([k, l]) => [k, l.filter(id => !P.opps.find(o => o.id === id)?.archivedRev)]));
   const changes = planPending(P, now); // after archiving, so that moving a card to History is part of this baseline, not a new change
   P.baselines.push({ rev, date: now, note: note || '', ...copy({ acts: P.acts, ties: P.ties, holidays: P.holidays, opps: P.opps }), changes, decisions, milestones: majorMilestones(P, sc, previous) });
@@ -1107,4 +1122,4 @@ function rejectPlan(plan) {
   return P;
 }
 
-if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan };
+if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan };

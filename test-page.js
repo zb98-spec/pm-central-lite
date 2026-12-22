@@ -763,6 +763,26 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.equal(dates(), '2027-01-29', 'taking the approval back removes its changes'); assert.equal(p.state().plan.opps[0].decidedOn, undefined);
     assert.deepEqual(p.host.alerts.slice(1), []);
   });
+  await run('risk cards: saved from the card, switched on they push the finish out, realizing applies them', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'b', p:'', name:'Steel', kind:'bar', dur:'10'}], ties: [{id:'t1', from:'a', to:'b', type:'FS', lag:0}] }; commit()`);
+    const fields = { oname: 'Late steel', odesc: '', ostatus: 'Open', oowner: 'Ray', odecidedon: '', odecidedby: '', opct: '40', olo: '1000', ohi: '5000', ocostnote: '', oscope: '', odsrc: 'date', odact: '', olead: '0', odate: '2027-02-01', ofile: '' };
+    const save = (id, vals) => { p.ev(`openOppCard(${JSON.stringify(id)}, 'risk')`); if (!id) p.ev(`oppDraft.changes = [{ op: 'dur', act: 'b', dur: '15' }]; oppDraft.actions = [{ id: 'm1' }]`);
+      for (const [k, v] of Object.entries({ ...fields, md0: 'Visit the mill', mo0: 'Grace', mu0: '2027-01-08', mc0: '500', ...vals })) p.setVal(k, v); p.closeCard('save'); return p.state().plan.opps.at(-1); };
+    const dates = () => p.ev('planSchedule(S.plan).finish');
+    const r = save(null, {});
+    assert.equal(r.kind, 'risk'); assert.equal(r.likelihoodPct, 40); assert.deepEqual([r.costLow, r.costHigh, r.actions[0].desc, r.actions[0].cost], [1000, 5000, 'Visit the mill', 500]);
+    let h = p.ev('schHTML(S.panes[0])');
+    assert(h.includes('⚠ Late steel') && h.includes('5 working days later') && h.includes('40% (Medium)') && h.includes('0 of 1 done'));
+    assert(p.ev(`toggleOpp('a', '${r.id}')`));
+    h = p.ev('schHTML(S.panes[0])'); assert(h.includes('1 risk, highest Medium') && h.includes('#b42318'), 'later bars are red'); assert.equal(dates(), '2027-01-29', 'preview only');
+    save(r.id, { ostatus: 'Realized' });
+    assert.equal(dates(), '2027-02-05'); assert(p.state().plan.opps[0].decidedOn); assert.deepEqual(p.state().plan.sets.a, []);
+    save(r.id, { ostatus: 'Mitigated' });
+    assert.equal(dates(), '2027-01-29', 'mitigated after all: the delay comes back out');
+    assert.deepEqual(p.host.alerts, []);
+  });
+
   await run('opportunities: decide-by date from a schedule file, and a newer file moves it', async () => {
     const p = await loadPage({ loaded: sample() });
     const xer = d => `ERMHDR\t1\n%T\tTASK\n%F\ttask_id\ttask_code\ttask_name\ttask_type\tearly_start_date\n%R\t1\tA100\tOrder\tTT_Task\t${d} 08:00\n`;
