@@ -1188,3 +1188,24 @@ console.log('all tests passed');
   assert(!r.error && r.plan.ties.length === 0 && r.plan.acts.find(x => x.id === 'c').p === 'b', 'ties removed, row moved under it');
   assert.equal(P.ties.length, 1, 'the source plan is untouched');
 }
+
+// dropInto: a row dropped into a leaf, new rows built, the leaf's ties adjudicated
+{
+  const L = require('./logic.js');
+  let n = 0; const mk = () => 'n' + ++n;
+  const P = { ...L.emptyPlan(), acts: [{ id: 'pre', p: '', name: 'Pre', kind: 'bar', dur: '2', start: '2027-01-04' }, { id: 'pr', p: '', name: 'Proc', kind: 'bar', dur: '20' }, { id: 's1', p: '', name: 'S1', kind: 'bar', dur: '3' }, { id: 's2', p: '', name: 'S2', kind: 'bar', dur: '3' }, { id: 'd', p: '', name: 'Drawings', kind: 'bar', dur: '5' }],
+    ties: [{ id: 't1', from: 'pre', to: 'pr', type: 'FS', lag: 0 }, { id: 't2', from: 'pr', to: 's1', type: 'FS', lag: 2 }, { id: 't3', from: 'pr', to: 's2', type: 'FS', lag: 0 }] };
+  const rows = [{ id: 'd' }, { name: 'Order', dur: '10', follow: 'FS' }];
+  const r = L.dropInto(P, 'd', 'pr', { rows, tieTo: { t3: -1 } }, mk);
+  assert(!r.error, r.error);
+  const kids = r.plan.acts.filter(a => a.p === 'pr'), tie = (f, t) => r.plan.ties.find(x => x.from === f && x.to === t);
+  assert.deepEqual(kids.map(a => a.name), ['Drawings', 'Order'], 'rows under the target, in order');
+  assert(tie('pre', 'd') && tie('d', kids[1].id)?.type === 'FS', 'tie in goes to the first row; the new rows are chained');
+  assert(tie(kids[1].id, 's1')?.lag === 2, 'tie out leaves from the last row and keeps its lag');
+  assert(!r.plan.ties.some(x => x.to === 's2'), 'a tie marked -1 is deleted');
+  assert(!r.plan.ties.some(x => x.from === 'pr' || x.to === 'pr'), 'the summary keeps no ties');
+  assert(r.clears.some(c => /Proc/.test(c)), 'the target loses its typed duration (reported)');
+  assert(L.dropInto(P, 'd', 'pr', { rows: [{ id: 'd' }, { name: 'x', dur: 'abc' }] }, mk).error, 'a bad duration is refused');
+  assert.equal(L.planSchedule(r.plan).issues[kids[1].id], undefined, 'the result schedules');
+  assert.equal(P.acts.find(a => a.id === 'd').p, '', 'the source plan is untouched');
+}

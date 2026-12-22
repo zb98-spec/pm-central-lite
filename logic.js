@@ -877,6 +877,42 @@ function moveAct(plan, id, pid, before = null, dropTies = false) {
   P.acts.splice(at < 0 ? P.acts.length : at, 0, a);
   return { plan: P, clears };
 }
+// Drops row `id` into the leaf row `tid` and builds what is under it in one step. spec = {rows: [{id?, name, dur?, follow?: 'FS'|'SS'}], tieTo: {tieId: row index | -1}}:
+// rows in order (the dragged row has its id, new ones do not); follow ties a row to the one above it; tieTo says which row takes each tie
+// that `tid` had (default: ties in go to the first row, ties out leave from the last; -1 deletes the tie). Returns {plan, clears, id} or {error}.
+function dropInto(plan, id, tid, spec, mkId) {
+  const old = (plan.ties || []).filter(t => t.from === tid || t.to === tid);
+  const mv = moveAct(plan, id, tid, null, true);
+  if (mv.error) return mv;
+  const P = mv.plan, clears = mv.clears, rows = spec.rows || [];
+  if (!rows.some(r => r.id === id)) return { error: 'The dropped row must stay in the list.' };
+  const made = [];
+  for (const r of rows) {
+    if (r.id) { made.push(P.acts.find(a => a.id === r.id)); continue; }
+    const dur = String(r.dur ?? '').trim();
+    if (dur && !/^[1-9]\d*$/.test(dur)) return { error: 'Duration is a whole number of working days, 1 or more.' };
+    made.push({ id: mkId(), p: tid, name: String(r.name || '').trim() || 'New activity', kind: 'bar', ...(dur ? { dur } : {}) });
+  }
+  P.acts = P.acts.filter(a => !made.includes(a));
+  P.acts.splice(P.acts.findIndex(a => a.id === tid) + 1, 0, ...made);
+  const ids = made.map(a => a.id), tie = (from, to, type, lag, tid2) => {
+    const bad = tieProblem(P, from, to, type);
+    if (bad === 'These two are already tied.') return null;
+    if (bad) return bad;
+    P.ties.push({ id: tid2 || mkId(), from, to, type, lag }); return null;
+  };
+  for (let i = 1; i < rows.length; i++) if (rows[i].follow === 'FS' || rows[i].follow === 'SS') { const bad = tie(ids[i - 1], ids[i], rows[i].follow, 0); if (bad) return { error: bad }; }
+  for (const t of old) {
+    const other = t.to === tid ? t.from : t.to;
+    if (ids.includes(other)) continue; // a tie between the dropped row and the target goes away
+    const d = spec.tieTo && t.id in spec.tieTo ? spec.tieTo[t.id] : t.to === tid ? 0 : ids.length - 1;
+    if (d < 0 || !ids[d]) continue;
+    const bad = t.to === tid ? tie(t.from, ids[d], t.type, t.lag, t.id) : tie(ids[d], t.to, t.type, t.lag, t.id);
+    if (bad) return { error: bad };
+  }
+  for (const a of made) if ((a.start || a.finish) && P.ties.some(t => t.to === a.id)) { delete a.start; delete a.finish; clears.push(`the typed dates of “${a.name}” (its ties set them now)`); }
+  return { plan: P, clears, id };
+}
 // Removes a row, what is under it and their ties. left: the successors that now have neither a predecessor nor enough dates.
 function removeAct(plan, id) {
   const P = { ...emptyPlan(), ...copy(plan) }, gone = new Set([id, ...planUnder(P, id)]);
@@ -1349,4 +1385,4 @@ function monthlyItems(S, today) {
   return grouped({ reports: 'Contract reports this month', miles: 'Milestones late or due in 30 days', bases: 'Changes since baseline' }, g);
 }
 const checkItems = (mode, S, today) => ({ daily: dailyItems, weekly: weeklyItems, monthly: monthlyItems }[mode])(S, today);
-if (typeof module !== 'undefined') module.exports = { statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan };
+if (typeof module !== 'undefined') module.exports = { statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan };

@@ -104,6 +104,7 @@ td input,td select{width:100%}
 .ctl tbody tr.sel td{background:#dbe7ff}
 .ctl td.odt{background:#fdecea!important;color:#b42318;font-weight:600}
 .pill{font-size:11px;font-weight:600;padding:1px 8px;border-radius:10px;white-space:nowrap}
+.pill.in{background:#e6f4ea;color:#177a37}.pill.out{background:#fdecea;color:#b42318}
 .pill.ac{background:#e8ecf8;color:#2f4a8a}.pill.oh{background:#fff7d1;color:#6b5300}.pill.cl{background:#eceef3;color:#667}
 .ctd{margin-top:10px;border:1px solid #d5d8e0;border-top:4px solid #1f2a44;border-radius:6px;padding:4px 12px 10px;background:#fff}
 .ct tr.sel td{background:#dbe7ff}
@@ -1302,6 +1303,74 @@ function applyMove(r) {
   if (r.clears.length && !confirm(`This clears ${r.clears.join(' and ')}. Continue?`)) return;
   S.plan = r.plan; commit();
 }
+// ---- drop a row into an activity: build the rows under it and decide each of its ties (tab "Table" or "Diagram") ----
+let dropDraft = null; // {pane, id, tid, tab, rows: [{k, id?, name, dur, follow}], tieTo: {tieId: row key | 'x'}, sel: tie id, n}
+function openDropCard(pane, id, tid) {
+  const P = plan(), d = P.acts.find(a => a.id === id), t = P.acts.find(a => a.id === tid);
+  dropDraft = { pane, id, tid, tab: 't', rows: [{ k: id, id, name: actName(d), dur: d.dur || '', follow: '' }], tieTo: {}, sel: null, n: 0 };
+  drawDrop(); card.dataset.kind = 'drop'; card.returnValue = ''; card.showModal();
+}
+const dropTies = () => plan().ties.filter(t => (t.from === dropDraft.tid || t.to === dropDraft.tid) && t.from !== dropDraft.id && t.to !== dropDraft.id);
+const dropKey = t => dropDraft.tieTo[t.id] ?? (t.to === dropDraft.tid ? dropDraft.rows[0].k : dropDraft.rows.at(-1).k); // default: in to the first row, out from the last
+function drawDrop() {
+  const D = dropDraft, P = plan(), T = P.acts.find(a => a.id === D.tid), N = id => actName(P.acts.find(a => a.id === id)), ties = dropTies();
+  const lost = P.ties.filter(t => (t.from === D.tid || t.to === D.tid) && (t.from === D.id || t.to === D.id)).length;
+  const rowsT = `<table><tr><th>Row under “${esc(actName(T))}”</th><th>Days</th><th>Starts after the row above</th><th></th></tr>${D.rows.map((r, i) => `<tr><td>${r.id ? `<b>${esc(r.name)}</b> <span class="pill">dropped</span>` : `<input data-dk="${i}" data-df="name" value="${esc(r.name)}">`}</td>
+    <td>${r.id ? esc(r.dur || '—') : `<input type="number" min="1" step="1" style="width:60px" data-dk="${i}" data-df="dur" value="${esc(r.dur)}">`}</td>
+    <td>${i ? `<select data-dk="${i}" data-df="follow">${[['FS', 'Finish to start (FS)'], ['SS', 'Start to start (SS)'], ['', 'No tie']].map(([v, l]) => `<option value="${v}" ${r.follow === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : '—'}</td>
+    <td><button type="button" data-drop="up" data-i="${i}" ${i ? '' : 'disabled'}>↑</button><button type="button" data-drop="down" data-i="${i}" ${i < D.rows.length - 1 ? '' : 'disabled'}>↓</button>${r.id ? '' : `<button type="button" data-drop="del" data-i="${i}">✕</button>`}</td></tr>`).join('')}</table>
+    <button type="button" data-drop="add">+ New activity</button>`;
+  const opt = (t, key) => D.rows.map(r => `<option value="${esc(r.k)}" ${r.k === key ? 'selected' : ''}>${t.to === D.tid ? 'Now starts' : 'Now follows'} “${esc(r.name || 'New activity')}”</option>`).join('') + `<option value="x" ${key === 'x' ? 'selected' : ''}>Delete this tie</option>`;
+  const tiesT = ties.length ? `<table><tr><th>Tie on “${esc(actName(T))}”</th><th>What happens to it</th></tr>${ties.map(t => `<tr><td><span class="pill ${t.to === D.tid ? 'in' : 'out'}">${t.to === D.tid ? 'in' : 'out'}</span> ${esc(N(t.from))} → ${esc(N(t.to))} (${t.type}${t.lag ? ' ' + (t.lag > 0 ? '+' : '') + t.lag : ''})</td><td><select data-dt="${t.id}">${opt(t, dropKey(t))}</select></td></tr>`).join('')}</table><p class="lv">Default: ties in go to the first row, ties out leave from the last.</p>` : `<p class="lv">“${esc(actName(T))}” has no ties.</p>`;
+  const body = D.tab === 't' ? `<h4 style="margin:6px 0 0">1. Rows under “${esc(actName(T))}”</h4>${rowsT}<h4 style="margin:10px 0 0">2. Ties</h4>${tiesT}` : dropDiagram(ties, P, T);
+  $('#cardbody').innerHTML = `<h3 style="margin:0 0 4px">Put “${esc(D.rows[0].name)}” under “${esc(actName(T))}”</h3>
+    <p class="lv" style="margin:0 0 6px">“${esc(actName(T))}” becomes a summary bar: it takes its dates from the rows under it${T.dur || T.start || T.finish ? `, so its typed ${[T.start && 'start', T.finish && 'finish', T.dur && 'duration'].filter(Boolean).join(', ')} will be cleared` : ''}.${lost ? ` ${lost} tie${lost === 1 ? '' : 's'} between the two ${lost === 1 ? 'goes' : 'go'} away.` : ''}</p>
+    <div class="tb" style="padding:0 0 6px;border:0"><button type="button" data-drop="tab" data-v="t" class="${D.tab === 't' ? 'on' : ''}">Table</button><button type="button" data-drop="tab" data-v="d" class="${D.tab === 'd' ? 'on' : ''}">Diagram</button></div>${body}`;
+}
+// The same decisions as a picture: pick a tie (a grey box), then click the row that should take it
+function dropDiagram(ties, P, T) {
+  const D = dropDraft, ins = ties.filter(t => t.to === D.tid), outs = ties.filter(t => t.from === D.tid), RH = 40, H = Math.max(D.rows.length * RH + 20, Math.max(ins.length, outs.length) * 34 + 20), W = 720;
+  const ry = i => 20 + i * RH, ty = (i, n) => (H - n * 34) / 2 + i * 34 + 14, key = new Map(D.rows.map((r, i) => [r.k, i]));
+  const box = (t, x, y, lab) => `<g data-drop="pick" data-id="${t.id}" style="cursor:pointer"><rect x="${x}" y="${y - 13}" width="190" height="26" rx="4" fill="${D.sel === t.id ? '#ffe9a8' : '#dbe4f5'}" stroke="${D.sel === t.id ? '#b45309' : '#8ea3c7'}" stroke-width="${D.sel === t.id ? 2 : 1}"/><text x="${x + 6}" y="${y + 4}" font-size="11">${esc(clip(lab, 30))}</text></g>`;
+  let svg = `<rect x="240" y="4" width="240" height="${H - 8}" rx="6" fill="#f0f3fa" stroke="#aab2c0" stroke-dasharray="4"/><text x="248" y="16" font-size="10" fill="#667">${esc(clip(actName(T), 34))} (summary)</text>`;
+  D.rows.forEach((r, i) => { svg += `<g data-drop="assign" data-k="${esc(r.k)}" style="cursor:${D.sel ? 'pointer' : 'default'}"><rect x="260" y="${ry(i)}" width="200" height="28" rx="4" fill="${r.id ? '#fff8e1' : '#e6f4ea'}" stroke="#667"/><text x="268" y="${ry(i) + 18}" font-size="11">${esc(clip(r.name || 'New activity', 30))}</text></g>`; });
+  ins.forEach((t, i) => { const k = dropKey(t), y = ty(i, ins.length); svg += box(t, 10, y, `${actName(P.acts.find(a => a.id === t.from))} (${t.type})`) + (k === 'x' ? `<text x="206" y="${y + 4}" font-size="11" fill="#b42318">deleted</text>` : `<path d="M200 ${y} C230 ${y} 230 ${ry(key.get(k)) + 14} 260 ${ry(key.get(k)) + 14}" fill="none" stroke="#177a37" stroke-width="2"/>`); });
+  outs.forEach((t, i) => { const k = dropKey(t), y = ty(i, outs.length); svg += box(t, 520, y, `${actName(P.acts.find(a => a.id === t.to))} (${t.type})`) + (k === 'x' ? `<text x="440" y="${y + 4}" font-size="11" fill="#b42318">deleted</text>` : `<path d="M460 ${ry(key.get(k)) + 14} C490 ${ry(key.get(k)) + 14} 490 ${y} 520 ${y}" fill="none" stroke="#b42318" stroke-width="1.5"/>`); });
+  return `<p class="lv" style="margin:0 0 4px">Click a grey box (a tie), then the row that should take it. ${D.sel ? '<b>Now click a row.</b>' : ''}</p>
+    <svg width="${W}" height="${H}" style="background:#fafbfc;border:1px solid #e3e6ec;border-radius:6px">${svg}</svg>
+    <p style="margin:6px 0 0"><button type="button" data-drop="add">+ New activity</button> <button type="button" data-drop="auto">Auto (in to the first row, out from the last)</button> <button type="button" data-drop="deltie" ${D.sel ? '' : 'disabled'}>Delete selected tie</button></p>`;
+}
+document.addEventListener('click', e => {
+  const b = dropDraft && card.dataset.kind === 'drop' && e.target.closest?.('[data-drop]');
+  if (!b) return;
+  const D = dropDraft, i = +b.dataset.i, v = b.dataset.drop;
+  if (v === 'tab') D.tab = b.dataset.v;
+  else if (v === 'add') D.rows.push({ k: 'new' + ++D.n, name: 'New activity', dur: '5', follow: 'FS' });
+  else if (v === 'del') { const k = D.rows[i].k; D.rows.splice(i, 1); for (const t in D.tieTo) if (D.tieTo[t] === k) delete D.tieTo[t]; }
+  else if (v === 'up' || v === 'down') { const j = i + (v === 'up' ? -1 : 1); [D.rows[i], D.rows[j]] = [D.rows[j], D.rows[i]]; }
+  else if (v === 'pick') D.sel = D.sel === b.dataset.id ? null : b.dataset.id;
+  else if (v === 'assign') { if (!D.sel) return; D.tieTo[D.sel] = b.dataset.k; D.sel = null; }
+  else if (v === 'deltie') { if (!D.sel) return; D.tieTo[D.sel] = 'x'; D.sel = null; }
+  else if (v === 'auto') { D.tieTo = {}; D.sel = null; }
+  drawDrop();
+});
+document.addEventListener('input', e => { const t = e.target; if (dropDraft && card.dataset.kind === 'drop' && t.dataset.dk && t.tagName === 'INPUT') dropDraft.rows[+t.dataset.dk][t.dataset.df] = t.value; });
+document.addEventListener('change', e => {
+  const t = e.target; if (!dropDraft || card.dataset.kind !== 'drop') return;
+  if (t.dataset.dt) dropDraft.tieTo[t.dataset.dt] = t.value;
+  else if (t.dataset.dk && t.tagName === 'SELECT') dropDraft.rows[+t.dataset.dk][t.dataset.df] = t.value;
+  else return;
+  drawDrop();
+});
+function saveDropCard() {
+  const D = dropDraft, tieTo = {}, ix = new Map(D.rows.map((r, i) => [r.k, i]));
+  for (const t of dropTies()) { const k = dropKey(t); tieTo[t.id] = k === 'x' ? -1 : ix.get(k); }
+  const r = dropInto(plan(), D.id, D.tid, { rows: D.rows.map(x => ({ id: x.id, name: x.name, dur: x.dur, follow: x.follow })), tieTo }, uid);
+  if (r.error) { alert(r.error); card.returnValue = ''; return card.showModal(); } // nothing lost: the card opens again as it was
+  S.plan = r.plan;
+  if (S.panes[D.pane]) S.panes[D.pane].act = D.id;
+  dropDraft = null; commit();
+}
 function openHolCard() {
   $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">Holidays</h3><p class="lv" style="margin:0">One per line: date, then a name. They are skipped by every duration and lag on this tab.</p>
     <label><textarea id="hols" rows="12" placeholder="2027-01-01 New Year">${esc(plan().holidays.map(h => `${h.date} ${h.name || ''}`.trim()).join('\n'))}</textarea></label>`;
@@ -1634,10 +1703,9 @@ document.addEventListener('drop', e => {
   if (!T || T.id === id) return;
   const sibs = plan().acts.filter(a => a.p === T.p), next = sibs[sibs.indexOf(T) + 1];
   if (z !== 'in') { if (z === 'after' && next?.id === id) return; return applyMove(moveAct(plan(), id, T.p, z === 'before' ? T.id : next?.id ?? null)); }
-  const nt = plan().ties.filter(t => t.from === T.id || t.to === T.id).length;
-  const drop = nt && T.id !== plan().acts.find(a => a.id === id)?.p && confirm(`“${actName(T)}” has ${nt} tie${nt === 1 ? '' : 's'}, and a row with ties cannot have rows under it.\n\nRemove ${nt === 1 ? 'it' : 'them'} and put the row under “${actName(T)}”?`);
-  if (nt && !drop) return;
-  applyMove(moveAct(plan(), id, T.id, null, drop));
+  const leaf = !plan().acts.some(a => a.p === T.id) && T.kind !== 'ms' && T.id !== plan().acts.find(a => a.id === id)?.p;
+  if (leaf) return openDropCard(+el.closest('[data-pane]').dataset.pane, id, T.id); // a leaf becomes a summary: build its rows and decide its ties
+  applyMove(moveAct(plan(), id, T.id));
 });
 
 const byIdName = (s, id) => s.nodes.find(n => n.id === id)?.name || '';
@@ -1813,7 +1881,7 @@ function openCard(p, n, s = sysOf(p)) {
   card.returnValue = ''; // a save from an earlier open must not make this Esc save too (#25)
   card.showModal(); $("#cname").select();
 }
-card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard, act: saveActCard, hol: saveHolCard, opp: saveOppCard, pdf: savePdfCard }[card.dataset.kind] || saveCtCard)(); });
+card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard, act: saveActCard, drop: saveDropCard, hol: saveHolCard, opp: saveOppCard, pdf: savePdfCard }[card.dataset.kind] || saveCtCard)(); });
 async function saveCard() {
   const s = S.systems.find(x => x.id === card.dataset.sys), n = s?.nodes.find(x => x.id === card.dataset.node);
   if (!n) return;

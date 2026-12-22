@@ -740,6 +740,21 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.equal(p.state().plan.acts.find(x => x.id === 'd').p, 'b');
   });
 
+  await run('schedule tab: dropping a row into a leaf opens the Table/Diagram card; saving builds the rows and moves the ties', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'pre', p:'', name:'Pre', kind:'bar', start:'2027-01-04', dur:'2'}, {id:'pr', p:'', name:'Proc', kind:'bar', dur:'20'}, {id:'s1', p:'', name:'S1', kind:'bar', dur:'3'}, {id:'d', p:'', name:'Drawings', kind:'bar', dur:'5'}], ties: [{id:'t1', from:'pre', to:'pr', type:'FS', lag:0}, {id:'t2', from:'pr', to:'s1', type:'FS', lag:0}] }; commit()`);
+    p.ev(`openDropCard(0, 'd', 'pr')`);
+    let html = p.ev(`$('#cardbody').innerHTML`);
+    assert(html.includes('Pre → Proc') && html.includes('Proc → S1') && html.includes('will be cleared'), 'the table lists the ties');
+    p.ev(`dropDraft.rows.push({ k: 'new1', name: 'Order', dur: '10', follow: 'FS' }); dropDraft.tab = 'd'; drawDrop()`);
+    assert(p.ev(`$('#cardbody').innerHTML`).includes('<svg'), 'the diagram tab draws');
+    p.closeCard('save'); await new Promise(r => setImmediate(r));
+    const P = p.state().plan, kids = P.acts.filter(a => a.p === 'pr');
+    assert.deepEqual(kids.map(a => a.name), ['Drawings', 'Order']);
+    assert(P.ties.some(t => t.from === 'pre' && t.to === 'd') && P.ties.some(t => t.from === kids[1].id && t.to === 's1'), 'ties in to the first row, out from the last');
+    p.ev('undo()'); assert.equal(p.ev(`S.plan.acts.find(a => a.id === 'd').p`), '', 'one undo puts it back');
+  });
+
   await run('opportunities: a card previews without changing the schedule, conflicts are refused, approve applies and can be taken back', async () => {
     const p = await loadPage({ loaded: sample() });
     p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'b', p:'', name:'Steel', kind:'bar', dur:'10'}], ties: [{id:'t1', from:'a', to:'b', type:'FS', lag:0}] }; commit()`);
