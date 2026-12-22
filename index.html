@@ -12,8 +12,12 @@ button{border:1px solid #c5c9d3;background:#fff;border-radius:4px;padding:3px 9p
 button:hover{background:#eef1f7}
 header button{background:transparent;color:#fff;border-color:#4a577a}
 header button.on{background:#fff;color:#1f2a44}
-header button[data-act=tab]{width:122px;padding-left:4px;padding-right:4px;text-align:center}
+header button[data-act=tab]{width:104px;padding-left:4px;padding-right:4px;text-align:center}
 header .sp{flex:1}
+header .menu{position:relative}header .menu summary{list-style:none;cursor:pointer;border:1px solid #4a577a;border-radius:4px;padding:3px 9px;white-space:nowrap}
+header .menu summary::-webkit-details-marker{display:none}header .menu[open] summary{background:#fff;color:#1f2a44}
+header .menu>div{position:absolute;right:0;top:100%;margin-top:4px;z-index:20;background:#1f2a44;border:1px solid #4a577a;border-radius:6px;padding:4px;display:flex;flex-direction:column;gap:2px;min-width:150px}
+header .menu>div button{text-align:left;border:0}
 main{flex:1;display:flex;gap:8px;padding:8px;min-height:0;min-width:0}
 .pane{flex:1;min-width:0;background:#fff;border:1px solid #d5d8e0;border-radius:6px;display:flex;flex-direction:column}
 .ph,.tb{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid #e3e6ec;flex-wrap:wrap}
@@ -244,7 +248,6 @@ td input,td select{width:100%}
 #guide textarea,#guide .why input{width:100%;box-sizing:border-box;font:inherit}#guide .why{padding:5px 0;border-bottom:1px solid #eceef3}#guide .why small{display:block;color:#667;margin-bottom:3px}
 </style>
 <header>
-  <b>PM-Central Lite</b>
   <button data-act="tab" data-v="ov">Overview</button>
   <button data-act="tab" data-v="wbs">WBS</button>
   <button data-act="tab" data-v="base">Baseline control</button>
@@ -258,7 +261,10 @@ td input,td select{width:100%}
   <span class="sp"></span>
   <button data-act="guide" title="Checklist for building out the project">Guide</button>
   <button data-act="split">Side by side</button>
-  <button data-act="export" title="Save the whole project as a JSON file">Export JSON</button><button data-act="import" title="Replace the whole project with a JSON file (a backup is written first)">Import JSON</button>
+  <details class="menu"><summary>File ▾</summary><div>
+  <button data-act="export" title="Save the whole project as a JSON file">Export JSON…</button>
+  <button data-act="import" title="Replace the whole project with a JSON file (a backup is written first)">Import JSON…</button>
+</div></details>
 </header>
 <div class="mid"><main id="main"></main><aside id="guide" aria-label="Guide" hidden></aside></div>
 <dialog id="dlg"><form method="dialog"><p id="dl"></p><input id="di"> <button value="ok">OK</button> <button value="" formnovalidate>Cancel</button></form></dialog>
@@ -2043,7 +2049,8 @@ async function run(act, a) {
   }
   commit();
 }
-document.addEventListener('click', e => {
+document.addEventListener('click', e => { // the File menu closes after a pick or a click elsewhere
+  document.querySelectorAll('header .menu[open]').forEach(m => { if (!m.contains(e.target) || e.target.closest('button')) m.open = false; });
   const a = e.target.closest('[data-act]');
   if (!a || /^(SELECT|INPUT)$/.test(a.tagName) || e.target.tagName === 'INPUT') return;
   // Double-click on an element starts a rename. The first click already re-rendered the pane (so the browser
