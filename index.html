@@ -659,7 +659,7 @@ const personCol = (label, k) => ({ label, w: 140, get: (n, c) => personName(c.s,
 const COLUMNS = [
   { label: "Code", w: 70, get: (n, c) => c.I.code[n.id], cell: (n, c) => `<td class="cc">${c.I.code[n.id]}</td>` },
   { label: "Deliverable", w: 220, get: n => n.name, cell: n => `<td><input data-f="name" data-id="${n.id}" value="${esc(n.name)}"></td>` },
-  { label: "WBS parent", w: 170, get: (n, c) => (n.p ? `${c.I.code[n.p]} ${c.byId[n.p].name}` : "(system root)"), cell: (n, c) => `<td><select data-f="p" data-id="${n.id}">${c.parents(n.p)}</select></td>` },
+  { label: "WBS parent", w: 170, get: (n, c) => (n.p ? `${c.I.code[n.p]} ${c.byId[n.p].name}` : "(system root)"), cell: (n, c) => `<td>${lazySel("parent", `data-f="p" data-id="${n.id}" data-ls="${c.s.id}"`, n.p, n.p ? `${c.I.code[n.p]} ${c.byId.get(n.p)?.name || ""}` : "(system root)")}</td>` },
   { label: "Milestone", w: 130, get: n => (n.ms ? msName(n.ms) : ""), cell: (n, c) => `<td><select data-k="ms" data-id="${n.id}">${c.msOpts(n.ms)}</select></td>` },
   personCol("Manager", "manager"), personCol("Preparer", "preparer"), personCol("Reviewer", "reviewer"), personCol("Approver", "approver"),
   textCol("EVM start", "evmStart", 120, "date"), textCol("EVM finish", "evmFinish", 120, "date"), textCol("Days", "dur", 70, "number"),
@@ -692,14 +692,31 @@ function delHTML(p, s) {
   const bar = `<div class="tb" style="border:0;padding:0 0 8px">${showSelect(p)}<label>Status <select data-ov="dst"><option value="">All</option>${STATUS_BUCKETS.map(b => `<option ${p.dst === b ? "selected" : ""}>${b}</option>`).join("")}</select></label><label>Search <input type="search" data-dq placeholder="name, person, status, date…" value="${esc(p.dq || "")}" style="width:220px"></label><span>|</span><button data-act="dview" data-v="sheet" style="${view === "sheet" ? "background:var(--k12)" : ""}">Spreadsheet</button><button data-act="dview" data-v="list" style="${view === "list" ? "background:var(--k12)" : ""}">Cards by level 2</button><button data-act="csv" title="Exports the deliverables listed here, with the Show filter and search applied">Export CSV</button></div>`;
   return `<div class="pb">${bar}${view === "list" ? listHTML(s, I, ds) : sheetHTML(I, W, ds, p, s)}</div>${pdl(s)}`;
 }
+// Big dropdowns are filled when first used (mouse down or focus), not once per row: a list of every WBS element, person or deliverable in every row
+// made the page grow with rows x options (47 MB of HTML for 3,000 deliverables). A lazy select carries only its current choice; data-ls = its system.
+const lazySel = (kind, attrs, cur, label) => `<select data-lazy="${kind}" ${attrs}><option value="${esc(cur)}" selected>${esc(label)}</option></select>`;
+const parentOpts = (I, sel) => `<option value="">(system root)</option>` + dfs(I).filter(w => w.t === "w").map(w => `<option value="${w.id}" ${w.id === sel ? "selected" : ""}>${I.code[w.id]} ${esc(w.name)}</option>`).join("");
+const peopleOpts = (list, sel, none) => `<option value="">${none}</option>` + list.map(q => `<option value="${q.id}" ${q.id === sel ? "selected" : ""}>${esc(q.name)}</option>`).join("");
+const linkOpts = (I, ds, have) => `<option value="">+ link…</option>` + ds.filter(n => !have.includes(n.id)).map(n => `<option value="${n.id}">${I.code[n.id]} ${esc(n.name)}</option>`).join("");
+function fillLazy(el) {
+  const k = el?.dataset?.lazy, s = k && S.systems.find(x => x.id === el.dataset.ls);
+  if (!s) return;
+  const I = info(s.nodes), cur = el.value;
+  if (k === "parent") el.innerHTML = parentOpts(I, cur);
+  else if (k === "rep") el.innerHTML = peopleOpts(activeOf(s).filter(q => q.id !== el.dataset.pid), cur, "(nobody)");
+  else if (k === "reassign") el.innerHTML = peopleOpts(activeOf(s).filter(q => q.id !== el.dataset.ex), "", "reassign to…");
+  else if (k === "clink") { const it = (s.contracts || []).flatMap(c => c.items || []).find(q => q.id === el.dataset.clink); el.innerHTML = linkOpts(I, dfs(I).filter(n => n.t === "d"), it?.links || []); }
+  el.value = cur; delete el.dataset.lazy;
+}
+for (const t of ["mousedown", "focusin"]) document.addEventListener(t, e => fillLazy(e.target));
 // Default column widths in px (17 columns: row number, 15 fields, actions). Saved per pane when you drag a header edge.
 const SHEET_W = [40, ...COLUMNS.map(c => c.w), 40];
 function sheetHTML(I, W, ds, p, s) {
   const colw = i => (p.colw && p.colw[i]) || SHEET_W[i];
-  const parents = sel => `<option value="">(system root)</option>` + W.map(w => `<option value="${w.id}" ${w.id === sel ? "selected" : ""}>${I.code[w.id]} ${esc(w.name)}</option>`).join("");
+  const parents = sel => parentOpts(I, sel), byId = new Map(s.nodes.map(n => [n.id, n]));
   const msOpts = sel => `<option value="">(none)</option>` + S.milestones.map(m => `<option value="${m.id}" ${m.id === sel ? "selected" : ""}>${esc(m.name)}</option>`).join("");
   const stOpts = sel => DELIV_STATUSES.map(x => `<option ${x === (sel || "Not started") ? "selected" : ""}>${x}</option>`).join("");
-  const ctx = { I, parents, msOpts, stOpts, s };
+  const ctx = { I, parents, msOpts, stOpts, s, byId };
   const head = `<tr><th class="rn"></th>${COLUMNS.map((c, i) => `<th><span class="ci">${String.fromCharCode(65 + i)}</span>${c.label}<span class="grip" data-grip="${i + 1}" title="Drag to resize"></span></th>`).join("")}<th></th></tr>`;
   const colgroup = `<colgroup>${SHEET_W.map((_, i) => `<col style="width:${colw(i)}px">`).join("")}</colgroup>`;
   const rows = ds.map((n, i) => `<tr><td class="rn">${i + 1}</td>${COLUMNS.map(c => c.cell(n, ctx)).join("")}
@@ -943,7 +960,7 @@ function ctHTML(p, s) {
     <h3>Contract deliverables</h3>
     <table><tr><th>Name</th><th>Contracted date</th><th>Delivered on</th><th>Linked WBS deliverables</th><th>Flag</th><th></th></tr>
     ${(c.items || []).map(it => { const after = contractAfterWbs(it, byId); return `<tr><td><input data-if="name" data-iid="${it.id}" value="${esc(it.name)}"></td><td><input type="date" data-if="due" data-iid="${it.id}" value="${esc(it.due)}"></td><td><input type="date" data-if="done" data-iid="${it.id}" value="${esc(it.done)}"></td>
-      <td>${(it.links || []).map(id => chip(id, 'clinkrm', ` data-iid="${it.id}"`)).join('')}<select data-clink="${it.id}"><option value="">+ link…</option>${D.filter(n => !(it.links || []).includes(n.id)).map(n => `<option value="${n.id}">${I.code[n.id]} ${esc(n.name)}</option>`).join('')}</select></td>
+      <td>${(it.links || []).map(id => chip(id, 'clinkrm', ` data-iid="${it.id}"`)).join('')}${lazySel('clink', `data-clink="${it.id}" data-ls="${s.id}"`, '', '+ link…')}</td>
       <td>${after.length ? `<span class="bd af" title="The contracted date is after the planned finish of: ${esc(after.map(n => `${I.code[n.id]} ${n.name} (${n.plannedFinish})`).join(', '))}">after WBS finish</span>` : ''}${it.due && !it.done && it.due < today ? ' <span class="bd od">overdue</span>' : ''}</td>
       <td><button data-act="delci" data-id="${it.id}">✕</button></td></tr>`; }).join('')}
     <tr><td><input class="newci" placeholder="New contract deliverable"></td><td><input type="date" class="newcidue"></td><td></td><td></td><td></td><td><button data-act="addci" data-id="${c.id}">Add</button></td></tr></table></div>`;
@@ -1023,14 +1040,13 @@ function rsHTML(p, s) {
   const orgsUsed = [...(S.orgs || []), ...(act.some(x => !x.org || !orgName(x.org)) ? [{ id: '', name: 'No organization' }] : [])];
   const chart = act.length ? `<div class="orgs">${orgsUsed.map(o => { const t = tree('top:' + o.id); return `<div class="orgc"><h4>${esc(o.name)} <small class="lv">${act.filter(x => (x.org || '') === o.id).length}</small></h4><ul>${t || '<li class="lv">Nobody yet</li>'}</ul></div>`; }).join('')}</div>` : '<p class="empty">No people in this system yet. Add one below, or type a new name in any person field.</p>';
   const orgOpts = v => `<option value="">(none)</option>${(S.orgs || []).map(o => `<option value="${o.id}" ${o.id === v ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}`;
-  const repOpts = x => `<option value="">(nobody)</option>${act.filter(q => q.id !== x.id).map(q => `<option value="${q.id}" ${q.id === x.reportsTo ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}`;
   const f = (x, k, type = 'text') => `<input type="${type}" data-pf="${k}" data-pid="${x.id}" value="${esc(x[k])}">`;
   const table = people.length ? `<table><tr><th>Name</th><th>Organization</th><th>Title</th><th>Email</th><th>Reports to</th><th>Items</th><th></th></tr>${people.map(x => `<tr class="${x.id === p.psel ? 'sel' : ''}">
     <td>${f(x, 'name')}</td><td><select data-pf="org" data-pid="${x.id}">${orgOpts(x.org)}</select></td><td>${f(x, 'title')}</td><td>${f(x, 'email', 'email')}</td>
-    <td><select data-pf="reportsTo" data-pid="${x.id}">${repOpts(x)}</select></td><td>${personItems(s, x.id).length}</td>
+    <td>${lazySel('rep', `data-pf="reportsTo" data-pid="${x.id}" data-ls="${s.id}"`, x.reportsTo || '', x.reportsTo ? personName(s, x.reportsTo) : '(nobody)')}</td><td>${personItems(s, x.id).length}</td>
     <td><button data-act="psel" data-id="${x.id}">Items</button>${x.left ? ` <span class="lv">left ${esc(x.left)}</span>` : ''}${x.imported ? ' <span class="lv">from typed names</span>' : ''}</td></tr>`).join('')}</table>` : '';
   const ROLE = { manager: 'Manager', preparer: 'Preparer', reviewer: 'Reviewer', approver: 'Approver', cam: 'CAM', pm: 'Contract PM', fromPerson: 'Interface: gives', toPerson: 'Interface: receives' };
-  const others = act.filter(q => q.id !== p.psel), pick = attr => `<select ${attr}><option value="">reassign to…</option>${others.map(q => `<option value="${q.id}">${esc(q.name)}</option>`).join('')}</select>`;
+  const pick = attr => lazySel('reassign', `${attr} data-ex="${esc(p.psel || '')}" data-ls="${s.id}"`, '', 'reassign to…');
   const its = sel ? personItems(s, sel.id) : [];
   const detail = !sel ? '' : `<h3>${esc(sel.name)} <small class="lv">${esc([orgName(sel.org), sel.title, sel.email].filter(Boolean).join(' · '))}</small></h3>
     <p>${its.length} item(s). ${its.length ? `Reassign all to ${pick('data-reall')}` : ''} ${sel.left ? `<button data-act="pback" data-id="${sel.id}">Mark as active</button>` : `<button data-act="pleft" data-id="${sel.id}" title="Hidden from type-ahead and the org chart; kept in history">Mark as left</button>`}</p>
@@ -1047,7 +1063,7 @@ function rsHTML(p, s) {
 // scale; milestones show the target (outline diamond) and the forecast (filled; red when late). Click a name or bar to open its card.
 function cpHTML(p, s) {
   const I = info(s.nodes), D = dfs(I).filter(n => n.t === 'd'), sc = schedule(s), links = s.cp?.links || [];
-  const reach = (a, b) => { const st = [a], seen = new Set(); while (st.length) { const x = st.pop(); if (x === b) return true; if (seen.has(x)) continue; seen.add(x); links.forEach(([f, t]) => f === x && st.push(t)); } return false; };
+  const byId = new Map(D.map(n => [n.id, n])), preOf = {}; for (const [f, t] of links) (preOf[t] ||= []).push(f); // predecessors by deliverable, built once (not a search per row)
   const MS = S.milestones.filter(m => D.some(n => n.ms === m.id)).map(m => ({ m, ...msForecast(S, m) }));
   const msBox = MS.map(x => `<div class="cpm ${x.late ? 'late' : x.forecast && x.m.target ? 'ok' : ''}"><b>${esc(x.m.name)}</b>Target ${esc(x.m.target || '— (set it on the Milestones tab)')} · forecast ${esc(x.forecast || '—')}${x.days != null ? ` · ${x.late ? `<span class="cpr">${x.days} days late</span>` : `${-x.days} days to spare`}` : ''}</div>`).join('');
   const rows = D.filter(n => sc.ef[n.id]).sort((a, b) => (sc.es[a.id] < sc.es[b.id] ? -1 : sc.es[a.id] > sc.es[b.id] ? 1 : 0));
@@ -1085,13 +1101,14 @@ function cpHTML(p, s) {
       <p class="lv" style="margin:-4px 0 8px">Red: critical (no float) · blue: has float (hatched = how far it can slip) · green: Complete · ◇ target · ◆ forecast</p>`;
   }
   const nc = rows.filter(n => sc.crit.has(n.id)).length;
-  const table = `<table class="ctl cpt"><tr><th>Code</th><th>Deliverable</th><th>Milestone</th><th>Status</th><th>Days</th><th>Predecessor</th><th>Start</th><th>Finish</th><th>Float</th></tr>
+  const table = `<datalist id="cpd-${s.id}">${D.map(o => `<option value="${esc(I.code[o.id] + ' ' + o.name)}"></option>`).join('')}</datalist>
+    <table class="ctl cpt"><tr><th>Code</th><th>Deliverable</th><th>Milestone</th><th>Status</th><th>Days</th><th>Predecessor</th><th>Start</th><th>Finish</th><th>Float</th></tr>
     ${D.map(n => {
-      const pre = links.filter(l => l[1] === n.id).map(l => l[0]), opts = D.filter(o => o.id !== n.id && !pre.includes(o.id) && !reach(n.id, o.id));
+      const pre = preOf[n.id] || [];
       const done = n.status === 'Complete', fl = sc.fl[n.id], cr = sc.crit.has(n.id);
       return `<tr><td class="${cr ? 'cpr' : ''}">${I.code[n.id]}</td><td class="nm" data-act="ovcard" data-kind="node" data-sys="${s.id}" data-id="${n.id}" title="Open the card">${esc(n.name)}</td><td>${n.ms ? esc(msName(n.ms)) : ''}</td><td>${esc(statusOf(n))}</td>
         <td><input type="number" min="1" step="1" data-k="dur" data-id="${n.id}" value="${esc(n.dur)}" aria-label="Duration in working days"></td>
-        <td class="pre">${pre.map(f => `<span class="cpchip">${I.code[f]}<button data-act="cpdel" data-l="${f}>${n.id}" title="Remove the link from ${esc(I.code[f] + ' ' + byIdName(s, f))}">✕</button></span>`).join('')}<select data-cpadd="${n.id}" aria-label="Add a predecessor"><option value="">+ add</option>${opts.map(o => `<option value="${o.id}">${I.code[o.id]} ${esc(o.name)}</option>`).join('')}</select></td>
+        <td class="pre">${pre.map(f => `<span class="cpchip">${I.code[f]}<button data-act="cpdel" data-l="${f}>${n.id}" title="Remove the link from ${esc(I.code[f] + ' ' + (byId.get(f)?.name || ''))}">✕</button></span>`).join('')}<input list="cpd-${s.id}" autocomplete="off" data-cpadd="${n.id}" placeholder="+ add (type a code or name)" aria-label="Add a predecessor"></td>
         <td>${esc(sc.es[n.id] || '—')}</td><td>${esc(sc.ef[n.id] || '—')}${done ? ' <span class="lv" style="margin:0">actual</span>' : ''}</td>
         <td class="${cr ? 'cpr' : ''}">${done || fl == null ? '' : fl === 0 ? '0 · critical' : fl + ' d'}</td></tr>`;
     }).join('')}</table>`;
@@ -2371,7 +2388,14 @@ document.addEventListener('change', e => {
   }
   if (t.dataset.msTarget !== undefined) { const m = S.milestones.find(x => x.id === t.dataset.msTarget); if (m) setOpt(m, 'target', t.value); return commit(); }
   if (t.dataset.cpstart !== undefined) { const x = sysOf(p); x.cp = { ...(x.cp || {}) }; setOpt(x.cp, 'start', t.value); return commit(); }
-  if (t.dataset.cpadd && t.value) { const x = sysOf(p); x.cp = { ...(x.cp || {}), links: [...(x.cp?.links || []), [t.value, t.dataset.cpadd]] }; return commit(); }
+  if (t.dataset.cpadd !== undefined) { // a predecessor typed or picked from the shared list ("1.2 Name", or just the code); loops and over-long chains are refused
+    const v = t.value.trim(); t.value = ''; if (!v) return;
+    const x = sysOf(p), I = info(x.nodes), o = x.nodes.find(n => n.t === 'd' && (I.code[n.id] + ' ' + n.name === v || I.code[n.id] === v));
+    if (!o) return alert(`"${v}" is not a deliverable in this system. Pick one from the list.`);
+    const bad = linkProblem(x.cp?.links, o.id, t.dataset.cpadd);
+    if (bad) return alert(bad);
+    x.cp = { ...(x.cp || {}), links: [...(x.cp?.links || []), [o.id, t.dataset.cpadd]] }; return commit();
+  }
   if (t.dataset.msName !== undefined) { // rename a milestone
     const m = S.milestones.find(x => x.id === t.dataset.msName);
     if (m && t.value.trim()) m.name = t.value.trim();

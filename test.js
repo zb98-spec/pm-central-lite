@@ -828,6 +828,30 @@ assert.equal(path.dirname(store.dataFolder('pm-central-lite')), path.dirname(sto
   assert.equal(schedule(s).es.c, '2027-01-12', 'successors chain off the actual finish');
   s = mk(); s.cp.links.push(['c', 'a']); schedule(s); // a loop does not hang
   s = mk(); delete s.cp.start; assert.equal(schedule(s).ef.a, null, 'no project start and no typed start: not scheduled');
+  { // #68: a deliverable with no duration and no links (level of effort) neither sets the finish nor is critical
+    s = mk(); Object.assign(s.nodes[4], { plannedStart: '2027-01-04', plannedFinish: '2027-06-30' }); sc = schedule(s);
+    assert.equal(sc.end, '2027-01-12', 'the finish ignores the level-of-effort item');
+    assert.deepEqual([...sc.crit].sort(), ['a', 'c'], 'it is not critical, and the real chain still is');
+    assert.deepEqual([sc.es.x, sc.ef.x, sc.fl.x], ['2027-01-04', '2027-06-30', undefined], 'still drawn from its typed dates, no float');
+    assert.equal(sc.fl.b, 2, 'others keep their float');
+  }
+  { // #65: a chain of more than MAX_CHAIN linked deliverables is refused (validate, linkProblem); chainLen never recurses
+    const { MAX_CHAIN, chainLen, chainProblem, linkProblem } = require('./logic.js');
+    const chain = n => Array.from({ length: n - 1 }, (_, i) => ['n' + i, 'n' + (i + 1)]);
+    assert.equal(MAX_CHAIN, 250);
+    assert.equal(chainLen(chain(250)), 250); assert.equal(chainLen(chain(251)), 251); assert.equal(chainLen(chain(100000)), 100000, 'no stack overflow');
+    assert.equal(chainLen([]), 0); assert.equal(chainLen([['a', 'b'], ['a', 'c'], ['b', 'd'], ['c', 'd']]), 3, 'branches count the longest way');
+    assert.equal(chainLen([['a', 'b'], ['b', 'a']]), 0, 'a loop is not a chain');
+    assert.equal(chainProblem(chain(250)), ''); assert(chainProblem(chain(251)));
+    const sys = n => ({ id: 's', name: 'S', baselines: [], cp: { start: '2027-01-04', links: chain(n) }, nodes: Array.from({ length: n }, (_, i) => d('n' + i, { dur: '1' })) });
+    assert.deepEqual(validate({ systems: [sys(250)] }), [], '250 linked is allowed');
+    assert(validate({ systems: [sys(251)] }).some(m => /chain of more than 250/.test(m)), '251 is refused');
+    assert.equal(schedule(sys(250)).ef.n249, addWork('2027-01-04', 249), 'a 250 chain schedules');
+    const L = chain(250);
+    assert(/own predecessor/.test(linkProblem(L, 'n3', 'n3')) && /already/.test(linkProblem(L, 'n0', 'n1')) && /loop/.test(linkProblem(L, 'n249', 'n0')));
+    assert(/more than 250/.test(linkProblem(L, 'new', 'n0')), 'adding one in front makes 251');
+    assert.equal(linkProblem(L, 'n0', 'n2'), '', 'a shortcut inside the chain is fine');
+  }
   const prev = [mk()], next = [mk()];
   next[0].nodes[0].status = 'In progress'; Object.assign(next[0].nodes[1], { status: 'Complete', plannedStart: '2026-12-01' }); next[0].nodes[3].status = 'Complete';
   stampActuals(prev, next, '2027-01-05');

@@ -670,7 +670,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     const change = (ds, value) => p.fire('change', { target: { dataset: ds, value, closest: () => ({ dataset: { pane: '0' } }) } });
     p.ev("S.tab = 'cp'");
     assert(p.ev('cpHTML(S.panes[0], S.systems[0])').includes('Nothing to draw yet'));
-    change({ cpstart: '' }, '2027-01-04'); change({ k: 'dur', id: 'd2' }, '3'); change({ k: 'dur', id: 'd3' }, '2.7'); change({ cpadd: 'd3' }, 'd2');
+    change({ cpstart: '' }, '2027-01-04'); change({ k: 'dur', id: 'd2' }, '3'); change({ k: 'dur', id: 'd3' }, '2.7'); change({ cpadd: 'd3' }, p.ev("info(S.systems[0].nodes).code.d2 + ' Plan'"));
     let n = id => p.state().systems[0].nodes.find(x => x.id === id);
     assert.deepEqual([n('d2').plannedStart, n('d2').plannedFinish, n('d3').dur, n('d3').plannedStart, n('d3').plannedFinish], ['2027-01-04', '2027-01-06', '2', '2027-01-07', '2027-01-08']);
     assert.deepEqual(p.state().systems[0].cp, { start: '2027-01-04', links: [['d2', 'd3']] });
@@ -682,6 +682,41 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     p.ev(`S.tab = 'cp'; run('cpdel', {dataset:{l:'d2>d3'}, closest:()=>({dataset:{pane:'0'}})})`);
     assert.deepEqual(p.state().systems[0].cp.links, []);
     assert.equal(n('d3').plannedStart, '2027-01-04', 'without its predecessor it starts at the project start');
+  });
+  await run('Critical path: predecessors come from one shared list; a loop, itself, a repeat and a chain over 250 are refused (#65, #66)', async () => {
+    const nodes = [{ id: 'w1', p: '', t: 'w', name: 'W' }, ...Array.from({ length: 300 }, (_, i) => ({ id: 'n' + i, p: 'w1', t: 'd', name: 'Item ' + i, dur: '1' }))];
+    const links = Array.from({ length: 249 }, (_, i) => ['n' + i, 'n' + (i + 1)]); // 250 in a row: n0 .. n249
+    const p = await loadPage({ loaded: JSON.stringify({ milestones: [], systems: [{ id: 's1', name: 'S', nodes, baselines: [], cp: { start: '2027-01-04', links } }], panes: [{ sys: 's1', view: 'tree', collapsed: {}, sel: null }], tab: 'cp', fp: 0 }) });
+    const code = id => p.ev(`info(S.systems[0].nodes).code.${id} + ' ' + S.systems[0].nodes.find(n => n.id === '${id}').name`);
+    const add = (to, from) => { p.fire('change', { target: { dataset: { cpadd: to }, value: code(from), closest: () => ({ dataset: { pane: '0' } }) } }); return p.host.alerts.pop(); };
+    const html = p.ev('cpHTML(S.panes[0], S.systems[0])');
+    assert(!/<select[^>]*data-cpadd/.test(html) && (html.match(/<datalist/g) || []).length === 1, 'one shared list, no list in each row');
+    assert(html.length < 300 * 2500, `the tab stays small (${html.length} chars for 300 rows)`);
+    assert(/loop/.test(add('n0', 'n249')), 'a loop is refused');
+    assert(/own predecessor/.test(add('n5', 'n5')));
+    assert(/already/.test(add('n1', 'n0')));
+    assert(/more than 250/.test(add('n0', 'n250')), 'a 251st in the chain is refused');
+    assert(/not a deliverable/.test((p.fire('change', { target: { dataset: { cpadd: 'n0' }, value: 'zzz', closest: () => ({ dataset: { pane: '0' } }) } }), p.host.alerts.pop())));
+    assert.equal(p.state().systems[0].cp.links.length, 249, 'nothing was added');
+    assert.equal(add('n260', 'n250'), undefined, 'a link that keeps the chain short is added');
+    assert.equal(p.state().systems[0].cp.links.length, 250);
+  });
+  await run('big dropdowns are filled when first used, not once per row (Deliverables, Resources, Contracts)', async () => {
+    const nodes = [...Array.from({ length: 40 }, (_, i) => ({ id: 'w' + i, p: '', t: 'w', name: 'Element ' + i })), ...Array.from({ length: 400 }, (_, i) => ({ id: 'd' + i, p: 'w' + (i % 40), t: 'd', name: 'Deliv ' + i }))];
+    const people = Array.from({ length: 80 }, (_, i) => ({ id: 'p' + i, name: 'Person ' + i, reportsTo: i ? 'p0' : undefined }));
+    const st = { milestones: [], systems: [{ id: 's1', name: 'S', nodes, people, baselines: [], contracts: [{ id: 'c1', name: 'C', items: [{ id: 'i1', name: 'It', links: ['d1'] }] }] }], panes: [{ sys: 's1', view: 'tree', collapsed: {}, sel: null, csel: 'c1', psel: 'p3' }], tab: 'del', fp: 0 };
+    const p = await loadPage({ loaded: JSON.stringify(st) });
+    const size = tab => p.ev(`S.tab = '${tab}'; paneHTML(S.panes[0]).length`);
+    assert(size('del') < 400 * 3000, 'Deliverables sheet: no WBS list in every row');
+    assert(size('rs') < 80 * 2500, 'Resources: no people list in every row');
+    assert(size('ct') < 20000, 'Contracts: no deliverable list in every item');
+    const fill = (dataset, value) => { const el = { dataset: { ls: 's1', ...dataset }, value, innerHTML: '' }; p.ctx.__el = el; p.ev('fillLazy(__el)'); return el; };
+    let el = fill({ lazy: 'parent' }, 'w7');
+    assert.equal((el.innerHTML.match(/<option/g) || []).length, 41, 'system root + 40 WBS elements'); assert(el.innerHTML.includes('value="w7" selected') && !el.dataset.lazy);
+    el = fill({ lazy: 'rep', pid: 'p1' }, 'p0'); assert.equal((el.innerHTML.match(/<option/g) || []).length, 80, 'nobody + everyone but the person'); assert(el.innerHTML.includes('value="p0" selected'));
+    el = fill({ lazy: 'reassign', ex: 'p3' }, ''); assert.equal((el.innerHTML.match(/<option/g) || []).length, 80);
+    el = fill({ lazy: 'clink', clink: 'i1' }, ''); assert.equal((el.innerHTML.match(/<option/g) || []).length, 400, '+ link and the 399 deliverables not linked yet');
+    assert.equal(fill({}, 'x').innerHTML, '', 'a select that is not lazy is left alone');
   });
   await run('import: an export with people in organizations round-trips; a v0.10.0 file without orgs uses the current ones (#62)', async () => {
     const p = await loadPage({ loaded: sample() });

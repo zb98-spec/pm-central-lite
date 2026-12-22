@@ -19,10 +19,10 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 - [ ] Decide: milestone dates from tagged deliverables (built) or a milestone row per system lane on the Schedule tab.
 - [ ] Decide: more in Settings (a stored project finish, schedule logic options); today finish is worked out and working days are fixed Mon-Fri.
 - [ ] Guide steps 3-7 (P6 and Project import, system suggestions, templates, CSV/Excel import, autofill) are not built.
-- [ ] Open bugs ERROR_LOG #65-#68: accept or fix.
+- [ ] fix/critical-path-limits: in the app, check the Critical path tab's type-ahead (add, refuse a loop), the WBS parent list on the Deliverables sheet, Reports to on Resources and + link on Contracts (open each with the mouse and the keyboard).
 - [ ] Windows: Schedule tab, both PDFs, drop card, Settings, Milestones views, header never run on Windows; run `npm run bench` there.
 - [ ] ERROR_LOG #24: start the app on a copy with schema 99; expect a readable error and a clean quit.
-- [ ] Clean up: delete the old DEV_PLAN_2026-12-22*.md files if not wanted, and the stale remote feature/* branches.
+- [ ] Clean up: delete the old DEV_PLAN_2026-12-22*.md files if not wanted.
 
 ### Priority 1: baseline change tracking
 1. [ ] Performance: store baselines as changes from the previous baseline, not full copies. Schema change (ERROR_LOG #59): approve?
