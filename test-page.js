@@ -48,7 +48,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
   // ---- Milestones tab ----
   await run('milestones tab: tagged counts and the description/goal fields', async () => {
     const p = await loadPage({ loaded: sample() });
-    const h = p.ev('msHTML()');
+    const h = p.ev('msEditHTML()');
     assert(/<td>1<td><button data-act="delms" data-id="m1">/.test(h), 'Design freeze has one tagged deliverable');
     assert(/<td>1<td><button data-act="delms" data-id="m2">/.test(h), 'Build has one');
     assert(h.includes('Design locked') && h.includes('No open design changes'), 'description and goal shown');

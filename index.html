@@ -756,7 +756,7 @@ function dcard(n, I, s) {
 const MSV = [['matrix', 'Matrix'], ['lane', 'Swimlane'], ['dots', 'Dot plot']];
 function msByHTML(p) {
   const R = msBySystem(S), v = MSV.some(x => x[0] === p.msv) ? p.msv : 'matrix', today = localDay();
-  const head = `<div class="tb msb" style="border:0;padding:0 0 6px"><b>Milestones by system</b><span>${MSV.map(([k, l]) => `<button data-act="msv" data-v="${k}" class="${v === k ? 'on' : ''}">${l}</button>`).join('')}</span><span class="lv">A system's date is the latest finish of its deliverables tagged with the milestone; the project's is the last system's.</span></div>`;
+  const head = `<div class="tb msb" style="border:0;padding:0 0 6px"><b>Milestones by system</b><button data-act="msedit">Edit milestones…</button><span>${MSV.map(([k, l]) => `<button data-act="msv" data-v="${k}" class="${v === k ? 'on' : ''}">${l}</button>`).join('')}</span><span class="lv">A system's date is the latest finish of its deliverables tagged with the milestone; the project's is the last system's.</span></div>`;
   if (!R.ms.length || !R.rows.length) return `<div class="msx">${head}<p class="empty">Add milestones below and tag deliverables with them on the WBS tab.</p></div>`;
   const tone = c => (c.done ? 'done' : c.days === null ? '' : c.days > 7 ? 'late' : c.days > 0 ? 'watch' : 'ok'), col = c => (c.done ? '#177a37' : c.days === null ? '#3b5998' : c.days > 7 ? '#b42318' : c.days > 0 ? '#d97706' : '#3b5998');
   const vt = d => (d === null ? '' : d > 0 ? `${d} days late` : d < 0 ? `${-d} days to spare` : 'on target');
@@ -793,15 +793,16 @@ function msByHTML(p) {
   return `<div class="msx">${head}${body}</div>`;
 }
 function msHTML(p = {}) {
-  const count = m => S.systems.reduce((c, s) => c + s.nodes.filter(n => n.t === 'd' && n.ms === m.id).length, 0);
-  const field = (m, k) => `<textarea rows="2" data-ms-field="${k}" data-ms-id="${m.id}" placeholder="${k === 'goal' ? 'What success looks like' : 'What this milestone covers'}">${esc(m[k])}</textarea>`;
-  const fcast = m => { const f = msForecast(S, m); return f.forecast ? `${esc(f.forecast)}${f.days != null ? ` <span class="${f.late ? 'cpr' : 'lv'}" style="margin:0">${f.late ? f.days + ' days late' : -f.days + ' days to spare'}</span>` : ''}` : '<span class="lv" style="margin:0">no planned finish yet</span>'; };
-  return `<div class="pb">${msByHTML(p)}<h3>Milestones</h3>
-    <table class="mstable"><tr><th>Milestone<th>Description<th>Goal<th>Target date<th>Forecast<th>Deliverables tagged<th></tr>
-    ${S.milestones.map(m => `<tr><td><input data-ms-name="${m.id}" value="${esc(m.name)}"><td>${field(m, 'description')}<td>${field(m, 'goal')}<td><input type="date" data-ms-target="${m.id}" value="${esc(m.target)}"><td>${fcast(m)}<td>${count(m)}<td><button data-act="delms" data-id="${m.id}">Delete</button></tr>`).join('')}
-    <tr><td><input class="newms" placeholder="New milestone name"><td><textarea class="newmsdesc" rows="2" placeholder="Description"></textarea><td><textarea class="newmsgoal" rows="2" placeholder="Goal"></textarea><td><td><td><td><button data-act="addms">Add milestone</button></tr></table>
-    <p class="empty">Tag deliverables in the WBS tab: select a deliverable, then pick its milestone. Use “Show” on the WBS or Deliverables tab to filter by milestone. Tags are not part of baseline diffs.</p></div>`;
+  return `<div class="pb">${msByHTML(p)}<p class="empty">Tag deliverables on the WBS tab: select a deliverable, then pick its milestone. Tags are not part of baseline diffs.</p></div>`;
 }
+const count = m => S.systems.reduce((c, s) => c + s.nodes.filter(n => n.t === 'd' && n.ms === m.id).length, 0);
+const field = (m, k) => `<textarea rows="2" data-ms-field="${k}" data-ms-id="${m.id}" placeholder="${k === 'goal' ? 'What success looks like' : 'What this milestone covers'}">${esc(m[k])}</textarea>`;
+const fcast = m => { const f = msForecast(S, m); return f.forecast ? `${esc(f.forecast)}${f.days != null ? ` <span class="${f.late ? 'cpr' : 'lv'}" style="margin:0">${f.late ? f.days + ' days late' : -f.days + ' days to spare'}</span>` : ''}` : '<span class="lv" style="margin:0">no planned finish yet</span>'; };
+const msEditHTML = () => `<h3 style="margin:0 0 8px">Edit milestones</h3><div style="max-height:60vh;overflow:auto"><table class="mstable"><tr><th>Milestone<th>Description<th>Goal<th>Target date<th>Forecast<th>Deliverables tagged<th></tr>
+    ${S.milestones.map(m => `<tr><td><input data-ms-name="${m.id}" value="${esc(m.name)}"><td>${field(m, 'description')}<td>${field(m, 'goal')}<td><input type="date" data-ms-target="${m.id}" value="${esc(m.target)}"><td>${fcast(m)}<td>${count(m)}<td><button data-act="delms" data-id="${m.id}">Delete</button></tr>`).join('')}
+    <tr><td><input class="newms" placeholder="New milestone name"><td><textarea class="newmsdesc" rows="2" placeholder="Description"></textarea><td><textarea class="newmsgoal" rows="2" placeholder="Goal"></textarea><td><td><td><td><button data-act="addms">Add milestone</button></tr></table></div>`;
+function openMsCard() { $('#cardbody').innerHTML = msEditHTML(); card.dataset.kind = 'ms'; card.returnValue = ''; card.showModal(); }
+const msRefresh = () => { if (card.open && card.dataset.kind === 'ms') setTimeout(() => { $('#cardbody').innerHTML = msEditHTML(); }); };
 
 // ---- Overview tab: summary bar (one column per area: total, red over yellow), four boxes split by navy bars
 // (scope | WBS deliverables / budget | contracts) and a full-width "not updated" strip. Every row opens its card in place.
@@ -2055,7 +2056,7 @@ function openCard(p, n, s = sysOf(p)) {
   card.returnValue = ''; // a save from an earlier open must not make this Esc save too (#25)
   card.showModal(); $("#cname").select();
 }
-card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard, act: saveActCard, drop: saveDropCard, hol: saveHolCard, set: saveSettings, opp: saveOppCard, pdf: savePdfCard }[card.dataset.kind] || saveCtCard)(); });
+card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard, act: saveActCard, drop: saveDropCard, hol: saveHolCard, set: saveSettings, ms: () => {}, opp: saveOppCard, pdf: savePdfCard }[card.dataset.kind] || saveCtCard)(); });
 async function saveCard() {
   const s = S.systems.find(x => x.id === card.dataset.sys), n = s?.nodes.find(x => x.id === card.dataset.node);
   if (!n) return;
@@ -2155,6 +2156,7 @@ async function run(act, a) {
     case 'schties': schOpts(p).noties = !schOpts(p).noties; break;
     case 'schhol': return openHolCard();
     case 'settings': return openSettings();
+    case 'msedit': return openMsCard();
     case 'schsnap': S.plan = approveBaseline(plan(), pe.querySelector('.note').value.trim(), new Date().toISOString(), localDay()); break;
     case 'schreject': { // back to the last schedule baseline (undo brings the changes back)
       const P = plan(), last = P.baselines.at(-1), n = planPending(P).length;
@@ -2262,12 +2264,12 @@ async function run(act, a) {
     case 'ptcopy': case 'ptcsv': { const pe = (s.people || []).find(x => x.id === id), rows = [['Code', 'Name', 'Role', 'Status', 'Start', 'Finish', 'Days'], ...personTasks(s, id).map(r => [r.code, r.name, r.role, r.status, r.start, r.finish, r.days])];
       return act === 'ptcsv' ? io.exportCsv(`${s.name} ${pe?.name || 'person'} tasks.csv`, toCsv(rows)) : navigator.clipboard.writeText(rows.map(r => r.join('\t')).join('\n')); }
     case 'addms': {
-      const nm = pe.querySelector('.newms').value.trim();
+      const q = card.open ? card : pe, nm = q.querySelector('.newms').value.trim();
       if (!nm) return;
-      const m = { id: uid(), name: nm }, d = pe.querySelector('.newmsdesc').value.trim(), g = pe.querySelector('.newmsgoal').value.trim();
+      const m = { id: uid(), name: nm }, d = q.querySelector('.newmsdesc').value.trim(), g = q.querySelector('.newmsgoal').value.trim();
       if (d) m.description = d;
       if (g) m.goal = g;
-      S.milestones.push(m); break;
+      S.milestones.push(m); msRefresh(); break;
     }
     case 'delms': {
       const m = S.milestones.find(x => x.id === id);
@@ -2276,7 +2278,7 @@ async function run(act, a) {
       S.milestones = S.milestones.filter(x => x !== m);
       S.systems.forEach(x => x.nodes.forEach(n => { if (n.ms === m.id) delete n.ms; }));
       S.panes.forEach(q => { if (q.msf === m.id) q.msf = ''; });
-      break;
+      msRefresh(); break;
     }
     case 'newsys': {
       const nm = await ask('System name?', `System ${S.systems.length + 1}`);
