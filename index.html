@@ -593,13 +593,31 @@ const tagBox = (p) => {
   return `<label class="tags">Milestone <select data-tagsel><option value="">(none)</option>${S.milestones.map(m => `<option value="${m.id}" ${c.ms === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>`;
 };
 
+// WBS depth: "level N" shows WBS levels 1 to N (the elements at level N are folded). The stepper and Focus work on the tree and the diagram alike.
+const wbsMaxLv = s => { const I = info(s.nodes); return Math.max(1, ...s.nodes.filter(n => n.t === 'w' && (I.kids[n.id] || []).length).map(n => I.lvl[n.id] + 1)); };
+const wbsLevel = (p, s) => { const have = Object.keys(p.collapsed || {}).filter(k => p.collapsed[k]).sort().join(); for (let L = 1; L <= wbsMaxLv(s); L++) if (collapseIds(s.nodes, L).sort().join() === have) return L; return null; };
+const lvLabel = (p, s) => { const L = wbsLevel(p, s); return L === null ? 'Custom' : L === wbsMaxLv(s) && !Object.keys(p.collapsed || {}).length ? 'All levels' : 'Level ' + L; };
+function lvStep(p, s, dir) {
+  const max = wbsMaxLv(s), I = info(s.nodes);
+  let cur = wbsLevel(p, s) ?? Math.max(1, ...visible(p, I).filter(([n]) => n.t === 'w').map(([n]) => I.lvl[n.id])); // custom: start from the deepest level on show
+  const L = Math.max(1, Math.min(max, cur + dir));
+  p.collapsed = Object.fromEntries(collapseIds(s.nodes, L).map(x => [x, 1])); delete p.focusBack;
+}
+// Focus: fold everything except the selected item, its path to the root and its children; the old folds come back with Exit focus
+function wbsFocus(p, s) {
+  if (p.focusBack) { p.collapsed = p.focusBack; delete p.focusBack; return; }
+  const c = cur(p); if (!c) return;
+  const keep = new Set([c.id]); for (let q = c.p; q; q = s.nodes.find(x => x.id === q)?.p) keep.add(q);
+  p.focusBack = { ...p.collapsed };
+  p.collapsed = Object.fromEntries(s.nodes.filter(n => n.t === 'w' && s.nodes.some(k => k.p === n.id) && !keep.has(n.id)).map(n => [n.id, 1]));
+}
 function wbsHTML(p, s) {
   const I = info(s.nodes), B = badges(s);
   return `<div class="tb">
     <button data-act="view" data-v="tree" ${p.view === 'tree' ? 'style="background:var(--k12)"' : ''}>Tree</button>
     <button data-act="view" data-v="map" ${p.view === 'map' ? 'style="background:var(--k12)"' : ''}>Diagram</button>
     <span>|</span><button data-act="addc">+ Child</button><button data-act="addd">+ Deliverable</button>
-    <span>|</span><button data-act="exp">Expand all</button><button data-act="colall" title="Collapses every WBS element that has children">Collapse all</button><label title="Collapses every WBS element at this level that has children, so deeper items are hidden">Collapse to level <select data-lvsel><option value="">pick…</option>${[1, 2, 3, 4, 5, 6].map(l => `<option value="${l}">${l}</option>`).join('')}</select></label><button data-act="hided" style="${p.hideD ? 'background:var(--k12)' : ''}" title="Hides deliverables on this WBS page (the Deliverables tab is not affected)">${p.hideD ? 'Show deliverables' : 'Hide deliverables'}</button>${p.view === 'tree' ? `<button data-act="sum" style="${p.nosum ? '' : 'background:var(--k12)'}">Summary</button><button data-act="shared" style="${p.shared ? 'background:var(--k12)' : ''}">One root for all systems</button>` : `<button data-act="stack" style="${p.stack ? 'background:var(--k12)' : ''}">Stack all systems</button>`}
+    <span>|</span><button data-act="exp">Expand all</button><button data-act="colall" title="Collapses every WBS element that has children">Collapse all</button><span>|</span><span class="seg" title="Fold or open the WBS one level at a time, in the tree and the diagram ( [ and ] )"><button data-act="lvstep" data-v="-1">−</button><button class="lvnow" style="cursor:default;min-width:78px">${lvLabel(p, s)}</button><button data-act="lvstep" data-v="1">+</button></span><button data-act="focus" class="${p.focusBack ? 'on' : ''}" title="Fold away everything except the selected item, its path to the root and its children; press again to go back">${p.focusBack ? 'Exit focus' : 'Focus on selection'}</button><button data-act="hided" style="${p.hideD ? 'background:var(--k12)' : ''}" title="Hides deliverables on this WBS page (the Deliverables tab is not affected)">${p.hideD ? 'Show deliverables' : 'Hide deliverables'}</button>${p.view === 'tree' ? `<button data-act="sum" style="${p.nosum ? '' : 'background:var(--k12)'}">Summary</button><button data-act="shared" style="${p.shared ? 'background:var(--k12)' : ''}">One root for all systems</button>` : `<button data-act="stack" style="${p.stack ? 'background:var(--k12)' : ''}">Stack all systems</button>`}
     <span>|</span>${tagBox(p)}</div>
     <div class="bodyrow"><div class="wrap" tabindex="0">${p.view === 'tree' ? treeHTML(p, s, I, B) : mapHTML(p, s, I, B)}</div>${p.view === 'tree' && !p.shared && !p.nosum ? summaryHTML(p, s, I) : ''}</div>
     <div class="hint">↑↓←→ move · F2/Enter rename · Tab add child · Shift+Enter add sibling · Del delete · drag onto a row/node to re-parent · L1–L6 WBS, L7 deliverables (can hang off any level) · select a deliverable to tag milestones</div>`;
@@ -2142,8 +2160,10 @@ async function run(act, a) {
       return applyMove(moveAct(P, x.id, up.p, next?.id ?? null));
     }
     case 'tog': p.collapsed[id] ? delete p.collapsed[id] : p.collapsed[id] = 1; break;
-    case 'exp': p.collapsed = {}; break;
-    case 'colall': p.collapsed = Object.fromEntries(s.nodes.filter(n => n.t === 'w' && s.nodes.some(k => k.p === n.id)).map(n => [n.id, 1])); break;
+    case 'exp': p.collapsed = {}; delete p.focusBack; break;
+    case 'lvstep': lvStep(p, s, +a.dataset.v); break;
+    case 'focus': wbsFocus(p, s); break;
+    case 'colall': delete p.focusBack; p.collapsed = Object.fromEntries(s.nodes.filter(n => n.t === 'w' && s.nodes.some(k => k.p === n.id)).map(n => [n.id, 1])); break;
     case 'hided': p.hideD = !p.hideD; { const c = cur(p); if (c && !showN(p, c)) p.sel = null; } break;
     case 'addc': return addChild(p);
     case 'adds': return addSib(p);
@@ -2328,7 +2348,6 @@ document.addEventListener('change', e => {
   }
   if (t.dataset.cmp) { p[t.dataset.cmp] = +t.value; return commit(); }
   if (t.dataset.hq !== undefined) { p.hq = t.value.trim(); return commit(); }
-  if (t.dataset.lvsel !== undefined) { if (t.value) p.collapsed = Object.fromEntries(collapseIds(sysOf(p).nodes, +t.value).map(x => [x, 1])); return commit(); }
   if (t.dataset.dq !== undefined) { p.dq = t.value.trim(); return commit(); }
   if (t.dataset.cf || t.dataset.if || t.dataset.cwbs !== undefined || t.dataset.clink !== undefined) { // Contracts tab fields and links
     const s = sysOf(p), c = ctOf(s, t.dataset.cid || p.csel), v = t.value.trim();
@@ -2407,6 +2426,7 @@ document.addEventListener('keydown', e => {
   const s = sysOf(p), I = info(s.nodes), V = visible(p, I).map(x => x[0]), i = V.findIndex(n => n.id === p.sel), c = V[i], k = e.key;
   const kidsV = c ? (I.kids[c.id] || []).filter(x => showN(p, x)) : []; // children the Show filter leaves visible (#29)
   const hasKids = kidsV.length;
+  if ((k === '[' || k === ']') && !e.metaKey && !e.ctrlKey) { e.preventDefault(); lvStep(p, s, k === ']' ? 1 : -1); return commit(); }
   if (!/^(Arrow|Enter$|F2$|Tab$|Delete$|Backspace$)/.test(k) || e.metaKey || e.ctrlKey || (k === 'Tab' && e.shiftKey)) return;
   e.preventDefault();
   if (k === 'ArrowDown' || k === 'ArrowUp') { const t = V[Math.max(0, Math.min(V.length - 1, i < 0 ? 0 : i + (k === 'ArrowDown' ? 1 : -1)))]; if (t) p.sel = t.id; }

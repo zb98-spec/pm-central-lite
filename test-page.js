@@ -920,15 +920,20 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     p.ev(`run('guide', ${A('x')})`); assert.equal(p.ev('guideOpen'), true, 'the tab opens it');
   });
 
-  await run('WBS: Collapse all, Collapse to level N on select, and the page has no Sibling, Delete or milestone filter', async () => {
+  await run('WBS: Collapse all, the level stepper, Focus, and the page has no Sibling, Delete or milestone filter', async () => {
     const p = await loadPage({ loaded: sample() });
     p.ev(`S.tab = 'wbs'; S.systems[0].nodes = [{id:'a',p:'',t:'w',name:'A'},{id:'b',p:'a',t:'w',name:'B'},{id:'c',p:'b',t:'w',name:'C'},{id:'d',p:'c',t:'d',name:'D'}]; S.panes[0].collapsed = {}; render()`);
     const h = p.ev('wbsHTML(S.panes[0], S.systems[0])');
     assert(!h.includes('data-act="adds"') && !h.includes('data-act="rm"') && !h.includes('All deliverables') && h.includes('Collapse all') && h.includes('Expand all'));
     p.ev(`run('colall', ${A('x')})`); assert.deepEqual(Object.keys(p.ev('S.panes[0].collapsed')).sort(), ['a', 'b', 'c']);
     p.ev(`run('exp', ${A('x')})`); assert.deepEqual(p.ev('S.panes[0].collapsed'), {});
-    p.fire('change', { target: { dataset: { lvsel: '' }, value: '2', closest: () => ({ dataset: { pane: '0' } }) } });
-    assert.deepEqual(Object.keys(p.ev('S.panes[0].collapsed')), ['b'], 'to level 2: the level 2 element is collapsed, so levels 1 and 2 show');
+    const step = v => p.ev(`run('lvstep', { dataset: { v: '${v}' }, closest: () => ({ dataset: { pane: '0' } }) })`), col = () => Object.keys(p.ev('S.panes[0].collapsed')).join();
+    assert(p.ev('wbsHTML(S.panes[0], S.systems[0])').includes('All levels'), 'nothing folded reads All levels');
+    step(-1); assert.equal(col(), 'c'); step(-1); assert.equal(col(), 'b'); step(-1); assert.equal(col(), 'a'); step(-1); assert.equal(col(), 'a', 'level 1 is the floor');
+    step(1); assert.equal(col(), 'b'); assert(p.ev('wbsHTML(S.panes[0], S.systems[0])').includes('Level 2'));
+    p.ev(`S.panes[0].collapsed = {}; S.panes[0].sel = 'b'`); p.ev(`run('focus', ${A('x')})`);
+    assert.equal(col(), 'c', 'focus on b: its path (a, b) stays open, its children show, the rest folds');
+    p.ev(`run('focus', ${A('x')})`); assert.equal(col(), '', 'Exit focus puts the folds back');
   });
 
   await run('milestones by system: matrix, swimlane and dot plot, with the project as the last system', async () => {
