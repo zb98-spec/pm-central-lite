@@ -21,7 +21,8 @@
       "index.html",
       "logic.js",
       "backup.js",
-      "store.js"
+      "store.js",
+      "projects.js"
     ]
   },
   "devDependencies": {

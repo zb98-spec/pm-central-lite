@@ -27,21 +27,24 @@ async function loadPage(opts = {}) {
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const logic = eol(fs.readFileSync(path.join(ROOT, 'logic.js'), 'utf8'));
   const els = {}, docL = {};
-  const host = { saves: [], alerts: [], confirms: [], confirmAnswer: true, reload: null };
+  const host = { saves: [], alerts: [], confirms: [], confirmAnswer: true, reload: null, loads: 0, made: [] };
   const document = {
     querySelector: s => (els[s] ??= makeEl()),
     querySelectorAll: () => [],
     addEventListener: (t, f) => (docL[t] ??= []).push(f),
     activeElement: { tagName: 'BODY' },
+    createElement: () => { const e = Object.assign(makeEl(), { remove() { e.removed = true; } }); host.made.push(e); return e; },
+    body: { append() {} },
   };
   const api = {
-    load: async () => opts.loaded ?? null,
+    load: async () => { host.loads++; return opts.loaded ?? null; },
     save: async p => {
       host.saves.push(p);
       const r = typeof opts.saveResult === 'function' ? opts.saveResult(p) : opts.saveResult;
       return r || { ok: true };
     },
     onReload: cb => { host.reload = cb; },
+    ...(opts.projects ? { projects: opts.projects } : {}), // the Electron app has projects; the browser version does not
   };
   const ctx = {
     document, api, console, setTimeout, clearTimeout, dlg: makeEl(),

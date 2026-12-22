@@ -22,6 +22,11 @@ header .menu summary::-webkit-details-marker{display:none}header .menu[open] sum
 header .menu>div{position:absolute;right:0;top:100%;margin-top:4px;z-index:20;background:var(--k2);border:1px solid var(--k6);border-radius:6px;padding:4px;display:flex;flex-direction:column;gap:2px;min-width:150px}
 header .menu>div button{text-align:left;border:0}
 main{flex:1;display:flex;gap:8px;padding:8px;min-height:0;min-width:0}
+#home{position:fixed;inset:0;z-index:50;background:var(--k1);overflow:auto;display:flex;justify-content:center;padding:48px 16px}
+#home .hm{width:min(720px,100%)}#home h1{margin:0 0 4px;font-size:26px}#home .hmerr{color:var(--k25);font-weight:600}
+#home .hmp{display:flex;gap:8px;align-items:center;padding:10px 12px;margin-bottom:8px;background:var(--k4);border:1px solid var(--k7);border-radius:8px}
+#home .hmi{flex:1;min-width:0}#home .hmi small{display:block;color:var(--k9);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#home .hmpath{font-size:10px}
+#home button.hmgo{background:var(--k2);color:var(--onnavy);border-color:var(--k2);padding:5px 16px}
 footer#sysbar{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;padding:6px 12px;background:var(--k4);border-top:1px solid var(--k7)}
 footer#sysbar .sb{display:flex;gap:6px;align-items:center}footer#sysbar .sb b{color:var(--k9);font-weight:600}
 main.col{flex-direction:column}main.col .pane{min-height:0}
@@ -288,6 +293,7 @@ td input,td select{width:100%}
   <button data-act="export" title="Save the whole project as a JSON file">Export JSON…</button>
   <button data-act="import" title="Replace the whole project with a JSON file (a backup is written first)">Import JSON…</button>
 </div></details>
+  <button data-act="home" id="pbtn" title="Switch project, or start a new one" hidden>Projects</button>
   <button data-act="settings" title="Project and system settings">Settings</button>
 </header>
 <div class="mid"><main id="main"></main><aside id="guide" aria-label="Guide" class="closed"></aside></div>
@@ -2207,6 +2213,7 @@ async function run(act, a) {
     case 'schlink': schOpts(p).linked = !schOpts(p).linked; break;
     case 'schties': schOpts(p).noties = !schOpts(p).noties; break;
     case 'settings': return openSettings();
+    case 'home': return goHome();
     case 'msedit': return openMsCard();
     case 'schsnap': S.plan = approveBaseline(plan(), pe.querySelector('.note').value.trim(), new Date().toISOString(), localDay()); break;
     case 'schreject': { // back to the last schedule baseline (undo brings the changes back)
@@ -2602,6 +2609,43 @@ document.addEventListener('drop', e => {
 });
 
 // Import: replace the whole project with an export file. Nothing changes unless the file reads, validates and the backup is written.
+// ---- Projects (the Electron app; the browser version picks a data file instead). Each project is its own database; the home screen
+// opens on every launch and picks one. Switching goes back to the home screen: the window reloads on the chosen project. ----
+const fmtWhen = t => (t ? new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'never');
+async function goHome() {
+  if (saving) await saving; // let a save in flight finish before the project closes
+  await io.projects.home(); location.reload();
+}
+// Shows the home screen and resolves with the chosen project's name once it is open.
+function homeScreen() {
+  return new Promise(res => {
+    const box = Object.assign(document.createElement('div'), { id: 'home' });
+    document.body.append(box);
+    const draw = async msg => {
+      const r = await io.projects.list();
+      if (!r.ok) { box.innerHTML = `<div class="hm"><h2>PM-Central Lite</h2><p class="hmerr">${esc(r.error)}</p></div>`; return; }
+      box.innerHTML = `<div class="hm"><h1>PM-Central Lite</h1><p class="lv" style="margin:0 0 14px">Choose a project to work on.</p>${msg ? `<p class="hmerr">${esc(msg)}</p>` : ''}
+        <div class="hmlist">${r.projects.map(p => `<div class="hmp"><div class="hmi"><b>${esc(p.name)}</b>
+          <small>${p.exists ? `${p.systems ?? '?'} system${p.systems === 1 ? '' : 's'} · ${p.items ?? '?'} WBS items and deliverables` : 'New, nothing in it yet'} · opened ${esc(fmtWhen(p.lastOpened))}</small><small class="hmpath" title="${esc(p.file)}">${esc(p.file)}</small></div>
+          <button data-home="rename" data-id="${esc(p.id)}" data-name="${esc(p.name)}">Rename</button><button data-home="open" data-id="${esc(p.id)}" class="hmgo">Open</button></div>`).join('')}</div>
+        <p><button data-home="new" class="hmgo">+ New project</button> <span class="lv">A new project starts empty.</span></p></div>`;
+    };
+    box.addEventListener('click', async e => {
+      const b = e.target.closest('[data-home]'); if (!b) return;
+      let r;
+      if (b.dataset.home === 'rename') {
+        const name = await ask('New name for the project', b.dataset.name); if (name === null) return;
+        r = await io.projects.rename(b.dataset.id, name);
+        return draw(r.ok ? '' : r.error);
+      }
+      if (b.dataset.home === 'new') { const name = await ask('Name of the new project', ''); if (name === null) return; r = await io.projects.create(name); }
+      else r = await io.projects.open(b.dataset.id);
+      if (!r.ok) return draw(r.error);
+      box.remove(); res(r.project.name);
+    });
+    draw('');
+  });
+}
 async function importProject() {
   try {
     const text = await io.importFile(); if (text == null) return;
@@ -2624,6 +2668,10 @@ async function importProject() {
 }
 
 (async () => {
+  if (io.projects) { // the Electron app: the home screen on every launch; after a switch the window reloads with a project already open
+    const pr = (await io.projects.current())?.name || await homeScreen();
+    $('#pbtn').hidden = false; $('#pbtn').textContent = 'Project: ' + (pr.length > 22 ? pr.slice(0, 21) + '…' : pr);
+  }
   if (!globalThis.api) await new Promise(res => { // browser: choose the data file first (a click is needed for file access)
     const box = Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--k4);font:16px system-ui' });
     box.innerHTML = '<h2>PM-Central Lite</h2><p>Open your data file, or create a new one.</p><p><button id="op">Open data file</button> <button id="nw">New data file</button></p>';

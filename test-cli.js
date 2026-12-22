@@ -268,5 +268,19 @@ const S = () => ({
     assert.notEqual(r.status, 0); assert(/chain of more than 250/.test(r.stderr + r.stdout), r.stderr);
     fs.rmSync(dir, { recursive: true, force: true });
   });
+  await run('projects: the list, and PMCL_PROJECT picks a project other than the main one', async () => {
+    const dir = tmp(), pr = require('./projects.js');
+    const main = store.open(path.join(dir, 'pmcl.db')); store.save(main, S()); main.close();
+    const other = pr.add(dir, 'Second job'), env = { ...process.env, PMCL_DATA: dir, PMCL_PROJECT: other.id };
+    const list = JSON.parse(cli(['projects'], dir).stdout); assert.deepEqual(list.map(p => p.id), ['main', 'second-job']); assert.equal(list[1].file, path.join(dir, 'projects', 'second-job', 'pmcl.db'));
+    assert(!fs.existsSync(list[1].file), 'listing creates no database');
+    const get = (e, args = ['get'], input = '') => spawnSync(process.execPath, [CLI, ...args], { env: e, input, encoding: 'utf8' });
+    const empty = JSON.parse(get(env).stdout); assert(!empty.systems, 'the other project is empty: it is not the main one'); assert(fs.existsSync(list[1].file));
+    const next = { ...S(), _base: empty._base }; next.systems[0].name = 'Other'; assert.equal(get(env, ['set'], JSON.stringify(next)).status, 0);
+    assert.equal(JSON.parse(get({ ...process.env, PMCL_DATA: dir }).stdout).systems[0].name, 'Sys', 'the main project is untouched by that write');
+    assert.equal(JSON.parse(get(env).stdout).systems[0].name, 'Other', 'the project has what was set');
+    const bad = get({ ...env, PMCL_PROJECT: 'nope' }); assert.equal(bad.status, 1); assert(/No project "nope"/.test(bad.stderr));
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
   finish();
 })();

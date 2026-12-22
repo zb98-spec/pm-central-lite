@@ -1298,3 +1298,30 @@ console.log('all tests passed');
   assert.deepEqual([r.project[0].forecast, r.project[0].by, r.project[0].days, r.project[0].done], ['2027-03-10', 'B', 9, false], 'the project meets it when the last system does');
   assert.equal(r.project[1].days, null, 'no target: no variance');
 }
+
+{ // projects: the list in the data folder, new projects in projects/<name>, the main project is the data already there
+  const fs = require('fs'), os = require('os'), path = require('path'), pr = require('./projects.js');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcl-proj-'));
+  let l = pr.list(root);
+  assert.deepEqual(l.map(p => [p.id, p.dir]), [['main', '.']], 'a folder with no list has the main project alone');
+  assert.equal(pr.fileOf(root, l[0]), path.join(root, 'pmcl.db'), 'the main project is the file already there');
+  assert(!fs.existsSync(path.join(root, 'projects.json')), 'listing writes nothing');
+  const a = pr.add(root, 'Reactor / Unit 1');
+  assert.equal(a.id, 'reactor-unit-1'); assert(fs.existsSync(path.join(root, 'projects', 'reactor-unit-1')), 'its folder exists'); assert.equal(pr.fileOf(root, a), path.join(root, 'projects', 'reactor-unit-1', 'pmcl.db'));
+  assert.equal(pr.add(root, '  Second ').name, 'Second', 'names are trimmed');
+  assert.throws(() => pr.add(root, 'reactor / unit 1'), /already a project/, 'no two names alike (case aside)'); assert.throws(() => pr.add(root, '   '), /needs a name/);
+  assert.equal(pr.add(root, 'Reactor - Unit 1!').id, 'reactor-unit-1-2', 'two names that make the same folder name still get their own folder');
+  assert.equal(pr.slug('???'), 'project'); assert(!/[<>:"|?*\\/]/.test(pr.slug('a<b>:c|d?e*f/g\\h')), 'folder names are legal on Windows');
+  assert.equal(pr.update(root, 'second', { name: 'Third' }).name, 'Third'); assert.throws(() => pr.update(root, 'second', { name: 'Main project' }), /already a project/);
+  assert(pr.touch(root, 'main').lastOpened, 'opening stamps the time'); assert.equal(pr.list(root).length, 4);
+  fs.writeFileSync(path.join(root, 'projects.json'), '{ not json'); assert.deepEqual(pr.list(root).map(p => p.id), ['main'], 'an unreadable list falls back to the main project');
+  fs.writeFileSync(path.join(root, 'projects.json'), JSON.stringify({ projects: [{ id: 'x', name: 'X', dir: '../outside' }] }));
+  assert.throws(() => pr.fileOf(root, pr.get(root, 'x')), /outside the data folder/, 'a project cannot point out of the data folder'); assert.equal(pr.list(root)[0].id, 'main', 'main is always listed');
+  fs.rmSync(root, { recursive: true, force: true });
+  // describe: counts from a real database, and a project with no file yet
+  const root2 = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcl-proj-')), store = require('./store.js'), db = store.open(path.join(root2, 'pmcl.db'));
+  store.save(db, { milestones: [], systems: [{ id: 's1', name: 'S', nodes: [{ id: 'w1', p: '', t: 'w', name: 'W' }, { id: 'd1', p: 'w1', t: 'd', name: 'D' }], baselines: [] }], panes: [{ sys: 's1' }], tab: 'wbs', fp: 0 }); db.close();
+  const d = pr.describe(root2, pr.list(root2)[0]); assert.deepEqual([d.exists, d.systems, d.items], [true, 1, 2]);
+  assert.deepEqual([pr.describe(root2, pr.add(root2, 'New one')).exists], [false], 'a new project has no file until it is opened');
+  fs.rmSync(root2, { recursive: true, force: true });
+}

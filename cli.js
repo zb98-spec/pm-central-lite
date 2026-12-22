@@ -4,7 +4,16 @@
 const path = require('path'), fs = require('fs');
 const { keepChanges } = require('./logic.js'), store = require('./store.js');
 const liveFolder = store.dataFolder('pm-central-lite');
-const file = process.env.PMCL_DATA ? path.join(process.env.PMCL_DATA, 'pmcl.db') : path.join(liveFolder, 'pmcl.db');
+const projects = require('./projects.js'), root = process.env.PMCL_DATA || liveFolder;
+if (process.argv[2] === 'projects') { // the projects in this data folder: name, id and database file (set PMCL_PROJECT=<id> to get or set one)
+  console.log(JSON.stringify(projects.list(root).map(p => ({ id: p.id, name: p.name, file: projects.fileOf(root, p), lastOpened: p.lastOpened })), null, 1)); process.exit(0);
+}
+let file = path.join(root, 'pmcl.db'); // the main project, unless PMCL_PROJECT names another
+if (process.env.PMCL_PROJECT) {
+  const p = projects.get(root, process.env.PMCL_PROJECT);
+  if (!p) { console.error(`No project "${process.env.PMCL_PROJECT}" here. Run "node cli.js projects" for the list.`); process.exit(1); }
+  file = projects.fileOf(root, p);
+}
 // Live data is migrated only on request (PMCL_ALLOW_MIGRATE=1). A dev copy (PMCL_DATA set to another folder) migrates freely.
 // PMCL_DATA pointed at the live folder is live data too, so it is not migrated without the flag (#36).
 // Compares the database file, not the folder: a copy folder whose pmcl.db links to live data is live data (#20).
@@ -29,4 +38,4 @@ else if (process.argv[2] === 'set') {
     console.error('Rejected, nothing written:\n' + e.problems.join('\n')); process.exit(1);
   }
   if (!saved) { console.error('Rejected, nothing written: the data changed after your get (the app or another edit). Run get again and redo your edit.'); process.exit(1); }
-} else console.log('usage: node cli.js get|set');
+} else console.log('usage: node cli.js get|set|projects   (PMCL_PROJECT=<id> picks a project other than the main one)');

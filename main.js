@@ -8,30 +8,60 @@ const live = path.join(app.getPath('appData'), 'pm-central-lite'), dev = path.jo
 app.setPath('userData', process.env.PMCL_DATA || (app.isPackaged ? live : dev));
 // Older databases are migrated by the packaged app only when PMCL_ALLOW_MIGRATE is set (#36). A dev run migrates its own copy,
 // but not the live folder (PMCL_DATA can point there).
-const onLive = store.sameFile(path.join(app.getPath('userData'), 'pmcl.db'), path.join(live, 'pmcl.db')); // the file, not the folder (#20)
-const allowMigrate = !!process.env.PMCL_ALLOW_MIGRATE || (!app.isPackaged && !onLive);
+const projects = require('./projects'), root = app.getPath('userData'); // the data folder: projects.json, the main project's pmcl.db and backups, and projects/
+const liveDb = path.join(live, 'pmcl.db');
 app.whenReady().then(() => {
-  const file = path.join(app.getPath('userData'), 'pmcl.db');
-  let db, last;
-  try { // startup: any failure here is shown, not thrown (#24). Everything the window needs is read inside this block.
-    if (!app.isPackaged && !process.env.PMCL_DATA && !fs.existsSync(file) && fs.existsSync(path.join(live, 'pmcl.db')))
-      fs.copyFileSync(path.join(live, 'pmcl.db'), file); // first dev run: copy live data, then never write to it
-    backup(file, 'daily');
-    db = store.open(file, { allowMigrate });
-    last = store.storedText(db); // last state we know of; a different value on disk means an outside edit (cli.js / Claude)
+  let db = null, file = '', cur = null, last = null, saves = 0, win = null; // the open project (none while the home screen shows)
+  try { // startup: any failure here is shown, not thrown (#24)
+    if (!app.isPackaged && !process.env.PMCL_DATA && !fs.existsSync(path.join(root, 'pmcl.db')) && fs.existsSync(liveDb))
+      fs.copyFileSync(liveDb, path.join(root, 'pmcl.db')); // first dev run: copy live data (the main project), then never write to it
+    projects.list(root);
   } catch (e) {
     const why = String((e && e.message) || e);
-    try {
-      dialog.showErrorBox('PM-Central Lite could not open your data', `${why}\n\nNothing was changed. Data folder: ${app.getPath('userData')}\nBackups are in the backups folder beside pmcl.db.`);
-    } catch (e2) { console.error('could not show the startup error:', e2 && e2.message); }
+    try { dialog.showErrorBox('PM-Central Lite could not start', `${why}\n\nNothing was changed. Data folder: ${root}`); }
+    catch (e2) { console.error('could not show the startup error:', e2 && e2.message); }
     finally { app.quit(); }
     return;
   }
-  ipcMain.handle('load', () => last = store.storedText(db));
+  // Open a project: its database (migrated only where allowed, #36), a daily backup, and the watch for outside edits (cli.js, Claude).
+  // Older databases are migrated by the packaged app only when PMCL_ALLOW_MIGRATE is set; a dev run migrates its own copy, but not live data.
+  const watch = f => fs.watchFile(f, { interval: 300 }, () => { // a poll that fails (a locked database, say) is logged and retried on the next tick (#50)
+    try { if (!db || f !== file) return; const j = store.storedText(db); if (j !== last) { last = j; win.webContents.send('reload', j); } }
+    catch (e) { console.error('reload check failed, retrying:', e && e.message); }
+  });
+  const closeProject = () => {
+    if (!db) return;
+    fs.unwatchFile(file);
+    if (saves) try { backup(file, 'quit'); } catch (e) { console.error('quit backup failed:', e && e.message); } // only if this run saved something
+    try { db.close(); } catch (e) { console.error('close failed:', e && e.message); }
+    db = null; cur = null; saves = 0; win?.setTitle('PM-Central Lite');
+  };
+  const openProject = id => {
+    const p = projects.get(root, id);
+    if (!p) throw new Error('No such project.');
+    const f = projects.fileOf(root, p);
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    const allowMigrate = !!process.env.PMCL_ALLOW_MIGRATE || (!app.isPackaged && !store.sameFile(f, liveDb)); // the file, not the folder (#20)
+    backup(f, 'daily');
+    const d = store.open(f, { allowMigrate }), text = store.storedText(d); // a refusal throws here: the home screen shows it and no project is open
+    closeProject();
+    db = d; file = f; cur = p; last = text; saves = 0;
+    projects.touch(root, id); watch(f); win?.setTitle(`PM-Central Lite: ${p.name}`);
+    return { id: p.id, name: p.name };
+  };
+  const wrap = fn => async (_, ...a) => { try { return { ok: true, ...(await fn(...a)) }; } catch (e) { return { ok: false, error: String((e && e.message) || e) }; } };
+  ipcMain.handle('projects:list', wrap(() => ({ projects: projects.list(root).map(p => projects.describe(root, p)), current: cur?.id || null })));
+  ipcMain.handle('projects:current', () => (cur ? { id: cur.id, name: cur.name } : null));
+  ipcMain.handle('projects:open', wrap(id => ({ project: openProject(id) })));
+  ipcMain.handle('projects:create', wrap(name => ({ project: openProject(projects.add(root, name).id) }))); // a new project starts empty
+  ipcMain.handle('projects:rename', wrap((id, name) => { projects.update(root, id, { name }); if (cur?.id === id) { cur.name = String(name).trim(); win?.setTitle(`PM-Central Lite: ${cur.name}`); } return {}; }));
+  ipcMain.handle('projects:home', () => { closeProject(); }); // back to the home screen
+  const need = () => { if (!db) throw new Error('No project is open.'); return db; };
+  ipcMain.handle('load', () => last = store.storedText(need()));
   // check and write in one transaction, so a cli.js set cannot land between them (#55); store.saveFromPage holds the rule
-  let saves = 0; // a backup every 20 accepted saves, besides the daily one (backup.js keeps these apart)
-  ipcMain.handle('save', (_, { json, base }) => { const r = store.saveFromPage(db, json, base); last = r.json; if (r.ok && ++saves % 20 === 0) backup(file, 'save'); return r; });
-  app.on('before-quit', () => { if (saves) try { backup(file, 'quit'); } catch (e) { console.error('quit backup failed:', e && e.message); } }); // only if this run saved something
+  // a backup every 20 accepted saves, besides the daily one (backup.js keeps these apart)
+  ipcMain.handle('save', (_, { json, base }) => { const r = store.saveFromPage(need(), json, base); last = r.json; if (r.ok && ++saves % 20 === 0) backup(file, 'save'); return r; });
+  app.on('before-quit', closeProject);
   ipcMain.handle('exportCsv', async (_, { name, text }) => { // save dialog, then write the file (no page downloads needed)
     const r = await dialog.showSaveDialog({ defaultPath: name, filters: [{ name: path.extname(name).slice(1).toUpperCase(), extensions: [path.extname(name).slice(1)] }] });
     if (r.canceled || !r.filePath) return false;
@@ -58,14 +88,9 @@ app.whenReady().then(() => {
     } finally { view.destroy(); fs.rmSync(tmp, { force: true }); }
     return true;
   });
-  ipcMain.handle('backupNow', () => { backup(file, 'import'); }); // the db copy goes in backups/ beside it, before an import replaces the data
-  const win = new BrowserWindow({ width: 1400, height: 900, title: 'PM-Central Lite', webPreferences: { preload: path.join(__dirname, 'preload.js') } });
+  ipcMain.handle('backupNow', () => { need(); backup(file, 'import'); }); // the db copy goes in backups/ beside it, before an import replaces the data
+  win = new BrowserWindow({ width: 1400, height: 900, title: 'PM-Central Lite', webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   win.removeMenu?.();
   win.loadFile('index.html');
-  // A poll that fails (for example, the database is locked by a cli.js set) is logged and retried on the next tick (#50).
-  fs.watchFile(file, { interval: 300 }, () => {
-    try { const j = store.storedText(db); if (j !== last) { last = j; win.webContents.send('reload', j); } }
-    catch (e) { console.error('reload check failed, retrying:', e && e.message); }
-  });
 });
 app.on('window-all-closed', () => app.quit());

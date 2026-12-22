@@ -959,6 +959,23 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'b', p:'', name:'Steel', kind:'bar', start:'2027-02-04', dur:'10'}] }; S.panes[0].act = 'b'; commit()`);
     const h = p.ev('schHTML(S.panes[0])'); assert(h.includes('<rect x="0" y="26" width=') && h.includes('fill="#dbe7ff"'), 'row b is shaded in the chart'); assert(h.includes('stroke="#d3d8e1"') && h.includes('stroke="#dfe3ea"'), 'row and month lines');
   });
+  await run('projects: the home screen shows on launch and nothing loads until a project is opened; an error stays on the home screen; a project already open skips it', async () => {
+    const calls = [], list = { ok: true, current: null, projects: [{ id: 'main', name: 'Main project', file: '/d/pmcl.db', exists: true, systems: 1, items: 6, lastOpened: '2026-12-20T10:00:00Z' }, { id: 'new-one', name: 'New one', file: '/d/projects/new-one/pmcl.db', exists: false }] };
+    const api = { current: async () => null, list: async () => list, open: async id => { calls.push(['open', id]); return id === 'bad' ? { ok: false, error: 'The database is from a newer version.' } : { ok: true, project: { id, name: 'Main project' } }; }, home: async () => { calls.push(['home']); } };
+    const p = await loadPage({ loaded: sample(), projects: api }); await new Promise(r => setTimeout(r, 20));
+    const box = p.host.made.find(e => e.id === 'home'); assert(box, 'the home screen is up'); assert.equal(p.host.loads, 0, 'no data is loaded yet');
+    assert(box.innerHTML.includes('Main project') && box.innerHTML.includes('1 system') && box.innerHTML.includes('New, nothing in it yet') && box.innerHTML.includes('data-home="new"') && box.innerHTML.includes('data-home="rename"'), 'projects, with counts, New project and Rename');
+    const click = (home, id) => box.listeners.click[0]({ target: { closest: () => ({ dataset: { home, id, name: 'x' } }) } });
+    await click('open', 'bad'); await new Promise(r => setTimeout(r, 20));
+    assert(box.innerHTML.includes('newer version') && !box.removed && p.host.loads === 0, 'a refusal is shown on the home screen and nothing loads');
+    await click('open', 'main'); await new Promise(r => setTimeout(r, 20));
+    assert(box.removed && p.host.loads === 1, 'opening a project removes the home screen and loads its data'); assert.equal(p.state().systems[0].id, 's1');
+    assert.equal(p.els['#pbtn'].textContent, 'Project: Main project'); assert.equal(p.els['#pbtn'].hidden, false, 'the header button shows in the app');
+    p.ev("var __re = 0; var location = { reload() { __re++ } }"); await p.ev('goHome()'); assert.deepEqual(calls.at(-1), ['home']); assert.equal(p.ev('__re'), 1, 'Projects closes the project and reloads to the home screen');
+    const q = await loadPage({ loaded: sample(), projects: { ...api, current: async () => ({ id: 'main', name: 'Main project' }) } }); await new Promise(r => setTimeout(r, 20));
+    assert(!q.host.made.some(e => e.id === 'home') && q.host.loads === 1, 'after a switch the window reloads straight into the project');
+    const w = await loadPage({ loaded: sample() }); assert(!w.host.made.some(e => e.id === 'home') && w.host.loads === 1, 'the browser version has no home screen'); assert.equal(w.els['#pbtn']?.hidden ?? true, true);
+  });
   await run('overview: overdue risks and actions and upcoming decisions, only when there are open cards', async () => {
     const p = await loadPage({ loaded: sample() });
     assert(!p.ev("S.tab = 'ov'; ovHTML(S.panes[0])").includes('Opportunity decisions'));
