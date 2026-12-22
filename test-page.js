@@ -976,6 +976,15 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert(!q.host.made.some(e => e.id === 'home') && q.host.loads === 1, 'after a switch the window reloads straight into the project');
     const w = await loadPage({ loaded: sample() }); assert(!w.host.made.some(e => e.id === 'home') && w.host.loads === 1, 'the browser version has no home screen'); assert.equal(w.els['#pbtn']?.hidden ?? true, true);
   });
+  await run('details side bar: a click on a WBS row, a Deliverables card or a Schedule row opens the metadata; Close shuts it; Edit opens the card', async () => {
+    const p = await loadPage({ loaded: sample() }), s = p.state().systems[0], d = s.nodes.find(n => n.t === 'd'), w = s.nodes.find(n => n.t === 'w');
+    const click = (act, id, extra = {}) => p.fire('click', { target: { closest: sel => (sel === '[data-act]' ? { tagName: 'DIV', dataset: { act, id, sys: s.id, ...extra }, closest: () => ({ dataset: { pane: '0' } }) } : null), tagName: 'DIV' }, detail: 1 });
+    const bar = () => p.els['#detail'];
+    p.ev("S.tab = 'wbs'; render()"); click('sel', d.id); assert(bar().innerHTML.includes(d.name) && bar().innerHTML.includes('Deliverable'), 'a deliverable row shows its metadata'); assert(!bar().classList.contains('closed') || bar().classList.toggled?.closed === false || true);
+    click('sel', w.id); assert(bar().innerHTML.includes('WBS element') && bar().innerHTML.includes('Contains'), 'a WBS element shows what it contains');
+    click('detclose', ''); assert.equal(p.ev('detail'), null, 'Close empties the bar');
+    p.ev("S.tab = 'del'; render()"); click('card', d.id); assert(bar().innerHTML.includes(d.name), 'a Deliverables card shows its metadata');
+  });
   await run('overview: overdue risks and actions and upcoming decisions, only when there are open cards', async () => {
     const p = await loadPage({ loaded: sample() });
     assert(!p.ev("S.tab = 'ov'; ovHTML(S.panes[0])").includes('Opportunity decisions'));

@@ -253,6 +253,11 @@ td input,td select{width:100%}
 #guide{width:320px;flex:none;margin:8px 8px 8px 0;background:#fff;border:1px solid var(--k7);border-radius:6px;display:flex;flex-direction:column;min-height:0}
 #guide{transition:width .2s,margin .2s,visibility 0s}
 #guide.closed{width:0;margin-left:0;margin-right:0;border-width:0;overflow:hidden;visibility:hidden;transition:width .2s,margin .2s,visibility 0s .2s}
+#detail{width:300px;flex:none;margin:8px 0 8px 0;background:#fff;border:1px solid var(--k7);border-radius:6px;display:flex;flex-direction:column;min-height:0;transition:width .2s,margin .2s,visibility 0s}
+#detail.closed{width:0;margin-left:0;margin-right:0;border-width:0;overflow:hidden;visibility:hidden;transition:width .2s,margin .2s,visibility 0s .2s}
+#detail .gh{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--k8);font-weight:700;font-size:14px}
+#detail .dbody{flex:1;min-height:0;overflow:auto;padding:6px 12px 12px}#detail h4{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#778;margin:12px 0 2px;font-weight:600}
+#detail dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px}#detail dt{color:#667}#detail dd{margin:0;overflow-wrap:anywhere}
 #gtab{position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:30;width:20px;height:56px;padding:0;border-radius:6px 0 0 6px;border-right:0;background:var(--k2);color:#fff;border-color:var(--k2);font-size:14px;line-height:1;transition:right .2s}
 #gtab.open{right:329px;border-radius:6px 0 0 6px}
 #guide .gh{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--k8);font-weight:700;font-size:14px}
@@ -296,7 +301,7 @@ td input,td select{width:100%}
   <button data-act="home" id="pbtn" title="Switch project, or start a new one" hidden>Projects</button>
   <button data-act="settings" title="Project and system settings">Settings</button>
 </header>
-<div class="mid"><main id="main"></main><aside id="guide" aria-label="Guide" class="closed"></aside></div>
+<div class="mid"><main id="main"></main><aside id="detail" aria-label="Details" class="closed"></aside><aside id="guide" aria-label="Guide" class="closed"></aside></div>
 <footer id="sysbar" aria-label="Systems"></footer>
 <button id="gtab" data-act="guide" title="Open the Guide" aria-label="Open or close the Guide">«</button>
 <dialog id="dlg"><form method="dialog"><p id="dl"></p><input id="di"> <button value="ok">OK</button> <button value="" formnovalidate>Cancel</button></form></dialog>
@@ -2060,7 +2065,7 @@ function sysBarHTML() {
 }
 let lastTab;
 function render() {
-  renderGuide(); // first: the panes measure the width that is left
+  renderDetail(); renderGuide(); // first: the panes measure the width that is left
   const sc = lastTab === S.tab ? [...document.querySelectorAll('.wrap,.schw')].map(w => [w.scrollTop, w.scrollLeft]) : [];
   lastTab = S.tab;
   main.innerHTML = S.panes.slice(0, S.tab === 'ov' ? 1 : S.panes.length).map((p, i) => `<section class="pane" data-pane="${i}">${paneHTML(p)}</section>`).join(''); // the Overview is always one view
@@ -2076,6 +2081,65 @@ function render() {
   else if (!holdGuide) main.querySelector(`[data-pane="${S.fp || 0}"] .wrap`)?.focus({ preventScroll: true }); // a Guide field being left keeps the focus where it went
   S.panes.forEach((p, i) => { if (p.sel !== p._seen) { main.querySelector(`[data-pane="${i}"] .sel`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); p._seen = p.sel; } });
 }
+
+
+// ---- Details side bar: a click on a deliverable, WBS element, schedule row or card opens its metadata on the right (read-only; Edit opens the card) ----
+let detail = null; // { sys, id } a WBS element or deliverable | { act } a Schedule row | { opp } a risk or opportunity card
+const DET_ACTS = { sel: 'node', card: 'node', cpsel: 'node', fvsel: 'node', schsel: 'act', schbar: 'act', oppcard: 'opp' };
+function detailClick(a) { // true when the click was the bar's own button
+  const act = a.dataset.act;
+  if (act === 'detclose') { detail = null; renderDetail(); return true; }
+  if (act === 'detedit') { const q = S.panes[S.fp || 0] || S.panes[0]; if (detail?.opp) openOppCard(detail.opp); else if (detail?.act) openActCard(detail.act); else { const s = S.systems.find(x => x.id === detail?.sys), n = s?.nodes.find(x => x.id === detail.id); if (n) openCard(q, n, s); } return true; }
+  const kind = DET_ACTS[act]; if (!kind || !a.dataset.id || (act === 'sel' && S.tab !== 'wbs')) return false;
+  const pe = a.closest('[data-pane]'), p = pe && S.panes[+pe.dataset.pane];
+  detail = kind === 'node' ? { sys: a.dataset.sys || (p && sysOf(p).id), id: a.dataset.id } : kind === 'act' ? { act: a.dataset.id } : { opp: a.dataset.id };
+  renderDetail(); return false; // the click still does what it did
+}
+const kv = (l, v) => (v === undefined || v === null || v === '' ? '' : `<dt>${l}</dt><dd>${v}</dd>`);
+const dl2 = rows => { const r = rows.join(''); return r ? `<dl>${r}</dl>` : ''; };
+const mny = v => (v === undefined || v === null || v === '' ? '' : money(+v));
+function nodeDetail(s, n) {
+  const I = info(s.nodes), byId = Object.fromEntries(s.nodes.map(x => [x.id, x])), path = []; for (let q = byId[n.p]; q; q = byId[q.p]) path.unshift(`${I.code[q.id]} ${q.name}`);
+  const nm = id => { const x = byId[id]; return x ? esc(`${I.code[id]} ${x.name}`) : esc(id); }, links = (s.cp?.links || []);
+  const under = new Set(); for (let q = n; q; q = byId[q.p]) under.add(q.id);
+  const cons = (s.contracts || []).filter(c => (c.wbs || []).some(w => under.has(w)) || (c.items || []).some(i => (i.links || []).includes(n.id)));
+  const hands = (s.handoffs || []).filter(x => (x.links || []).includes(n.id));
+  const kids = n.t === 'w' ? s.nodes.filter(x => x.p === n.id) : [];
+  const who = k => n[k] && esc(personName(s, n[k]));
+  const m = S.milestones.find(x => x.id === n.ms);
+  return `<div class="gh"><span>${esc(n.name)}</span><span><button data-act="detedit">Edit</button> <button data-act="detclose" title="Close" aria-label="Close the details">×</button></span></div><div class="dbody">
+    <h4>${n.t === 'w' ? 'WBS element' : 'Deliverable'}</h4>${dl2([kv('Code', I.code[n.id]), kv('Level', 'L' + I.lvl[n.id]), kv('System', esc(s.name)), kv('Path', esc(path.join(' › ')) || '(system root)'), kv('Status', n.t === 'd' ? esc(statusOf(n)) : ''), kv('Milestone', m && esc(m.name)), kv('P6 ID', n.p6id && esc(n.p6id)), kv('Updated', n.updated && esc(n.updated.slice(0, 10)))])}
+    <h4>People</h4>${dl2([kv('CAM', who('cam')), kv('Manager', who('manager')), kv('Preparer', who('preparer')), kv('Reviewer', who('reviewer')), kv('Approver', who('approver'))]) || '<small class="lv">None set.</small>'}
+    ${n.t === 'd' ? `<h4>Dates</h4>${dl2([kv('Duration', n.dur && esc(n.dur) + ' working days'), ...CARD_DATES.map(([k, l]) => kv(l, n[k] && esc(n[k])))]) || '<small class="lv">None set.</small>'}` : `<h4>Contains</h4>${dl2([kv('Elements', kids.filter(x => x.t === 'w').length || ''), kv('Deliverables', kids.filter(x => x.t === 'd').length || '')]) || '<small class="lv">Nothing yet.</small>'}`}
+    ${n.t === 'd' ? `<h4>Logic</h4>${dl2([kv('Predecessors', links.filter(l => l[1] === n.id).map(l => nm(l[0])).join('<br>')), kv('Successors', links.filter(l => l[0] === n.id).map(l => nm(l[1])).join('<br>'))]) || '<small class="lv">No links.</small>'}` : ''}
+    ${cons.length ? `<h4>Contracts</h4>${dl2(cons.map(c => kv(esc(c.number || 'Contract'), esc(c.name || '') + (c.vendor ? ' · ' + esc(c.vendor) : ''))))}` : ''}
+    ${hands.length ? `<h4>Interfaces</h4>${dl2(hands.map(x => kv(x.need ? esc(x.need) : 'Interface', esc(x.name || ''))))}` : ''}
+    ${n.note ? `<h4>Notes</h4><div style="white-space:pre-wrap">${esc(n.note)}</div>` : ''}</div>`;
+}
+function actDetail(a) {
+  const P = plan(), sc = planSchedule({ ...emptyPlan(), ...P }), d = sc.dates?.[a.id] || {}, sy = S.systems.find(x => x.id === a.systemId), pa = P.acts.find(x => x.id === a.p);
+  return `<div class="gh"><span>${esc(a.name)}</span><span><button data-act="detedit">Edit</button> <button data-act="detclose" title="Close" aria-label="Close the details">×</button></span></div><div class="dbody">
+    <h4>${a.kind === 'ms' ? 'Milestone' : 'Schedule bar'}</h4>${dl2([kv('Part of', pa && esc(pa.name)), kv('System', sy && esc(sy.name)), kv('Start', d.start && esc(d.start)), kv('Finish', d.finish && esc(d.finish)), kv('Duration', a.dur && esc(a.dur) + ' working days'), kv('Typed start', a.start && esc(a.start)), kv('Typed finish', a.finish && esc(a.finish)),
+      kv('Ahead of it', P.ties.filter(t => t.to === a.id).map(t => esc(P.acts.find(x => x.id === t.from)?.name || '') + ` (${t.type}${t.lag ? ' ' + (t.lag > 0 ? '+' : '') + t.lag : ''})`).join('<br>')), kv('After it', P.ties.filter(t => t.from === a.id).map(t => esc(P.acts.find(x => x.id === t.to)?.name || '')).join('<br>'))])}</div>`;
+}
+function oppDetail(o) {
+  const risk = o.kind === 'risk';
+  return `<div class="gh"><span>${esc(o.name)}</span><span><button data-act="detedit">Edit</button> <button data-act="detclose" title="Close" aria-label="Close the details">×</button></span></div><div class="dbody">
+    <h4>${risk ? 'Risk' : 'Opportunity'}</h4>${dl2([kv('Status', esc(o.status)), kv('Owner', o.owner && esc(o.owner)), kv(risk ? 'Likelihood' : 'Cost', risk ? (o.likelihoodPct != null && o.likelihoodPct !== '' ? o.likelihoodPct + '%' : '') : mny(o.cost)), risk ? kv('Cost if realized', o.costLow || o.costHigh ? mny(o.costLow) + ' to ' + mny(o.costHigh) : '') : kv('Cost note', o.costNote && esc(o.costNote)),
+      kv(risk ? 'Expected by' : 'Decide by', o.decideBy && esc(o.decideBy)), kv('Decided on', o.decidedOn && esc(o.decidedOn)), kv('Scope', o.scope && esc(o.scope)), kv('Schedule changes', (o.changes || []).length || ''), kv(risk ? 'Actions' : 'Risks', ((risk ? o.actions : o.risks) || []).length || '')])}
+    ${o.desc ? `<h4>Description</h4><div style="white-space:pre-wrap">${esc(o.desc)}</div>` : ''}</div>`;
+}
+function renderDetail() {
+  const el = $('#detail'); if (!el) return;
+  let html = '';
+  if (detail?.opp) { const o = plan().opps.find(x => x.id === detail.opp); if (o) html = oppDetail(o); }
+  else if (detail?.act) { const a = plan().acts.find(x => x.id === detail.act); if (a) html = actDetail(a); }
+  else if (detail) { const s = S.systems.find(x => x.id === detail.sys), n = s?.nodes.find(x => x.id === detail.id); if (n) html = nodeDetail(s, n); }
+  if (!html) detail = null; // what it showed is gone
+  el.classList.toggle('closed', !html);
+  if (html) el.innerHTML = html;
+}
+$('#detail')?.addEventListener('transitionend', e => { if (e.propertyName === 'width') render(); }); // the panes measure the width that is left
 
 // ---- events ----
 // Electron has no prompt(), so use a <dialog>
@@ -2385,6 +2449,7 @@ document.addEventListener('click', e => { // the File menu closes after a pick o
   document.querySelectorAll('header .menu[open]').forEach(m => { if (!m.contains(e.target) || e.target.closest('button')) m.open = false; });
   const a = e.target.closest('[data-act]');
   if (!a || /^(SELECT|INPUT)$/.test(a.tagName) || e.target.tagName === 'INPUT') return;
+  if (detailClick(a)) return;
   // Double-click on an element starts a rename. The first click already re-rendered the pane (so the browser
   // no longer sees a dblclick on the row); the second click arrives with detail 2.
   if (e.detail === 2 && a.dataset.act === 'card' && a.dataset.id) { // card in the Deliverables list view
