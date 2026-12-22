@@ -1035,6 +1035,31 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   assert.deepEqual([back.acts, back.ties, back.holidays, back.opps], [two.acts, two.ties, two.holidays, two.opps]); assert.deepEqual(L.planPending(back), []);
   assert.deepEqual(L.validate({ systems: [{ id: 's', name: 'S', nodes: [] }], plan: two }), []);
 }
+{ // Guide side bar: steps tick from the data; a system-organized schedule gives system and WBS rows
+  const { guideSteps, exportText, readFile, validate } = require('./logic.js');
+  const S = { milestones: [{ id: 'm1', name: 'First fire' }], systems: [{ id: 's1', name: 'Fuel gas', nodes: [], baselines: [], changes: [] }] };
+  const by = () => Object.fromEntries(guideSteps(S).map(x => [x.id, x]));
+  assert.strictEqual(guideSteps(S).length, 12);
+  assert(guideSteps(S).every(x => !x.done), 'an empty project has nothing ticked');
+  S.plan = { holidays: [{ date: '2027-01-01' }], ties: [], opps: [], acts: [
+    { id: 'p', p: '', name: 'Plant', kind: 'bar' },
+    { id: 'a', p: 'p', name: 'Fuel gas', kind: 'bar' },
+    { id: 'b', p: 'a', name: 'Compression', kind: 'bar', start: '2027-01-04', dur: '5' },
+    { id: 'c', p: 'p', name: 'first fire ', kind: 'ms', level: 1, start: '2027-02-01' }] };
+  let g = by();
+  assert(g.calendar.done && g.schedule.done && g.logic.done && g.milestones.done, 'schedule steps tick; a milestone matches by name');
+  assert.strictEqual(g.systems.note, '2 schedule rows not linked');
+  S.systems[0].nodes.push({ id: 'w1', p: '', t: 'w', name: 'Compression' }, { id: 'd1', p: 'w1', t: 'd', name: 'Datasheet', dur: '3' });
+  S.plan.acts[1].systemId = 's1'; S.plan.acts[2].nodeId = 'w1';
+  g = by();
+  assert(g.systems.done && g.deliverables.done, 'linked rows and a deliverable');
+  assert.strictEqual(g.owners.note, '1 with no manager');
+  assert.strictEqual(g.contracts.note, '1 system with none');
+  S.guide = { skip: { contracts: '1' } };
+  assert.deepStrictEqual(readFile(exportText(S, '2027-01-01T00:00:00.000Z')).guide, S.guide, 'export keeps skipped steps');
+  S.guide = { skip: { contracts: true } };
+  assert(validate(S).includes('guide data is malformed'));
+}
 console.log('all tests passed');
 
 { // risk cards: same store as opportunities, but they cost time; realizing one applies it, mitigating one does not

@@ -221,6 +221,19 @@ td input,td select{width:100%}
 #card .rk label{margin:0;font-size:11px}#card .rk .wide{grid-column:1/-1;display:flex;gap:8px;align-items:end}#card .rk .wide label{flex:1}
 #card .rk button,#card .chg button{width:auto}
 #card .chg{display:flex;gap:6px;justify-content:space-between;align-items:center;padding:2px 0}
+.mid{flex:1;display:flex;min-height:0}
+#guide{width:320px;flex:none;margin:8px 8px 8px 0;background:#fff;border:1px solid #d5d8e0;border-radius:6px;display:flex;flex-direction:column;min-height:0}
+#guide[hidden]{display:none}
+#guide .gh{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #e3e6ec;font-weight:700;font-size:14px}
+#guide .gsum{padding:8px 12px;border-bottom:1px solid #e3e6ec;color:#556}
+#guide .gbar{height:7px;background:#e6e9f0;border-radius:4px;margin-top:6px}#guide .gbar i{display:block;height:7px;border-radius:4px;background:#2f6df6}
+#guide .gbody{overflow:auto;padding:6px 12px 12px}
+#guide h4{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#778;margin:10px 0 2px;font-weight:600}
+#guide .st{display:flex;gap:8px;padding:5px 6px;border:1px solid transparent;border-radius:5px;cursor:pointer}
+#guide .st .c{width:18px;height:18px;border-radius:50%;border:1.5px solid #aab2c0;flex:none;text-align:center;font-size:11px;line-height:15px}
+#guide .st.ok .c{background:#177a37;border-color:#177a37;color:#fff}#guide .st.ok .t,#guide .st.skip .t{color:#667}
+#guide .st.now{background:#eaf1ff;border-color:#2f6df6}#guide .st small{display:block;color:#8a6100}
+#guide .gbtn{display:flex;gap:6px;margin:6px 0 2px;flex-wrap:wrap}
 </style>
 <header>
   <b>PM-Central Lite</b>
@@ -235,11 +248,12 @@ td input,td select{width:100%}
   <button data-act="tab" data-v="cp">Critical path</button>
   <button data-act="tab" data-v="sch">Schedule</button>
   <span class="sp"></span>
+  <button data-act="guide" title="Checklist for building out the project">Guide</button>
   <button data-act="undo" title="Ctrl/Cmd+Z">Undo</button><button data-act="redo" title="Ctrl/Cmd+Shift+Z">Redo</button>
   <button data-act="split">Side by side</button>
   <button data-act="export" title="Save the whole project as a JSON file">Export JSON</button><button data-act="import" title="Replace the whole project with a JSON file (a backup is written first)">Import JSON</button>
 </header>
-<main id="main"></main>
+<div class="mid"><main id="main"></main><aside id="guide" aria-label="Guide" hidden></aside></div>
 <dialog id="dlg"><form method="dialog"><p id="dl"></p><input id="di"> <button value="ok">OK</button> <button value="" formnovalidate>Cancel</button></form></dialog>
 <dialog id="pdlg"><form method="dialog"><h3 id="pdh" style="margin:0 0 8px"></h3><div id="pdb"></div><p><button value="save">Add person</button> <button value="" formnovalidate>Cancel</button></p></form></dialog>
 <dialog id="card"><form method="dialog" id="cardform"><div id="cardbody"></div><p><button value="save">Save</button> <button value="cancel" formnovalidate>Cancel</button></p></form></dialog>
@@ -286,7 +300,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const newSys = name => ({ id: uid(), name, nodes: [], baselines: [] });
 // Whole state is saved: systems (WBS, deliverables with milestone tags, baselines) and milestones.
 // A system list is never empty: a page with no systems gets "System 1" (#48)
-const applyState = j => { const J = JSON.parse(j); S.systems = J.systems?.length ? J.systems : [newSys('System 1')]; S.milestones = J.milestones || []; if (J.orgs) S.orgs = J.orgs; else delete S.orgs; if (J.plan) S.plan = J.plan; else delete S.plan; fixFilters(); refreshChanges(); };
+const applyState = j => { const J = JSON.parse(j); S.systems = J.systems?.length ? J.systems : [newSys('System 1')]; S.milestones = J.milestones || []; if (J.guide) S.guide = J.guide; else delete S.guide; if (J.orgs) S.orgs = J.orgs; else delete S.orgs; if (J.plan) S.plan = J.plan; else delete S.plan; fixFilters(); refreshChanges(); };
 // A Show filter that names a milestone which no longer exists (after an undo or an outside change) goes back to All (#43)
 const fixFilters = () => S.panes.forEach(p => { if (p.msf && p.msf !== 'none' && !S.milestones.some(m => m.id === p.msf)) p.msf = ''; });
 // One save in flight at a time. A save requested meanwhile runs after it, from the latest state and the base the last reply gave.
@@ -314,7 +328,7 @@ const doSave = () => {
 const hist = { undo: [], redo: [], last: null };
 // After an outside change the page is in step with the data: keep the current state as the comparison point (so new items are still stamped) and drop the old undo steps
 const resetHist = () => Object.assign(hist, { undo: [], redo: [], last: snap() });
-const snap = () => JSON.stringify([S.systems, S.milestones, S.orgs, S.plan]); // organizations and the schedule are data too (undo, save)
+const snap = () => JSON.stringify([S.systems, S.milestones, S.orgs, S.plan, S.guide]); // organizations and the schedule are data too (undo, save)
 // "Last updated" on a deliverable: set when its content changes. Selection and view changes do not count.
 // "Last updated" uses stampChanged() from logic.js (shared with the command-line tool)
 // Pending change log (systems[].changes): the changes since each system's last baseline. Worked out from the data,
@@ -359,7 +373,7 @@ function askHandoffs() {
 function step(from, to) {
   const prev = from.pop();
   if (prev === undefined) return;
-  to.push(snap()); const [sy, ms, og, pl] = JSON.parse(prev); S.systems = sy; S.milestones = ms; if (og) S.orgs = og; else delete S.orgs; if (pl) S.plan = pl; else delete S.plan; fixFilters(); hist.last = prev; save(); render();
+  to.push(snap()); const [sy, ms, og, pl, gd] = JSON.parse(prev); S.systems = sy; S.milestones = ms; if (og) S.orgs = og; else delete S.orgs; if (pl) S.plan = pl; else delete S.plan; if (gd) S.guide = gd; else delete S.guide; fixFilters(); hist.last = prev; save(); render();
 }
 const undo = () => step(hist.undo, hist.redo), redo = () => step(hist.redo, hist.undo);
 const sysOf = p => S.systems.find(s => s.id === p.sys) || S.systems[0];
@@ -1584,8 +1598,34 @@ function paneHTML(p) {
     ${{ ov: ovHTML, wbs: wbsHTML, base: baseHTML, del: delHTML, ms: msHTML, ct: ctHTML, rs: rsHTML, if: ifHTML, cp: cpHTML }[S.tab](p, s)}`;
 }
 
+// Guide side bar. Whether it is open is a per-computer convenience; skipped steps are project data (S.guide.skip).
+let guideOpen = false, guideSel = null;
+try { guideOpen = localStorage.getItem('pmcl.guide') === '1'; } catch {}
+function setGuide(open) { guideOpen = open; try { localStorage.setItem('pmcl.guide', open ? '1' : ''); } catch {} }
+function guideHTML() {
+  const skip = S.guide?.skip || {}, steps = guideSteps(S), settled = x => x.done || skip[x.id];
+  const n = steps.filter(settled).length, open = steps.find(x => x.id === guideSel) || steps.find(x => !settled(x));
+  let phase = '';
+  const rows = steps.map((x, i) => {
+    const head = x.phase === phase ? '' : `<h4>${phase = x.phase}</h4>`, skipped = !x.done && skip[x.id], now = x === open;
+    const note = skipped ? 'Not needed' : x.note;
+    const btns = now ? `<span class="gbtn"><button data-act="ggo" data-id="${x.id}">Go to ${GUIDE_TABS[x.tab]}</button>${x.done ? '' : `<button data-act="gskip" data-id="${x.id}">${skipped ? 'Needed after all' : 'Not needed'}</button>`}</span>` : '';
+    return `${head}<div class="st ${x.done ? 'ok' : skipped ? 'skip' : ''} ${now ? 'now' : ''}" data-act="gstep" data-id="${x.id}"><span class="c">${x.done ? '✓' : skipped ? '–' : i + 1}</span><span class="t">${x.title}${note ? `<small>${esc(note)}</small>` : ''}${btns}</span></div>`;
+  }).join('');
+  return `<div class="gh"><span>Guide: new project</span><button data-act="guide" title="Close">✕</button></div>
+    <div class="gsum">${n} of ${steps.length} steps done<div class="gbar"><i style="width:${Math.round(100 * n / steps.length)}%"></i></div></div><div class="gbody">${rows}</div>`;
+}
+const GUIDE_TABS = { sch: 'Schedule', ms: 'Milestones', wbs: 'WBS', del: 'Deliverables', rs: 'Resources', ct: 'Contracts', if: 'Interfaces', base: 'Baseline control' };
+function renderGuide() {
+  const el = $('#guide');
+  el.hidden = !guideOpen;
+  el.innerHTML = guideOpen ? guideHTML() : '';
+  $('header [data-act=guide]').classList.toggle('on', guideOpen);
+}
+
 let lastTab;
 function render() {
+  renderGuide(); // first: the panes measure the width that is left
   const sc = lastTab === S.tab ? [...document.querySelectorAll('.wrap,.schw')].map(w => [w.scrollTop, w.scrollLeft]) : [];
   lastTab = S.tab;
   main.innerHTML = S.panes.map((p, i) => `<section class="pane" data-pane="${i}">${paneHTML(p)}</section>`).join('');
@@ -1657,6 +1697,22 @@ async function run(act, a) {
     case 'undo': return undo();
     case 'redo': return redo();
     case 'tab': S.tab = a.dataset.v; break;
+    case 'guide': setGuide(!guideOpen); break;
+    case 'gstep': guideSel = id; break;
+    case 'gskip': {
+      const g = (S.guide ||= {}), skip = (g.skip ||= {});
+      skip[id] ? delete skip[id] : (skip[id] = '1');
+      if (!Object.keys(skip).length) delete S.guide;
+      guideSel = skip[id] ? null : id; break;
+    }
+    case 'ggo': {
+      const x = guideSteps(S).find(y => y.id === id), q = S.panes[S.fp || 0] || S.panes[0];
+      if (!x) return;
+      S.tab = x.tab; guideSel = id;
+      if (x.sys) { q.sys = x.sys; q.sel = null; }
+      if (id === 'calendar') { commit(); return openHolCard(); }
+      break;
+    }
     case 'split': S.panes.length > 1 ? S.panes.pop() : S.panes.push({ sys: (S.systems.find(x => x.id !== S.panes[0].sys) || S.systems[0]).id, view: S.panes[0].view, collapsed: {}, msf: S.panes[0].msf || '' }); break;
     case 'view': p.view = a.dataset.v; break;
     case 'sel': if (a.dataset.sys) p.sys = a.dataset.sys; p.sel = id; break;
@@ -2027,6 +2083,7 @@ async function importProject() {
     if (!confirm(msg + '\n\nA backup of the current data is written first.')) return;
     await io.backupNow(exportText(S, new Date().toISOString())); // if this fails, nothing is replaced
     S.systems = J.systems; S.milestones = J.milestones || []; if (J.orgs) S.orgs = J.orgs; if (J.plan) S.plan = J.plan;
+    if (J.guide) S.guide = J.guide; else delete S.guide; // skipped steps belong to the project that was replaced
     S.panes.forEach(p => { p.sys = S.systems[0].id; p.sel = null; p.collapsed = {}; });
     fixFilters(); refreshChanges(); resetHist(); save(); render();
   } catch (e) { if (e.name !== 'AbortError') alert('Import stopped, nothing was changed:\n' + e.message); }
@@ -2059,7 +2116,7 @@ async function importProject() {
   // Save only when startup changed the data (added System 1, re-worked the change log); opening the app writes nothing otherwise (#61).
   // With problems the data stays as loaded: nothing is written back (#27). Pane defaults are saved with the next data change.
   const L = JSON.parse(loaded || 'null');
-  if (!bad.length && snap() !== JSON.stringify([L?.systems, L?.milestones, L?.orgs, L?.plan])) save();
+  if (!bad.length && snap() !== JSON.stringify([L?.systems, L?.milestones, L?.orgs, L?.plan, L?.guide])) save();
   render();
   io.onReload(j => { // outside edit (Claude or the command-line tool): refresh data, keep UI state
     reloads++;

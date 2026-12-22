@@ -344,6 +344,7 @@ function validate(S) {
   }
   checkPeople(S, bad);
   checkPlan(S.plan, bad);
+  if (S.guide !== undefined && !(S.guide && typeof S.guide === 'object' && Object.values(S.guide.skip || {}).every(v => v === '1'))) bad.push('guide data is malformed');
   return bad;
 }
 // cli.js set: a system or baseline whose file has no `changes` list keeps what is stored (approved changes match by rev);
@@ -393,7 +394,7 @@ function readFile(text, to = FILE_SCHEMA, mig = MIGRATIONS) {
 }
 const writeFile = (state, v = FILE_SCHEMA) => JSON.stringify({ schemaVersion: v, ...state });
 // Export file: the project (systems, milestones and the Level 1 and 2 schedule, not the screen layout) with schemaVersion and the time it was written.
-const exportText = (S, now) => JSON.stringify({ schemaVersion: FILE_SCHEMA, exportedAt: now, milestones: S.milestones || [], ...(S.orgs ? { orgs: S.orgs } : {}), systems: S.systems, ...(S.plan ? { plan: S.plan } : {}) }); // orgs: people point at them (#62)
+const exportText = (S, now) => JSON.stringify({ schemaVersion: FILE_SCHEMA, exportedAt: now, milestones: S.milestones || [], ...(S.orgs ? { orgs: S.orgs } : {}), systems: S.systems, ...(S.plan ? { plan: S.plan } : {}), ...(S.guide ? { guide: S.guide } : {}) }); // orgs: people point at them (#62)
 // What an import would replace or bring in, for the preview.
 const countsOf = S => {
   const c = { systems: 0, elements: 0, deliverables: 0, baselines: 0 };
@@ -1162,4 +1163,46 @@ function rejectPlan(plan) {
   return P;
 }
 
-if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan };
+// ---- Guide side bar (DEV_PLAN_2026-12-22_guide.md): the steps for building a project from scratch. Each step ticks itself from the data. ----
+const guidePlural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+function guideSteps(S) {
+  const P = S.plan || {}, acts = P.acts || [], systems = S.systems || [];
+  const byId = new Map(acts.map(a => [a.id, a])), kids = new Map(), roots = [], depth = new Map();
+  for (const a of acts) if (a.p && byId.has(a.p)) (kids.get(a.p) || kids.set(a.p, []).get(a.p)).push(a); else roots.push(a);
+  const walk = (a, d) => { if (depth.has(a.id)) return; depth.set(a.id, d); for (const k of kids.get(a.id) || []) walk(k, d + 1); };
+  for (const r of roots) walk(r, 1);
+  // Real schedules are organized by system: one top bar with bars under it is the plant; its bars are the systems, anything below them is WBS
+  const plant = roots.length === 1 && (kids.get(roots[0].id) || []).some(k => k.kind !== 'ms');
+  const sysRows = (plant ? kids.get(roots[0].id) : roots).filter(a => a.kind !== 'ms');
+  const wbsRows = [], under = a => { for (const k of kids.get(a.id) || []) if (k.kind !== 'ms') { wbsRows.push(k); under(k); } };
+  sysRows.forEach(under);
+  const sysIds = new Set(systems.map(s => s.id)), nodeIds = new Set(systems.flatMap(s => s.nodes.map(n => n.id)));
+  const unlinked = sysRows.filter(a => !sysIds.has(a.systemId)).length + wbsRows.filter(a => !nodeIds.has(a.nodeId)).length;
+  const flagged = acts.length ? Object.keys(planSchedule(P).issues) : [];
+  const ms = S.milestones || [], msIds = new Set(ms.map(m => m.id)), norm = t => String(t || '').trim().toLowerCase(), msNames = new Set(ms.map(m => norm(m.name)));
+  const keyMs = acts.filter(a => a.kind === 'ms' && levelOf(a, depth.get(a.id) || 1) === 1);
+  const offList = keyMs.filter(a => !msIds.has(a.milestoneId) && !msNames.has(norm(a.name)));
+  const without = f => systems.filter(s => !f(s));
+  const noDeliv = without(s => s.nodes.some(n => n.t === 'd')), noContract = without(s => s.contracts?.length), noIf = without(s => s.handoffs?.length), noBase = without(s => s.baselines?.length);
+  const deliv = systems.flatMap(s => s.nodes.filter(n => n.t === 'd').map(n => ({ s, n })));
+  const noMgr = deliv.filter(x => !x.n.manager), noDate = deliv.filter(x => !x.n.dur && !x.n.plannedFinish);
+  const lacking = list => (list.length ? `${guidePlural(list.length, 'system')} with none` : '');
+  const step = (id, phase, title, done, note, tab, sys) => ({ id, phase, title, done: !!done, note: done ? '' : note, tab, ...(sys ? { sys } : {}) });
+  return [
+    step('calendar', 'Schedule', 'Project calendar', P.holidays?.length, 'No holidays entered yet', 'sch'),
+    step('schedule', 'Schedule', 'Level 1 and 2 schedule', acts.length, 'No activities yet', 'sch'),
+    step('logic', 'Schedule', 'Schedule logic', acts.length && !flagged.length, flagged.length ? `${guidePlural(flagged.length, 'row')} flagged` : 'Needs a schedule', 'sch'),
+    step('milestones', 'Schedule', 'Milestones', keyMs.length && !offList.length, offList.length ? `${offList.length} not on the Milestones list` : 'No Level 1 milestones in the schedule', 'ms'),
+    step('systems', 'Scope', 'Systems and WBS', sysRows.length && !unlinked, sysRows.length ? `${guidePlural(unlinked, 'schedule row')} not linked` : 'No system rows in the schedule', 'wbs'),
+    step('deliverables', 'Scope', 'Deliverables', systems.length && !noDeliv.length, lacking(noDeliv), 'del', noDeliv[0]?.id),
+    step('people', 'Scope', 'People', systems.some(s => s.people?.length), 'The resource list is empty', 'rs'),
+    step('owners', 'Scope', 'Owners and dates', deliv.length && !noMgr.length && !noDate.length,
+      deliv.length ? [noMgr.length ? `${noMgr.length} with no manager` : '', noDate.length ? `${noDate.length} with no duration or finish` : ''].filter(Boolean).join(', ') : 'Needs deliverables', 'del', (noMgr[0] || noDate[0])?.s.id),
+    step('contracts', 'Contracts and control', 'Contracts', systems.length && !noContract.length, lacking(noContract), 'ct', noContract[0]?.id),
+    step('interfaces', 'Contracts and control', 'Interfaces', systems.length && !noIf.length, lacking(noIf), 'if', noIf[0]?.id),
+    step('risks', 'Contracts and control', 'Risks and opportunities', P.opps?.length, 'No cards yet', 'sch'),
+    step('baselines', 'Contracts and control', 'Baselines', P.baselines?.length && !noBase.length,
+      [P.baselines?.length ? '' : 'Schedule not baselined', noBase.length ? `${guidePlural(noBase.length, 'system')} not baselined` : ''].filter(Boolean).join(', '), P.baselines?.length ? 'base' : 'sch', noBase[0]?.id),
+  ];
+}
+if (typeof module !== 'undefined') module.exports = { guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan };
