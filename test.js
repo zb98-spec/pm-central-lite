@@ -1178,3 +1178,13 @@ console.log('all tests passed');
   const gone = L.pasteActs({ ...P, acts: P.acts.filter(a => a.id !== 'z') }, L.clipActs(P, 'b'), '', mk);
   assert(!gone.plan.ties.some(t => t.from === 'z' && t.to === gone.id), 'a tie from a deleted row is dropped');
 }
+
+// Dropping a row into one that has ties: refused, unless the ties are removed (moveAct dropTies)
+{
+  const L = require('./logic.js');
+  const P = { ...L.emptyPlan(), acts: [{ id: 'a', p: '', name: 'A', kind: 'bar', dur: '5', start: '2027-01-04' }, { id: 'b', p: '', name: 'B', kind: 'bar', dur: '3' }, { id: 'c', p: '', name: 'C', kind: 'bar', dur: '2' }], ties: [{ id: 't', from: 'a', to: 'b', type: 'FS', lag: 0 }] };
+  assert(L.moveAct(P, 'c', 'b').error, 'refused while the target has ties');
+  const r = L.moveAct(P, 'c', 'b', null, true);
+  assert(!r.error && r.plan.ties.length === 0 && r.plan.acts.find(x => x.id === 'c').p === 'b', 'ties removed, row moved under it');
+  assert.equal(P.ties.length, 1, 'the source plan is untouched');
+}

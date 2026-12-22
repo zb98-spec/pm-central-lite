@@ -12,6 +12,7 @@ button{border:1px solid #c5c9d3;background:#fff;border-radius:4px;padding:3px 9p
 button:hover{background:#eef1f7}
 header button{background:transparent;color:#fff;border-color:#4a577a}
 header button.on{background:#fff;color:#1f2a44}
+header button[data-act=tab]{width:122px;padding-left:4px;padding-right:4px;text-align:center}
 header .sp{flex:1}
 main{flex:1;display:flex;gap:8px;padding:8px;min-height:0;min-width:0}
 .pane{flex:1;min-width:0;background:#fff;border:1px solid #d5d8e0;border-radius:6px;display:flex;flex-direction:column}
@@ -256,7 +257,6 @@ td input,td select{width:100%}
   <button data-act="tab" data-v="sch">Schedule</button>
   <span class="sp"></span>
   <button data-act="guide" title="Checklist for building out the project">Guide</button>
-  <button data-act="undo" title="Ctrl/Cmd+Z">Undo</button><button data-act="redo" title="Ctrl/Cmd+Shift+Z">Redo</button>
   <button data-act="split">Side by side</button>
   <button data-act="export" title="Save the whole project as a JSON file">Export JSON</button><button data-act="import" title="Replace the whole project with a JSON file (a backup is written first)">Import JSON</button>
 </header>
@@ -1582,6 +1582,14 @@ document.addEventListener('change', e => { if (e.target.id === 'cop') $('#copfie
 
 // Schedule rows drag on their own (the WBS handlers work on system nodes): top or bottom quarter = before or after, middle = under
 let schDrag = null;
+// Delete or Backspace on the Schedule tab deletes the selected row after a confirm (deleteAct asks)
+document.addEventListener('keydown', e => {
+  if (S.tab !== 'sch' || !/^(Delete|Backspace)$/.test(e.key) || e.metaKey || e.ctrlKey || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName) || e.target.closest?.('#card, dialog[open]')) return;
+  const p = S.panes[S.fp || 0];
+  if (!p?.act || !plan().acts.some(a => a.id === p.act)) return;
+  e.preventDefault();
+  if (deleteAct(p.act)) { p.act = null; commit(); }
+});
 // Copy and paste of schedule rows (Ctrl/Cmd+C, Ctrl/Cmd+V with a row selected, or the Copy and Paste buttons)
 let schClip = null;
 function schCopy(p) { const c = p.act && clipActs(plan(), p.act); if (c) { schClip = c; render(); } }
@@ -1607,7 +1615,8 @@ main.addEventListener('wheel', e => {
   if (w2) w2.scrollLeft += x * (px / cur - 1);
 }, { passive: false });
 document.addEventListener('dragstart', e => { const el = e.target.closest?.('.schr[draggable]'); if (el) { schDrag = el.dataset.id; e.dataTransfer.setData('text', 'x'); e.dataTransfer.effectAllowed = 'move'; } });
-const schZone = (e, el) => { const r = el.getBoundingClientRect(), y = (e.clientY - r.top) / r.height; return y < .25 ? 'before' : y > .75 ? 'after' : 'in'; };
+// zones: top and bottom thirds drop between rows, the narrow middle drops into the row
+const schZone = (e, el) => { const r = el.getBoundingClientRect(), y = (e.clientY - r.top) / r.height; return y < .35 ? 'before' : y > .65 ? 'after' : 'in'; };
 document.addEventListener('dragover', e => { const el = schDrag && e.target.closest?.('.schr'); if (!el) return; e.preventDefault(); clearMarks(); el.classList.add('d-' + schZone(e, el)); });
 document.addEventListener('dragend', () => { schDrag = null; });
 document.addEventListener('drop', e => {
@@ -1618,7 +1627,11 @@ document.addEventListener('drop', e => {
   schDrag = null;
   if (!T || T.id === id) return;
   const sibs = plan().acts.filter(a => a.p === T.p), next = sibs[sibs.indexOf(T) + 1];
-  applyMove(z === 'in' ? moveAct(plan(), id, T.id) : moveAct(plan(), id, T.p, z === 'before' ? T.id : next?.id ?? null));
+  if (z !== 'in') { if (z === 'after' && next?.id === id) return; return applyMove(moveAct(plan(), id, T.p, z === 'before' ? T.id : next?.id ?? null)); }
+  const nt = plan().ties.filter(t => t.from === T.id || t.to === T.id).length;
+  const drop = nt && T.id !== plan().acts.find(a => a.id === id)?.p && confirm(`“${actName(T)}” has ${nt} tie${nt === 1 ? '' : 's'}, and a row with ties cannot have rows under it.\n\nRemove ${nt === 1 ? 'it' : 'them'} and put the row under “${actName(T)}”?`);
+  if (nt && !drop) return;
+  applyMove(moveAct(plan(), id, T.id, null, drop));
 });
 
 const byIdName = (s, id) => s.nodes.find(n => n.id === id)?.name || '';
@@ -1823,8 +1836,6 @@ async function run(act, a) {
   switch (act) {
     case 'export': return io.exportCsv(`pm-central-${new Date().toISOString().slice(0, 10)}.json`, exportText(S, new Date().toISOString())); // exportCsv is a generic save-text-as-file
     case 'import': return importProject();
-    case 'undo': return undo();
-    case 'redo': return redo();
     case 'tab': S.tab = a.dataset.v; break;
     case 'guide': setGuide(!guideOpen); break;
     case 'gstep': guideSel = id; break;

@@ -821,11 +821,12 @@ function planRows(plan, { lv1 = false, closed = {} } = {}) {
 const planUnder = (plan, id) => { const I = info(plan.acts), out = [], w = x => (I.kids[x] || []).forEach(a => { out.push(a.id); w(a.id); }); w(id); return out; };
 const actName = a => a?.name || '(unnamed)';
 // A row that gets something under it loses what was typed on it; reports what, so the page can ask first
-function clearParent(plan, pid, clears) {
+function clearParent(plan, pid, clears, dropTies) {
   const q = plan.acts.find(a => a.id === pid);
   if (!q) return null;
   if (q.kind === 'ms') return `“${actName(q)}” is a milestone, so nothing can go under it.`;
-  if (plan.ties.some(t => t.from === pid || t.to === pid)) return `“${actName(q)}” has ties, so nothing can go under it. Remove its ties first.`;
+  if (dropTies) plan.ties = plan.ties.filter(t => t.from !== pid && t.to !== pid);
+  else if (plan.ties.some(t => t.from === pid || t.to === pid)) return `“${actName(q)}” has ties, so nothing can go under it. Remove its ties first.`;
   if (q.start || q.finish || q.dur) { delete q.start; delete q.finish; delete q.dur; clears.push(`the typed dates of “${actName(q)}” (it now takes them from the rows under it)`); }
   return null;
 }
@@ -865,11 +866,11 @@ function editAct(plan, edit, mkId) {
   return over ? { error: over } : { plan: P, id: a.id, clears };
 }
 // Moves a row (and what is under it) under pid, before the row `before` (null = last)
-function moveAct(plan, id, pid, before = null) {
+function moveAct(plan, id, pid, before = null, dropTies = false) {
   const P = { ...emptyPlan(), ...copy(plan) }, a = P.acts.find(x => x.id === id), clears = [];
   if (!a || id === before) return { error: 'Nothing to move.' };
   if (pid === id || planUnder(P, id).includes(pid)) return { error: 'That would put a row under itself.' };
-  if (pid && pid !== a.p) { const e = clearParent(P, pid, clears); if (e) return { error: e }; }
+  if (pid && pid !== a.p) { const e = clearParent(P, pid, clears, dropTies); if (e) return { error: e }; }
   a.p = pid || '';
   P.acts.splice(P.acts.indexOf(a), 1);
   const at = before ? P.acts.findIndex(x => x.id === before) : -1;
