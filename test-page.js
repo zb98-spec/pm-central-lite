@@ -677,7 +677,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.deepEqual(p.host.alerts, [], 'no validation problems'); assert.equal(p.state().systems[0].people[0].org, 'o1');
   });
   await run('startup keeps every tab, the Critical path tab included', async () => {
-    for (const tab of ['ov', 'wbs', 'base', 'del', 'ms', 'ct', 'rs', 'if', 'cp']) {
+    for (const tab of ['ov', 'wbs', 'base', 'del', 'ms', 'ct', 'rs', 'if', 'cp', 'sch']) {
       const p = await loadPage({ loaded: JSON.stringify({ ...JSON.parse(sample()), tab }) });
       assert.equal(p.state().tab, tab);
     }
@@ -703,6 +703,41 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     const j = JSON.parse(sample()); j.plan = { acts: [], ties: [] };
     p.host.reload(JSON.stringify(j)); assert.deepEqual(p.state().plan.acts, []);
     p.host.reload(sample()); assert.equal(p.state().plan, undefined);
+  });
+
+  await run('schedule tab: add through the card, tie asks before clearing typed dates, delete warns, holidays move dates', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.tab = 'sch'");
+    assert(p.ev('schHTML(S.panes[0])').includes('No schedule yet'));
+    const add = vals => { p.ev(`openActCard(null)`); for (const [k, v] of Object.entries({ aname: '', akind: 'bar', apar: '', alevel: '', astart: '', afinish: '', adur: '', ...vals })) p.setVal(k, v); p.closeCard('save'); return p.state().plan?.acts.at(-1); };
+    const a = add({ aname: 'Found', astart: '2027-01-04', adur: '10' }), b = add({ aname: 'Steel', astart: '2027-03-01', adur: '5' });
+    assert.equal(p.state().plan.acts.length, 2);
+    assert(p.ev('schHTML(S.panes[0])').includes('Completion: Mar 5, 27'));
+    const tie = yes => { p.host.confirmAnswer = yes; p.ev(`openActCard('${b.id}'); actDraft.ties = [{ from: '${a.id}', type: 'FS', lag: 0 }]`);
+      for (const [k, v] of Object.entries({ aname: 'Steel', akind: 'bar', apar: '', alevel: '', astart: '2027-03-01', afinish: '', adur: '5', tfrom0: a.id, ttype0: 'FS', tlag0: '0' })) p.setVal(k, v); p.closeCard('save'); };
+    tie(false); assert.equal(p.state().plan.ties.length, 0, 'declined: nothing changes');
+    tie(true); assert.equal(p.state().plan.ties.length, 1); assert.equal(p.state().plan.acts[1].start, undefined);
+    assert.match(p.host.confirms.at(-1), /typed dates of “Steel”/);
+    assert(p.ev('schHTML(S.panes[0])').includes('Completion: Jan 22, 27'));
+    p.ev('openHolCard()'); p.setVal('hols', '2027-01-18 Holiday'); p.closeCard('save');
+    assert(p.ev('schHTML(S.panes[0])').includes('Completion: Jan 25, 27'), 'the holiday pushes the finish a day');
+    p.ev('openHolCard()'); p.setVal('hols', 'someday'); p.closeCard('save');
+    assert.match(p.host.alerts.at(-1), /does not start with a date/); assert.equal(p.state().plan.holidays.length, 1);
+    p.ev(`deleteAct('${a.id}'); commit()`);
+    assert.match(p.host.confirms.at(-1), /left without logic or dates: Steel/);
+    assert.equal(p.state().plan.acts.length, 1); assert.equal(p.state().plan.ties.length, 0);
+    p.ev('undo()'); assert.equal(p.state().plan.acts.length, 2);
+  });
+  await run('schedule tab: levels, collapse, indent and outdent', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Plant', kind:'bar'}, {id:'b', p:'a', name:'System', kind:'bar'}, {id:'c', p:'b', name:'Sub', kind:'bar', start:'2027-01-04', dur:'5'}, {id:'d', p:'b', name:'Sub two', kind:'bar', start:'2027-01-11', dur:'5'}] }; commit()`);
+    const ids = o => p.ev(`planRows(S.plan, ${JSON.stringify(o)}).map(r => r.a.id).join('')`);
+    assert.equal(ids({}), 'abcd'); assert.equal(ids({ lv1: true }), 'ab'); assert.equal(ids({ closed: { b: 1 } }), 'ab');
+    p.ev(`S.panes[0].act = 'd'; run('schin', ${A('d')})`);
+    assert.equal(p.state().plan.acts.find(x => x.id === 'd').p, 'c');
+    assert.match(p.host.confirms.at(-1), /typed dates of “Sub”/);
+    p.ev(`run('schout', ${A('d')})`);
+    assert.equal(p.state().plan.acts.find(x => x.id === 'd').p, 'b');
   });
 
   finish();

@@ -767,4 +767,94 @@ function planSchedule(plan) {
 // Working days from date a to date b (negative when b is earlier)
 const planDays = (cal, a, b) => cal.upTo(b) - cal.upTo(a);
 
-if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_IMPACTS };
+// ---- Schedule tab: rows and edits (pure; the page asks before anything typed is cleared) ----
+const levelOf = (a, depth) => a.level || (depth <= 2 ? 1 : 2); // plant and system rows are Level 1, lower rows Level 2, unless set
+// The rows to show, in tree order: [{a, depth (1 = top), code, kids}]. lv1: Level 1 rows only. closed: {id: 1} hides what is under a row.
+function planRows(plan, { lv1 = false, closed = {} } = {}) {
+  const I = info(plan?.acts || []), out = [];
+  const walk = (pid, depth) => (I.kids[pid] || []).forEach(a => {
+    if (!lv1 || levelOf(a, depth) === 1) out.push({ a, depth, code: I.code[a.id], kids: (I.kids[a.id] || []).length });
+    if (!closed[a.id]) walk(a.id, depth + 1);
+  });
+  walk('', 1);
+  return out;
+}
+const planUnder = (plan, id) => { const I = info(plan.acts), out = [], w = x => (I.kids[x] || []).forEach(a => { out.push(a.id); w(a.id); }); w(id); return out; };
+const actName = a => a?.name || '(unnamed)';
+// A row that gets something under it loses what was typed on it; reports what, so the page can ask first
+function clearParent(plan, pid, clears) {
+  const q = plan.acts.find(a => a.id === pid);
+  if (!q) return null;
+  if (q.kind === 'ms') return `“${actName(q)}” is a milestone, so nothing can go under it.`;
+  if (plan.ties.some(t => t.from === pid || t.to === pid)) return `“${actName(q)}” has ties, so nothing can go under it. Remove its ties first.`;
+  if (q.start || q.finish || q.dur) { delete q.start; delete q.finish; delete q.dur; clears.push(`the typed dates of “${actName(q)}” (it now takes them from the rows under it)`); }
+  return null;
+}
+// Adds or changes one activity and its predecessor ties. edit = {id, name, kind, p, level?, start?, finish?, dur?, ties: [{from, type, lag}]}.
+// Returns {plan, clears: [what would be cleared]} or {error}. The plan passed in is not changed.
+function editAct(plan, edit, mkId) {
+  const P = { ...emptyPlan(), ...copy(plan || {}) }, clears = [];
+  let a = P.acts.find(x => x.id === edit.id);
+  if (!a) { a = { id: edit.id || mkId() }; P.acts.push(a); }
+  const name = String(edit.name || '').trim();
+  if (!name) return { error: 'Give the activity a name.' };
+  a.name = name; a.kind = edit.kind === 'ms' ? 'ms' : 'bar';
+  if (edit.p === a.id || planUnder(P, a.id).includes(edit.p)) return { error: 'That would put a row under itself.' };
+  a.p = edit.p || '';
+  if (edit.level === 1 || edit.level === 2) a.level = edit.level; else delete a.level;
+  for (const k of ['start', 'finish', 'dur']) { const v = String(edit[k] ?? '').trim(); if (v) a[k] = v; else delete a[k]; }
+  if (a.kind === 'ms') { delete a.finish; delete a.dur; }
+  if (a.dur && !/^[1-9]\d*$/.test(a.dur)) return { error: 'Duration is a whole number of working days, 1 or more.' };
+  const hasKids = P.acts.some(x => x.p === a.id);
+  if (hasKids && a.kind === 'ms') return { error: 'A milestone cannot have rows under it.' };
+  if (a.p) { const e = clearParent(P, a.p, clears); if (e) return { error: e }; }
+  const old = P.ties.filter(t => t.to === a.id);
+  P.ties = P.ties.filter(t => t.to !== a.id);
+  for (const t of edit.ties || []) {
+    if (!t.from) continue;
+    const lag = Number(t.lag || 0);
+    if (!Number.isInteger(lag)) return { error: 'Lag is a whole number of working days.' };
+    const bad = tieProblem(P, t.from, a.id, t.type);
+    if (bad) return { error: bad };
+    P.ties.push({ id: old.find(o => o.from === t.from)?.id || mkId(), from: t.from, to: a.id, type: t.type, lag });
+  }
+  if (P.ties.some(t => t.to === a.id) && (a.start || a.finish)) {
+    delete a.start; delete a.finish;
+    clears.push(`the typed dates of “${a.name}” (its ties set them now)`);
+  }
+  const over = overConstraint(a, hasKids, P.ties.some(t => t.to === a.id));
+  return over ? { error: over } : { plan: P, id: a.id, clears };
+}
+// Moves a row (and what is under it) under pid, before the row `before` (null = last)
+function moveAct(plan, id, pid, before = null) {
+  const P = { ...emptyPlan(), ...copy(plan) }, a = P.acts.find(x => x.id === id), clears = [];
+  if (!a || id === before) return { error: 'Nothing to move.' };
+  if (pid === id || planUnder(P, id).includes(pid)) return { error: 'That would put a row under itself.' };
+  if (pid && pid !== a.p) { const e = clearParent(P, pid, clears); if (e) return { error: e }; }
+  a.p = pid || '';
+  P.acts.splice(P.acts.indexOf(a), 1);
+  const at = before ? P.acts.findIndex(x => x.id === before) : -1;
+  P.acts.splice(at < 0 ? P.acts.length : at, 0, a);
+  return { plan: P, clears };
+}
+// Removes a row, what is under it and their ties. left: the successors that now have neither a predecessor nor enough dates.
+function removeAct(plan, id) {
+  const P = { ...emptyPlan(), ...copy(plan) }, gone = new Set([id, ...planUnder(P, id)]);
+  const names = P.acts.filter(a => gone.has(a.id)).map(actName), succ = new Set(P.ties.filter(t => gone.has(t.from) && !gone.has(t.to)).map(t => t.to));
+  P.acts = P.acts.filter(a => !gone.has(a.id));
+  P.ties = P.ties.filter(t => !gone.has(t.from) && !gone.has(t.to));
+  const sc = planSchedule(P);
+  return { plan: P, gone: names, left: P.acts.filter(a => succ.has(a.id) && !sc.dates[a.id]).map(actName) };
+}
+// Holiday list typed as lines "YYYY-MM-DD name". Returns {holidays} or {error}.
+function parseHolidays(text) {
+  const out = new Map();
+  for (const line of String(text).split(/\r?\n/).map(l => l.trim()).filter(Boolean)) {
+    const [, date, name = ''] = /^(\S+)\s*(.*)$/.exec(line);
+    if (!isDate(date)) return { error: `“${line}” does not start with a date like 2027-01-18.` };
+    out.set(date, { date, name });
+  }
+  return { holidays: [...out.values()].sort((a, b) => (a.date < b.date ? -1 : 1)) };
+}
+
+if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays };

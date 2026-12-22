@@ -4,8 +4,9 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:13px/1.4 system-ui,sans-serif;color:#1f2430;background:#f4f5f7;height:100vh;display:flex;flex-direction:column}
-header{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#1f2a44;color:#fff}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:#1f2a44;color:#fff}
 header b{margin-right:16px}
+header button{white-space:nowrap}
 button,select,input{font:inherit}
 button{border:1px solid #c5c9d3;background:#fff;border-radius:4px;padding:3px 9px;cursor:pointer}
 button:hover{background:#eef1f7}
@@ -182,6 +183,24 @@ td input,td select{width:100%}
 .cpt input[type=number]{width:60px;text-align:right}
 .cpchip{display:inline-flex;align-items:center;border:1px solid #cddbfb;color:#173a8a;background:#eef3ff;border-radius:10px;padding:0 0 0 7px;margin:1px 3px 1px 0;font-size:11px}
 .cpchip button{border:0;background:none;padding:0 6px;cursor:pointer;color:#173a8a}
+/* Schedule tab: a fixed list of rows beside a chart that scrolls sideways; both use the same row height */
+.sch{flex:1;min-height:0;display:flex;flex-direction:column}
+.sch .tb{flex:none}.sch .tb .fin{margin-left:auto;font-weight:600;font-size:14px}
+.sch .tb button.on{background:#1f2a44;color:#fff}
+.schbody{flex:1;min-height:0;display:flex}
+.schw{flex:1;min-width:0;overflow:auto;display:flex;align-items:flex-start}
+.schl{flex:none;width:430px;position:sticky;left:0;z-index:2;background:#fff;border-right:1px solid #aab2c0}
+.schh,.schr{display:grid;grid-template-columns:minmax(0,1fr) 40px 74px 74px;gap:4px;align-items:center;padding:0 6px;white-space:nowrap}
+.schh{height:34px;font-size:11px;font-weight:600;color:#667;background:#eef1f6;border-bottom:1px solid #aab2c0;position:sticky;top:0;z-index:3}
+.schr{height:26px;border-bottom:1px solid #eef0f4;font-size:12px;cursor:pointer}
+.schr .nm{overflow:hidden;text-overflow:ellipsis}.schr .nm .code{margin:0 6px 0 2px;min-width:0}
+.schr.sum{font-weight:600}.schr.sel{background:#dbe7ff}
+.schr .flag{color:#b45309;font-weight:400}
+.schr .chev{display:inline-block}
+.schc{flex:none}.schc svg{display:block}.schc .hd{position:sticky;top:0;z-index:1;background:#eef1f6}
+.schc g[data-act]{cursor:pointer}
+#card .tierow{display:grid;grid-template-columns:minmax(0,1fr) 70px 70px 28px;gap:6px;align-items:end;margin:4px 0}
+#card .tierow select,#card .tierow input{margin:0}
 </style>
 <header>
   <b>PM-Central Lite</b>
@@ -194,6 +213,7 @@ td input,td select{width:100%}
   <button data-act="tab" data-v="rs">Resources</button>
   <button data-act="tab" data-v="if">Interfaces</button>
   <button data-act="tab" data-v="cp">Critical path</button>
+  <button data-act="tab" data-v="sch">Schedule</button>
   <span class="sp"></span>
   <button data-act="undo" title="Ctrl/Cmd+Z">Undo</button><button data-act="redo" title="Ctrl/Cmd+Shift+Z">Redo</button>
   <button data-act="split">Side by side</button>
@@ -917,11 +937,195 @@ function cpHTML(p, s) {
     <span class="lv">Working days (Mon–Fri). Dates with a duration are worked out and written into Planned start/finish.</span></div>
     ${MS.length ? `<div class="cpms">${msBox}</div>` : ''}${chart}${table}</div>`;
 }
+// ---- Schedule tab (Level 1 and 2): S.plan, apart from the systems. planSchedule() in logic.js works out the dates. ----
+const SCH_ROW = 26, SCH_HDR = 34, SCH_PX = { m: 6, q: 2 };
+const plan = () => S.plan || emptyPlan();
+const schOpts = p => (p.sch ||= { closed: {} });
+const schDate = d => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit', timeZone: 'UTC' }) : '');
+const clip = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+// The days the chart covers: from the start of the first month to a month past the last finish, at least six months
+function ganttRange(scheds, today) {
+  const starts = scheds.map(x => x.start).filter(Boolean).sort(), ends = scheds.map(x => x.finish).filter(Boolean).sort();
+  const t0 = (starts[0] || today).slice(0, 8) + '01', last = ends.at(-1) || t0;
+  return { t0, t1: addDays(last, 30) > addDays(t0, 182) ? addDays(last, 30) : addDays(t0, 182) };
+}
+// Bars, milestones and ties for the given rows, as SVG. o = {t0, t1, px (per day), ties, today, base (schedule drawn as outlines behind),
+// hi (ids to highlight), labelW (draw the names inside the SVG, for print), head (month header)}. Returns {head, body, width, height}.
+function ganttSVG(rows, P, sc, o) {
+  const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5), LW = o.labelW || 0;
+  const X = d => LW + days(o.t0, d) * o.px, W = Math.ceil(LW + days(o.t0, o.t1) * o.px), H = rows.length * SCH_ROW + 4;
+  const Y = new Map(rows.map((r, i) => [r.a.id, i * SCH_ROW + SCH_ROW / 2]));
+  let months = '', grid = '';
+  for (let d = o.t0; d < o.t1; d = addDays(d, 32).slice(0, 8) + '01') {
+    const m = +d.slice(5, 7), q = m % 3 === 1, x = X(d);
+    grid += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${q ? '#d5d9e2' : '#eceef2'}"/>`;
+    months += `<line x1="${x}" y1="${m === 1 ? 0 : 17}" x2="${x}" y2="${SCH_HDR}" stroke="#c5c9d3"/>`;
+    if (o.px * 30 >= 36) months += `<text x="${x + 3}" y="29" font-size="10" fill="#475467">${new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })}</text>`;
+    else if (q) months += `<text x="${x + 3}" y="29" font-size="10" fill="#475467">Q${(m + 2) / 3}</text>`;
+    if (m === 1 || d === o.t0) months += `<text x="${x + 3}" y="13" font-size="11" font-weight="700" fill="#1f2a44">${d.slice(0, 4)}</text>`;
+  }
+  let body = grid;
+  rows.forEach((r, i) => {
+    if (o.hi?.has(r.a.id)) body += `<rect x="0" y="${i * SCH_ROW}" width="${W}" height="${SCH_ROW}" fill="#fff4d6"/>`;
+    body += `<line x1="0" y1="${(i + 1) * SCH_ROW}" x2="${W}" y2="${(i + 1) * SCH_ROW}" stroke="#eef0f4"/>`;
+  });
+  if (o.today && o.today >= o.t0 && o.today < o.t1) body += `<line x1="${X(o.today)}" y1="0" x2="${X(o.today)}" y2="${H}" stroke="#e11d48" stroke-width="1.5"><title>Today</title></line>`;
+  const span = d => ({ x1: X(d.start), x2: X(d.finish) + (d.ms ? 0 : o.px) });
+  if (o.ties) for (const t of P.ties || []) {
+    const a = sc.dates[t.from], b = sc.dates[t.to], ya = Y.get(t.from), yb = Y.get(t.to);
+    if (!a || !b || ya === undefined || yb === undefined) continue;
+    const x1 = t.type === 'SS' ? span(a).x1 : span(a).x2, x2 = t.type === 'FF' ? span(b).x2 : span(b).x1;
+    const bend = t.type === 'SS' ? Math.min(x1, x2) - 7 : t.type === 'FF' ? Math.max(x1, x2) + 7 : x1 + 4;
+    body += `<path d="M${x1} ${ya}H${bend}V${yb}H${x2}" fill="none" stroke="#8a93a6" marker-end="url(#scha)"><title>${t.type}${t.lag ? (t.lag > 0 ? ' +' : ' ') + t.lag : ''}</title></path>`;
+  }
+  rows.forEach((r, i) => {
+    const d = sc.dates[r.a.id], was = o.base?.dates[r.a.id], top = i * SCH_ROW;
+    let g = '';
+    if (was && (!d || was.start !== d.start || was.finish !== d.finish)) {
+      const b = span(was);
+      g += was.ms ? `<path d="M${b.x1} ${top + 6}l7 7l-7 7l-7-7z" fill="none" stroke="#667085" stroke-dasharray="2 2"/>`
+        : `<rect x="${b.x1}" y="${top + 4}" width="${Math.max(b.x2 - b.x1, 3)}" height="18" rx="3" fill="#e4e7ec" fill-opacity=".55" stroke="#667085" stroke-dasharray="3 2"/>`;
+    }
+    if (d) {
+      const b = span(d), w = Math.max(b.x2 - b.x1, 3);
+      if (d.ms) g += `<path d="M${b.x1} ${top + 6}l7 7l-7 7l-7-7z" fill="#1f2a44"/><text x="${b.x1 + 10}" y="${top + 17}" font-size="10" fill="#1f2430">${schDate(d.start)}</text>`;
+      else if (d.summary) g += `<path d="M${b.x1} ${top + 8}h${w}v10l-5-4h${-(w - 10)}l-5 4z" fill="#1f2a44"/>`;
+      else g += `<rect x="${b.x1}" y="${top + 6}" width="${w}" height="14" rx="3" fill="${levelOf(r.a, r.depth) === 1 ? '#3b5998' : '#7f9bd1'}"/>${w > 34 ? `<text x="${b.x1 + 5}" y="${top + 17}" font-size="10" fill="#fff">${d.dur}d</text>` : ''}`;
+      body += `<g data-act="schbar" data-id="${esc(r.a.id)}"><title>${esc(actName(r.a))}\n${schDate(d.start)}${d.ms ? '' : ` to ${schDate(d.finish)} · ${d.dur} working days`}</title>${g}</g>`;
+    } else body += g;
+    if (LW) body += `<rect x="0" y="${top}" width="${LW - 2}" height="${SCH_ROW - 1}" fill="${o.hi?.has(r.a.id) ? '#fff4d6' : '#fff'}"/><text x="${4 + (r.depth - 1) * 12}" y="${top + 17}" font-size="11" font-weight="${r.kids ? 700 : 400}" fill="#1f2430">${esc(r.code + '  ' + clip(actName(r.a), 34 - r.depth * 2))}</text><text x="${LW - 128}" y="${top + 17}" font-size="10" fill="#475467">${d ? schDate(d.start) : ''}</text><text x="${LW - 64}" y="${top + 17}" font-size="10" fill="#475467">${d && !d.ms ? schDate(d.finish) : ''}</text>`;
+  });
+  const defs = '<defs><marker id="scha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8a93a6"/></marker></defs>';
+  return { head: months, body: defs + body, width: W, height: H };
+}
+// The rows list and the chart side by side. o: see ganttSVG; plus sel, closed.
+function ganttHTML(P, sc, rows, o) {
+  const g = ganttSVG(rows, P, sc, o);
+  const list = rows.map(r => {
+    const d = sc.dates[r.a.id], bad = sc.issues[r.a.id], was = o.base?.dates[r.a.id];
+    return `<div class="schr ${r.kids ? 'sum' : ''} ${o.sel === r.a.id ? 'sel' : ''}" data-act="schsel" data-id="${esc(r.a.id)}" ${o.drag ? 'draggable="true"' : ''} style="${o.hi?.has(r.a.id) ? 'background:#fff4d6' : ''}">
+      <span class="nm" style="padding-left:${(r.depth - 1) * 14}px" title="${esc(bad ? bad.msg : actName(r.a))}">${r.kids ? `<span class="chev" data-act="schtog" data-id="${esc(r.a.id)}">${o.closed?.[r.a.id] ? '▸' : '▾'}</span>` : '<span class="chev"></span>'}<span class="code">${r.code}</span>${r.a.kind === 'ms' ? '◆ ' : ''}${esc(actName(r.a))}${bad ? ` <span class="flag">⚠ ${esc(bad.msg)}</span>` : ''}</span>
+      <span>${d && !d.ms ? d.dur + 'd' : ''}</span><span title="${was && d && was.start !== d.start ? 'Was ' + schDate(was.start) : ''}">${d ? schDate(d.start) : ''}</span><span title="${was && d && was.finish !== d.finish ? 'Was ' + schDate(was.finish) : ''}">${d && !d.ms ? schDate(d.finish) : ''}</span></div>`;
+  }).join('');
+  return `<div class="schw"><div class="schl"><div class="schh"><span>Activity</span><span>Days</span><span>Start</span><span>Finish</span></div>${list}</div>
+    <div class="schc"><svg class="hd" width="${g.width}" height="${SCH_HDR}">${g.head}</svg><svg width="${g.width}" height="${g.height}">${g.body}</svg></div></div>`;
+}
+function schHTML(p) {
+  const P = plan(), o = schOpts(p), sc = planSchedule(P), rows = planRows(P, o), today = localDay();
+  if (p.act && !P.acts.some(a => a.id === p.act)) p.act = null;
+  const flags = Object.keys(sc.issues).length, px = SCH_PX[o.zoom || 'm'];
+  const btn = (act, v, label, on) => `<button data-act="${act}" data-v="${v}" class="${on ? 'on' : ''}">${label}</button>`;
+  const tools = `<div class="tb"><button data-act="schadd" data-v="bar">+ Activity</button><button data-act="schadd" data-v="ms">+ Milestone</button>
+    <button data-act="schedit" ${p.act ? '' : 'disabled'}>Edit</button><button data-act="schin" title="Indent: put under the row above" ${p.act ? '' : 'disabled'}>→</button><button data-act="schout" title="Outdent" ${p.act ? '' : 'disabled'}>←</button>
+    <span>${btn('schlv', '1', 'Level 1', o.lv1)}${btn('schlv', '2', 'Level 1 + 2', !o.lv1)}</span>
+    <span>${btn('schzoom', 'm', 'Month', (o.zoom || 'm') === 'm')}${btn('schzoom', 'q', 'Quarter', o.zoom === 'q')}</span>
+    <button data-act="schties">${o.noties ? 'Show ties' : 'Hide ties'}</button><button data-act="schhol">Holidays (${P.holidays.length})</button>
+    ${flags ? `<span class="clash" title="Rows marked ⚠ draw no bar">${flags} row(s) need attention</span>` : ''}
+    <span class="fin">${sc.finish ? 'Completion: ' + schDate(sc.finish) : ''}</span></div>`;
+  const body = P.acts.length ? ganttHTML(P, sc, rows, { ...ganttRange([sc], today), px, ties: !o.noties, today, sel: p.act, closed: o.closed, drag: true })
+    : '<p class="empty">No schedule yet. Start with “+ Activity” for a plant or system, then add rows under it.</p>';
+  return `<div class="sch">${tools}<div class="schbody">${body}</div></div>`;
+}
+// ---- activity card and holiday card ----
+let actDraft = null; // {id, ties: [{from, type, lag}]} of the open activity card
+function tieRows() {
+  const P = plan(), I = info(P.acts), parents = planParents(P);
+  const opts = v => '<option value="">(pick a predecessor)</option>' + dfs(I).filter(a => a.id !== actDraft.id && !parents.has(a.id) && (a.id === v || !tieProblem({ ...P, ties: P.ties.filter(t => t.to !== actDraft.id) }, a.id, actDraft.id || '', 'FS')?.includes('loop')))
+    .map(a => `<option value="${a.id}" ${a.id === v ? 'selected' : ''}>${I.code[a.id]} ${esc(actName(a))}</option>`).join('');
+  return actDraft.ties.map((t, i) => `<div class="tierow"><select id="tfrom${i}">${opts(t.from)}</select><select id="ttype${i}">${TIE_TYPES.map(x => `<option ${x === t.type ? 'selected' : ''}>${x}</option>`).join('')}</select>
+    <input id="tlag${i}" type="number" step="1" value="${esc(t.lag || 0)}" title="Lag in working days (negative to overlap)"><button type="button" data-tie="rm" data-i="${i}" title="Remove this tie">✕</button></div>`).join('');
+}
+const readTies = () => actDraft.ties.map((t, i) => ({ from: $('#tfrom' + i).value, type: $('#ttype' + i).value || 'FS', lag: $('#tlag' + i).value }));
+function openActCard(id, kind = 'bar', parent = '') {
+  const P = plan(), a = P.acts.find(x => x.id === id), I = info(P.acts), sc = planSchedule(P), d = a && sc.dates[a.id];
+  const k = a?.kind || kind, kids = a && P.acts.some(x => x.p === a.id), par = a ? a.p : parent, under = a ? new Set(planUnder(P, a.id)) : new Set();
+  actDraft = { id: a?.id || uid(), isNew: !a, ties: P.ties.filter(t => a && t.to === a.id).map(t => ({ from: t.from, type: t.type, lag: t.lag })) };
+  const parents = `<option value="">(top level)</option>` + dfs(I).filter(x => x.id !== a?.id && !under.has(x.id) && x.kind !== 'ms').map(x => `<option value="${x.id}" ${x.id === par ? 'selected' : ''}>${I.code[x.id]} ${esc(actName(x))}</option>`).join('');
+  const succ = a ? P.ties.filter(t => t.from === a.id).map(t => `${actName(P.acts.find(x => x.id === t.to))} (${t.type})`) : [];
+  $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">${a ? esc(actName(a)) : k === 'ms' ? 'New milestone' : 'New activity'}</h3>
+    ${d ? `<p class="lv" style="margin:0">${d.ms ? schDate(d.start) : `${schDate(d.start)} to ${schDate(d.finish)} · ${d.dur} working days`}</p>` : ''}
+    ${a && sc.issues[a.id] ? `<p class="clash">${esc(sc.issues[a.id].msg)}</p>` : ''}
+    <label>Name<input id="aname" value="${esc(a?.name)}"></label>
+    <div class="cgrid"><label>Under<select id="apar">${parents}</select></label><label>Level<select id="alevel"><option value="">By position</option>${[1, 2].map(n => `<option value="${n}" ${a?.level === n ? 'selected' : ''}>Level ${n}</option>`).join('')}</select></label>
+    <label>Type<select id="akind"><option value="bar" ${k === 'bar' ? 'selected' : ''}>Bar</option><option value="ms" ${k === 'ms' ? 'selected' : ''}>Milestone</option></select></label></div>
+    ${kids ? '<p class="lv">Dates come from the rows under this one.</p><input type="hidden" id="astart"><input type="hidden" id="afinish"><input type="hidden" id="adur">' : `
+    <div class="cgrid"><label>${k === 'ms' ? 'Date' : 'Start'}<input type="date" id="astart" value="${esc(a?.start)}"></label>
+    <label ${k === 'ms' ? 'hidden' : ''}>Finish<input type="date" id="afinish" value="${esc(a?.finish)}"></label>
+    <label ${k === 'ms' ? 'hidden' : ''}>Duration (working days)<input type="number" min="1" step="1" id="adur" value="${esc(a?.dur)}"></label></div>
+    <p class="lv" style="margin:0">With a predecessor, enter the duration only. Without one, any two of start, finish and duration.</p>
+    <fieldset><legend>Comes after</legend><div id="ties">${tieRows()}</div><button type="button" data-tie="add">+ Tie</button></fieldset>`}
+    ${succ.length ? `<p class="lv">Drives: ${esc(succ.join(', '))}</p>` : ''}
+    ${a ? `<p><button type="button" data-tie="del">Delete this row</button></p>` : ''}`;
+  card.dataset.kind = 'act'; card.returnValue = '';
+  card.showModal(); $('#aname').select();
+}
+function saveActCard() {
+  const P = plan(), kids = P.acts.some(x => x.p === actDraft.id);
+  const r = editAct(P, { id: actDraft.id, name: $('#aname').value, kind: $('#akind').value || 'bar', p: $('#apar').value, level: +$('#alevel').value,
+    start: $('#astart').value, finish: $('#afinish').value, dur: $('#adur').value, ties: kids ? [] : readTies() }, uid);
+  if (r.error) { alert(r.error); card.returnValue = ''; return card.showModal(); } // nothing lost: the card opens again as typed
+  if (r.clears.length && !confirm(`This clears ${r.clears.join(' and ')}. Continue?`)) { card.returnValue = ''; return card.showModal(); }
+  S.plan = r.plan;
+  if (S.panes[S.fp || 0]) S.panes[S.fp || 0].act = r.id;
+  commit();
+}
+function deleteAct(id) {
+  const r = removeAct(plan(), id);
+  const msg = `Delete ${r.gone.length === 1 ? `“${r.gone[0]}”` : `${r.gone.length} rows (${r.gone.slice(0, 5).join(', ')}${r.gone.length > 5 ? '…' : ''})`} and their ties?${r.left.length ? `\n\nThese will be left without logic or dates: ${r.left.join(', ')}` : ''}`;
+  if (!confirm(msg)) return false;
+  S.plan = r.plan;
+  return true;
+}
+// Applies a move from moveAct, asking first when it clears typed dates
+function applyMove(r) {
+  if (r.error) return alert(r.error);
+  if (r.clears.length && !confirm(`This clears ${r.clears.join(' and ')}. Continue?`)) return;
+  S.plan = r.plan; commit();
+}
+function openHolCard() {
+  $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">Holidays</h3><p class="lv" style="margin:0">One per line: date, then a name. They are skipped by every duration and lag on this tab.</p>
+    <label><textarea id="hols" rows="12" placeholder="2027-01-01 New Year">${esc(plan().holidays.map(h => `${h.date} ${h.name || ''}`.trim()).join('\n'))}</textarea></label>`;
+  card.dataset.kind = 'hol'; card.returnValue = '';
+  card.showModal();
+}
+function saveHolCard() {
+  const r = parseHolidays($('#hols').value);
+  if (r.error) { alert(r.error); card.returnValue = ''; return card.showModal(); }
+  if (!S.plan && !r.holidays.length) return;
+  S.plan = { ...emptyPlan(), ...plan(), holidays: r.holidays };
+  commit();
+}
+document.addEventListener('click', e => { // buttons inside the activity card
+  const b = e.target.closest?.('[data-tie]');
+  if (!b) return;
+  if (b.dataset.tie === 'del') { card.returnValue = ''; card.close(); if (deleteAct(actDraft.id)) commit(); return; }
+  actDraft.ties = readTies();
+  if (b.dataset.tie === 'add') actDraft.ties.push({ from: '', type: 'FS', lag: 0 }); else actDraft.ties.splice(+b.dataset.i, 1);
+  $('#ties').innerHTML = tieRows();
+});
+// Schedule rows drag on their own (the WBS handlers work on system nodes): top or bottom quarter = before or after, middle = under
+let schDrag = null;
+document.addEventListener('dragstart', e => { const el = e.target.closest?.('.schr[draggable]'); if (el) { schDrag = el.dataset.id; e.dataTransfer.setData('text', 'x'); e.dataTransfer.effectAllowed = 'move'; } });
+const schZone = (e, el) => { const r = el.getBoundingClientRect(), y = (e.clientY - r.top) / r.height; return y < .25 ? 'before' : y > .75 ? 'after' : 'in'; };
+document.addEventListener('dragover', e => { const el = schDrag && e.target.closest?.('.schr'); if (!el) return; e.preventDefault(); clearMarks(); el.classList.add('d-' + schZone(e, el)); });
+document.addEventListener('dragend', () => { schDrag = null; });
+document.addEventListener('drop', e => {
+  const el = schDrag && e.target.closest?.('.schr');
+  if (!el) return;
+  e.preventDefault(); clearMarks();
+  const id = schDrag, z = schZone(e, el), T = plan().acts.find(a => a.id === el.dataset.id);
+  schDrag = null;
+  if (!T || T.id === id) return;
+  const sibs = plan().acts.filter(a => a.p === T.p), next = sibs[sibs.indexOf(T) + 1];
+  applyMove(z === 'in' ? moveAct(plan(), id, T.id) : moveAct(plan(), id, T.p, z === 'before' ? T.id : next?.id ?? null));
+});
+
 const byIdName = (s, id) => s.nodes.find(n => n.id === id)?.name || '';
 
 function paneHTML(p) {
   const s = sysOf(p); p.sys = s.id;
   if (p.sel && !s.nodes.some(n => n.id === p.sel)) p.sel = null;
+  if (S.tab === 'sch') return schHTML(p);
   return `<div class="ph"><select data-act="sys">${S.systems.map(x => `<option value="${x.id}" ${x.id === s.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
     <button data-act="newsys">+ System</button><button data-act="rensys">Rename</button><button data-act="delsys">Delete</button><span class="rev">Rev ${s.baselines.length + 1}</span></div>
     ${{ ov: ovHTML, wbs: wbsHTML, base: baseHTML, del: delHTML, ms: msHTML, ct: ctHTML, rs: rsHTML, if: ifHTML, cp: cpHTML }[S.tab](p, s)}`;
@@ -929,10 +1133,10 @@ function paneHTML(p) {
 
 let lastTab;
 function render() {
-  const sc = lastTab === S.tab ? [...document.querySelectorAll('.wrap')].map(w => [w.scrollTop, w.scrollLeft]) : [];
+  const sc = lastTab === S.tab ? [...document.querySelectorAll('.wrap,.schw')].map(w => [w.scrollTop, w.scrollLeft]) : [];
   lastTab = S.tab;
   main.innerHTML = S.panes.map((p, i) => `<section class="pane" data-pane="${i}">${paneHTML(p)}</section>`).join('');
-  document.querySelectorAll('.wrap').forEach((w, i) => sc[i] && (w.scrollTop = sc[i][0], w.scrollLeft = sc[i][1]));
+  document.querySelectorAll('.wrap,.schw').forEach((w, i) => sc[i] && (w.scrollTop = sc[i][0], w.scrollLeft = sc[i][1]));
   document.querySelectorAll('header [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.tab));
   $('[data-act=split]').classList.toggle('on', S.panes.length > 1);
   const ed = main.querySelector('.ed');
@@ -968,7 +1172,7 @@ function openCard(p, n, s = sysOf(p)) {
   card.returnValue = ''; // a save from an earlier open must not make this Esc save too (#25)
   card.showModal(); $("#cname").select();
 }
-card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard }[card.dataset.kind] || saveCtCard)(); });
+card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard, act: saveActCard, hol: saveHolCard }[card.dataset.kind] || saveCtCard)(); });
 async function saveCard() {
   const s = S.systems.find(x => x.id === card.dataset.sys), n = s?.nodes.find(x => x.id === card.dataset.node);
   if (!n) return;
@@ -1008,6 +1212,24 @@ async function run(act, a) {
     case 'stack': p.stack = !p.stack; break;
     case 'sum': p.nosum = !p.nosum; break;
     case 'band': p.bands ||= {}; p.bands[a.dataset.band] ? delete p.bands[a.dataset.band] : p.bands[a.dataset.band] = 1; break;
+    case 'schadd': { const x = plan().acts.find(q => q.id === p.act); return openActCard(null, a.dataset.v, x?.p || ''); } // a new row goes beside the selected one
+    case 'schsel': if (p.act === id) { render(); return openActCard(id); } p.act = id; break; // a second click opens the card
+    case 'schbar': p.act = id; render(); return openActCard(id);
+    case 'schedit': return p.act && openActCard(p.act);
+    case 'schtog': { const c = schOpts(p).closed; c[id] ? delete c[id] : c[id] = 1; break; }
+    case 'schlv': schOpts(p).lv1 = a.dataset.v === '1'; break;
+    case 'schzoom': schOpts(p).zoom = a.dataset.v; break;
+    case 'schties': schOpts(p).noties = !schOpts(p).noties; break;
+    case 'schhol': return openHolCard();
+    case 'schin': case 'schout': {
+      const P = plan(), x = P.acts.find(q => q.id === p.act);
+      if (!x) return;
+      const sibs = P.acts.filter(q => q.p === x.p), prev = sibs[sibs.indexOf(x) - 1], up = P.acts.find(q => q.id === x.p);
+      if (act === 'schin') return prev && applyMove(moveAct(P, x.id, prev.id));
+      if (!up) return;
+      const after = P.acts.filter(q => q.p === up.p), next = after[after.indexOf(up) + 1];
+      return applyMove(moveAct(P, x.id, up.p, next?.id ?? null));
+    }
     case 'tog': p.collapsed[id] ? delete p.collapsed[id] : p.collapsed[id] = 1; break;
     case 'exp': p.collapsed = {}; break;
     case 'colto': p.collapsed = Object.fromEntries(collapseIds(s.nodes, +pe.querySelector('[data-lvsel]').value).map(x => [x, 1])); break;
@@ -1350,7 +1572,7 @@ async function importProject() {
   S.systems ||= [];
   if (!S.systems.length) S.systems.push(newSys('System 1'));
   if (!S.panes?.length) S.panes = [{}]; // #28
-  if (!['ov', 'wbs', 'base', 'del', 'ms', 'ct', 'rs', 'if', 'cp'].includes(S.tab)) S.tab = 'wbs'; // every tab in the header
+  if (!['ov', 'wbs', 'base', 'del', 'ms', 'ct', 'rs', 'if', 'cp', 'sch'].includes(S.tab)) S.tab = 'wbs'; // every tab in the header
   S.panes.forEach(p => { p.edit = null; p.collapsed ||= {}; p.view ||= 'tree'; p.sys ||= S.systems[0].id; });
   const bad = validate(S);
   if (bad.length) alert('Problems in the saved data (nothing was changed):\n' + bad.slice(0, 8).join('\n'));
