@@ -886,6 +886,11 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'A', kind:'bar', dur:'5', start:'2027-01-04'}, {id:'b', p:'', name:'B', kind:'bar', dur:'10'}, {id:'c', p:'', name:'C', kind:'bar', dur:'3'}, {id:'m', p:'', name:'Done', kind:'ms'}], ties: [{id:'1', from:'a', to:'b', type:'FS', lag:0}, {id:'2', from:'a', to:'c', type:'FS', lag:0}, {id:'3', from:'b', to:'m', type:'FS', lag:0}, {id:'4', from:'c', to:'m', type:'FS', lag:0}] }; render()`);
     p.ev(`run('stackv', ${A('x')})`);
     assert.equal(p.state().panes.length, 2); assert(p.state().panes[0].stackV, 'stacked');
+    p.ev(`S.panes[0].sch = { closed: {}, pxv: 4 }`);
+    assert(p.ev('schHTML(S.panes[1])').includes('Match zoom') && !p.ev('schHTML(S.panes[0])').includes('Match zoom'), 'the button is on the second view only');
+    p.ev(`S.panes[1].sch = { closed: {}, linked: true, pxv: 9 }; zoomOpts(S.panes[1]).pxv = 5`);
+    assert.equal(p.ev('S.panes[0].sch.pxv'), 5, 'a linked second view zooms the first one: both change together');
+    assert.equal(p.ev('zoomOpts(S.panes[0]) === S.panes[0].sch'), true);
     p.ev(`run('split', ${A('x')})`); assert.equal(p.state().panes.length, 2, 'Side by side switches the layout, it does not close the view'); assert(!p.state().panes[0].stackV);
     p.ev(`run('split', ${A('x')})`); assert.equal(p.state().panes.length, 1, 'the button of the layout in use closes the second view');
     assert(p.ev('schHTML(S.panes[0])').includes('Critical path to…'));
