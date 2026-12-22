@@ -1162,3 +1162,19 @@ console.log('all tests passed');
   assert.deepEqual(k.decisions.map(e => e.o.id), ['passed', 'soon']); assert.equal(k.undated, 1);
   assert.deepEqual(L.ovCards(undefined, '2027-01-10').decisions, []);
 }
+
+// Schedule rows: copy and paste (clipActs, pasteActs)
+{
+  const L = require('./logic.js');
+  let n = 0; const mk = () => 'n' + ++n;
+  const P = { ...L.emptyPlan(), acts: [{ id: 'a', p: '', name: 'A', kind: 'bar', dur: '5', start: '2027-01-04' }, { id: 'b', p: 'a', name: 'B', kind: 'bar', dur: '3' }, { id: 'c', p: 'b', name: 'C', kind: 'bar', dur: '2' }, { id: 'z', p: '', name: 'Z', kind: 'bar', dur: '1' }], ties: [{ id: 't1', from: 'b', to: 'c', type: 'FS', lag: 0 }, { id: 't2', from: 'z', to: 'b', type: 'FS', lag: 0 }] };
+  const r = L.pasteActs(P, L.clipActs(P, 'b'), 'b', mk);
+  assert.deepEqual(r.plan.acts.map(a => a.name), ['A', 'B', 'C', 'B copy', 'C', 'Z'], 'copy lands after the original and its children');
+  const nb = r.plan.acts.find(a => a.id === r.id), nc = r.plan.acts.find(a => a.p === r.id);
+  assert.equal(nb.p, 'a'); assert(nc && nc.id !== 'c', 'new ids, children follow the copy');
+  assert(r.plan.ties.some(t => t.from === r.id && t.to === nc.id), 'ties inside the copy follow it');
+  assert(r.plan.ties.some(t => t.from === 'z' && t.to === r.id), 'ties from outside into the copy are kept');
+  assert.equal(P.acts.length, 4, 'the source plan is untouched');
+  const gone = L.pasteActs({ ...P, acts: P.acts.filter(a => a.id !== 'z') }, L.clipActs(P, 'b'), '', mk);
+  assert(!gone.plan.ties.some(t => t.from === 'z'), 'a tie from a deleted row is dropped');
+}

@@ -302,6 +302,7 @@ const io = globalThis.api || fileApi; // Electron's preload sets window.api; the
 const $ = s => document.querySelector(s), main = $('#main');
 let S; // loaded from SQLite via Electron (main.js) at startup, see init at bottom
 let synced; // raw json string we believe is on disk; sent with each save as its conflict-check base
+let lastTog = null; // the last card switched by a click: a double-click puts it back, then opens it
 const uid = () => Math.random().toString(36).slice(2, 9);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const newSys = name => ({ id: uid(), name, nodes: [], baselines: [] });
@@ -1148,7 +1149,7 @@ function cardHTML(P, o, sc, onIds, today) {
   const on = onIds.includes(o.id), d = decideInfo(P, o, sc, today), t = riskTotals(o.risks), locked = isClosed(o), risk = o.kind === 'risk';
   const when = `<dd title="${esc(d.from)}" class="${d.flag === 'past' ? 'badc' : ''}" style="${d.flag === 'soon' ? 'color:#b45309;font-weight:600' : ''}">${d.date ? schDate(d.date) : '—'}${d.flag === 'past' ? (risk ? ' (passed: mitigated or realized?)' : ' (missed: check the days still count)') : d.flag === 'soon' ? ' (within 30 days)' : ''}${d.warn ? `<br><span class="badc">${esc(d.warn)}</span>` : ''}</dd>`;
   const clash = P.opps.filter(x => x !== o && onIds.includes(x.id) && oppConflict(P, x, o)).map(x => x.name);
-  return `<div class="opc ${risk ? 'risk' : ''} ${on ? 'on' : ''} ${o.status.replace(' ', '')}" data-act="oppedit" data-id="${esc(o.id)}">
+  return `<div class="opc ${risk ? 'risk' : ''} ${on ? 'on' : ''} ${o.status.replace(' ', '')}" data-act="${locked ? 'oppedit' : 'opptog'}" data-id="${esc(o.id)}" title="${locked ? 'Click to open' : 'Click to switch on or off, double-click to edit'}">
     <div class="oph"><b>${risk ? '⚠ ' : ''}${esc(o.name)}</b>${locked ? `<span class="pill ${o.status === 'Approved' ? 'ac' : 'cl'}">${o.status}</span>` : `<button class="tog ${on ? 'on' : ''}" data-act="opptog" data-id="${esc(o.id)}">${on ? 'ON' : 'OFF'}</button>`}</div>
     <dl><dt>Status</dt><dd>${esc(o.status)}${o.decidedOn ? ` · ${schDate(o.decidedOn)}${o.decidedBy ? ' by ' + esc(o.decidedBy) : ''}` : ''}</dd>
     <dt>Owner</dt><dd>${esc(o.owner || '—')}</dd>
@@ -1214,7 +1215,7 @@ function schHTML(p) {
   const btn = (act, v, label, on) => `<button data-act="${act}" data-v="${v}" class="${on ? 'on' : ''}">${label}</button>`;
   const tools = `<div class="tb">${cmp ? (P.baselines.length ? `<span>Compare with ${btn('schvs', '', 'Working schedule', !o.vsBase)}${btn('schvs', '1', 'Official baseline', o.vsBase)}</span>` : '<span class="lv" style="margin:0">Grey: working schedule · green: what-if</span>')
       : `<button data-act="schadd" data-v="bar">+ Activity</button><button data-act="schadd" data-v="ms">+ Milestone</button>
-    <button data-act="schedit" ${p.act ? '' : 'disabled'}>Edit</button><button data-act="schin" title="Indent: put under the row above" ${p.act ? '' : 'disabled'}>→</button><button data-act="schout" title="Outdent" ${p.act ? '' : 'disabled'}>←</button>`}
+    <button data-act="schedit" ${p.act ? '' : 'disabled'}>Edit</button><button data-act="schcopy" title="Copy the selected row and the rows under it (Ctrl/Cmd+C)" ${p.act ? '' : 'disabled'}>Copy</button><button data-act="schpaste" title="Paste after the selected row (Ctrl/Cmd+V)" ${schClip ? '' : 'disabled'}>Paste</button><button data-act="schin" title="Indent: put under the row above" ${p.act ? '' : 'disabled'}>→</button><button data-act="schout" title="Outdent" ${p.act ? '' : 'disabled'}>←</button>`}
     <span>${btn('schlv', '1', 'Level 1', o.lv1)}${btn('schlv', '2', 'Level 1 + 2', !o.lv1)}</span>
     ${cmp ? '' : `<span title="Mouse wheel over the chart zooms too">${btn('schzoom', 'm', 'Month', !o.pxv && (o.zoom || 'm') === 'm')}${btn('schzoom', 'q', 'Quarter', !o.pxv && o.zoom === 'q')}${btn('schzoom', 'f', 'Fit', !o.pxv && o.zoom === 'f')}</span>`}
     ${openOpps(P).some(x => x.residual && !isClosed(x)) ? `<span title="What switched-on risks do to the schedule">Risks: ${btn('schmit', '', 'Unmitigated', !o.mit)}${btn('schmit', '1', 'After mitigation', o.mit)}</span>` : ''}
@@ -1581,6 +1582,19 @@ document.addEventListener('change', e => { if (e.target.id === 'cop') $('#copfie
 
 // Schedule rows drag on their own (the WBS handlers work on system nodes): top or bottom quarter = before or after, middle = under
 let schDrag = null;
+// Copy and paste of schedule rows (Ctrl/Cmd+C, Ctrl/Cmd+V with a row selected, or the Copy and Paste buttons)
+let schClip = null;
+function schCopy(p) { const c = p.act && clipActs(plan(), p.act); if (c) { schClip = c; render(); } }
+function schPaste(p) {
+  if (!schClip) return;
+  const r = pasteActs(plan(), schClip, p.act || '', uid);
+  S.plan = r.plan; p.act = r.id; commit();
+}
+document.addEventListener('keydown', e => {
+  if (S.tab !== 'sch' || !(e.metaKey || e.ctrlKey) || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.closest?.('#card') || getSelection().toString()) return;
+  const k = e.key.toLowerCase(), p = S.panes[S.fp || 0];
+  if (k === 'c' && p?.act) { e.preventDefault(); schCopy(p); } else if (k === 'v' && schClip) { e.preventDefault(); schPaste(p); }
+});
 // Mouse wheel over the chart (not the row list) zooms the time scale; the side bar and row list are outside it
 main.addEventListener('wheel', e => {
   const c = e.target.closest?.('.schc'), pe = c?.closest('.pane');
@@ -1866,6 +1880,8 @@ async function run(act, a) {
     case 'schsel': if (p.act === id) { render(); return openActCard(id); } p.act = id; break; // a second click opens the card
     case 'schbar': if (!plan().acts.some(x => x.id === id)) return; p.act = id; render(); return openActCard(id); // a bar that only exists in a what-if is edited on its card
     case 'schedit': return p.act && openActCard(p.act);
+    case 'schcopy': return schCopy(p);
+    case 'schpaste': return schPaste(p);
     case 'schtog': { const c = schOpts(p).closed; c[id] ? delete c[id] : c[id] = 1; break; }
     case 'schlv': schOpts(p).lv1 = a.dataset.v === '1'; break;
     case 'schzoom': schOpts(p).zoom = a.dataset.v; delete schOpts(p).pxv; break;
@@ -1884,7 +1900,7 @@ async function run(act, a) {
     case 'schview': schOpts(p).view = a.dataset.v; break;
     case 'schset': schOpts(p).set = a.dataset.v; break;
     case 'schvs': schOpts(p).vsBase = a.dataset.v === '1'; break;
-    case 'opptog': if (!toggleOpp(a.dataset.v || schOpts(p).set || 'a', id)) return; break;
+    case 'opptog': { const key = a.dataset.v || schOpts(p).set || 'a', did = toggleOpp(key, id); lastTog = did ? { id, key } : null; if (!did) return; break; }
     case 'oppadd': return openOppCard(null);
     case 'riskcard': return openOppCard(null, 'risk');
     case 'oppedit': return openOppCard(id);
@@ -2032,6 +2048,10 @@ document.addEventListener('click', e => {
     const n = sysOf(p).nodes.find(x => x.id === a.dataset.id);
     if (n) { p.sel = n.id; render(); return openCard(p, n); }
     return;
+  }
+  if (e.detail === 2 && a.dataset.act === 'opptog' && a.classList.contains('opc')) { // double-click on a card: undo the first click's switch, open the card
+    if (lastTog?.id === a.dataset.id) toggleOpp(lastTog.key, lastTog.id);
+    lastTog = null; render(); return openOppCard(a.dataset.id);
   }
   run(a.dataset.act, a);
 });
