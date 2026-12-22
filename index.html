@@ -267,6 +267,11 @@ const fileApi = (() => {
       const f = await dir.getFileHandle(`pmcl-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`, { create: true });
       const w = await f.createWritable(); await w.write(text); await w.close();
     },
+    exportPdf: (name, html) => { // the browser's own print dialog, with "Save as PDF"
+      const f = Object.assign(document.createElement('iframe'), { style: 'position:fixed;width:0;height:0;border:0' });
+      f.onload = () => { f.contentWindow.print(); setTimeout(() => f.remove(), 60000); };
+      f.srcdoc = html; document.body.append(f); return true;
+    },
     exportCsv: (name, t) => { Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([t], { type: 'text/csv' })), download: name }).click(); return true; },
   };
 })();
@@ -1117,7 +1122,7 @@ function schHTML(p) {
     <button data-act="schedit" ${p.act ? '' : 'disabled'}>Edit</button><button data-act="schin" title="Indent: put under the row above" ${p.act ? '' : 'disabled'}>→</button><button data-act="schout" title="Outdent" ${p.act ? '' : 'disabled'}>←</button>`}
     <span>${btn('schlv', '1', 'Level 1', o.lv1)}${btn('schlv', '2', 'Level 1 + 2', !o.lv1)}</span>
     ${cmp ? '' : `<span>${btn('schzoom', 'm', 'Month', (o.zoom || 'm') === 'm')}${btn('schzoom', 'q', 'Quarter', o.zoom === 'q')}</span>`}
-    <button data-act="schties">${o.noties ? 'Show ties' : 'Hide ties'}</button><button data-act="schhol">Holidays (${P.holidays.length})</button>
+    <button data-act="schties">${o.noties ? 'Show ties' : 'Hide ties'}</button><button data-act="schhol">Holidays (${P.holidays.length})</button><button data-act="schpdf">Export PDF</button>
     ${flags ? `<span class="clash" title="Rows marked ⚠ draw no bar">${flags} row(s) need attention</span>` : ''}
     <span class="fin">${sc.finish ? 'Completion: ' + schDate(sc.finish) : ''}</span></div>`;
   let body;
@@ -1211,6 +1216,79 @@ document.addEventListener('click', e => { // buttons inside the activity card
   if (b.dataset.tie === 'add') actDraft.ties.push({ from: '', type: 'FS', lag: 0 }); else actDraft.ties.splice(+b.dataset.i, 1);
   $('#ties').innerHTML = tieRows();
 });
+// ---- PDF export: one HTML document, a summary page then schedule pages, turned into a PDF by Electron (printToPDF) ----
+// Paper in inches (landscape). Pages are cut here, so every page repeats its title, legend and month header.
+const PAPER = { letter: { w: 11, h: 8.5, name: '8.5 x 11' }, tabloid: { w: 17, h: 11, name: '11 x 17' } };
+function pdfHTML(P, o, today) {
+  const paper = PAPER[o.paper] || PAPER.letter, W = Math.floor((paper.w - .8) * 96), H = Math.floor((paper.h - .8) * 96);
+  const sc = planSchedule(P), sets = { a: [], b: [], ...(P.sets || {}) };
+  const picks = [...(o.base ? [{ key: 'base', title: 'Base schedule', plan: P, sc, on: [] }] : []),
+    ...['a', 'b'].filter(k => o[k]).map(k => { const set = oppSet(P, sets[k], sc), w = whatIf(P, sc, set);
+      return { key: k, title: `What-if Set ${k.toUpperCase()}`, plan: w.view, sc: set.sc, on: set.on, set, hi: w.hi, gone: w.gone }; })];
+  const included = x => (x.key === 'base' ? 'No opportunities' : x.on.length ? x.on.map(q => q.name).join(', ') : 'No opportunities switched on');
+  const head = (x, page) => `<div class="ph"><b>Level 1 and 2 schedule: ${esc(x ? x.title : 'Summary')}</b><span>Printed ${schDate(today)}${page ? ` · page ${page}` : ''}</span></div>
+    ${x ? `<div class="inc">Opportunities: ${esc(included(x))}</div>
+    <div class="leg"><i style="background:#3b5998"></i>Level 1<i style="background:#7f9bd1"></i>Level 2<i style="background:#1f2a44;height:5px"></i>Summary<b>◆</b>Milestone${o.ties ? '<b>→</b>Tie' : ''}<i style="background:#e11d48;width:2px"></i>Today${x.key === 'base' ? '' : '<i style="background:#177a37"></i>Changed<i class="dash"></i>Base'}</div>` : ''}`;
+  // ---- summary ----
+  const milestones = sc.dates ? planRows(P, {}).filter(r => r.a.kind === 'ms' && levelOf(r.a, r.depth) === 1 && sc.dates[r.a.id]) : [];
+  const cells = fn => picks.map(x => `<td>${fn(x)}</td>`).join('');
+  const oppLines = x => x.on.map(q => {
+    const d = decideInfo(P, q, sc, today), t = riskTotals(q.risks), main = [...(q.risks || [])].sort((a, b) => (b.likelihoodPct || 0) * (b.costHigh || 0) - (a.likelihoodPct || 0) * (a.costHigh || 0)).slice(0, 3);
+    return `<div class="op"><b>${esc(q.name)}</b><br>Owner: ${esc(q.owner || '—')} · Decide by: ${d.date ? schDate(d.date) : '—'}<br>Cost: ${q.cost === undefined ? '—' : money(q.cost)}${q.scope ? `<br>Scope: ${esc(q.scope)}` : ''}
+      <br>Risk: ${riskText(t)}${main.map(r => `<br>&nbsp;&nbsp;• ${esc(r.desc || 'Risk')}${r.likelihoodPct !== undefined ? ` (${r.likelihoodPct}%, ${riskRating(r.likelihoodPct)})` : ''}`).join('')}</div>`;
+  }).join('') || '—';
+  const summary = `<div class="page sum">${head(null)}<table><tr><th></th>${picks.map(x => `<th>${x.title}</th>`).join('')}</tr>
+    <tr><th>Completion</th>${cells(x => `<b>${x.sc.finish ? schDate(x.sc.finish) : '—'}</b>${x.set && x.on.length ? '<br>' + gainText(x.set.gain.finish) : ''}`)}</tr>
+    ${milestones.map(r => `<tr><th>◆ ${esc(actName(r.a))}</th>${cells(x => { const d = x.sc.dates[r.a.id], m = x.set?.gain.ms.find(q => q.id === r.a.id); return `${d ? schDate(d.start) : '—'}${m ? ` (${gainText(m.days).toLowerCase()})` : ''}`; })}</tr>`).join('')}
+    <tr><th>Cost</th>${cells(x => (x.set ? money(x.set.cost) + perDay(x.set.cost, x.set.gain.finish) : '—'))}</tr>
+    <tr><th>Risk</th>${cells(x => (x.set ? riskText(x.set.risk) : '—'))}</tr>
+    <tr><th>Opportunities</th>${cells(oppLines)}</tr></table></div>`;
+  // ---- schedule pages ----
+  const perPage = Math.max(1, Math.floor((H - 62 - SCH_HDR - 6) / SCH_ROW)), LW = Math.min(440, Math.round(W * .4));
+  const pages = picks.map(x => {
+    const rows = planRows(x.plan, { lv1: o.lv1 }), range = ganttRange(x.key === 'base' ? [x.sc] : [sc, x.sc], today);
+    const px = (W - LW) / ((Date.parse(range.t1) - Date.parse(range.t0)) / 864e5), out = [];
+    for (let i = 0; i < rows.length; i += perPage) {
+      const g = ganttSVG(rows.slice(i, i + perPage), x.plan, x.sc, { ...range, px, labelW: LW, ties: o.ties, today, base: x.key === 'base' ? null : sc, hi: x.hi });
+      out.push(`<div class="page">${head(x, rows.length > perPage ? `${i / perPage + 1} of ${Math.ceil(rows.length / perPage)}` : '')}
+        <svg width="${W}" height="${SCH_HDR}" style="background:#eef1f6"><text x="4" y="22" font-size="11" font-weight="700">Activity</text><text x="${LW - 128}" y="22" font-size="11" font-weight="700">Start</text><text x="${LW - 64}" y="22" font-size="11" font-weight="700">Finish</text>${g.head}</svg>
+        <svg width="${W}" height="${g.height}">${g.body}</svg></div>`);
+    }
+    return out.join('') || `<div class="page">${head(x)}<p>No activities.</p></div>`;
+  }).join('');
+  return `<!doctype html><meta charset="utf-8"><title>Schedule</title><style>
+    @page{size:${paper.w}in ${paper.h}in;margin:.4in}
+    body{margin:0;font:12px system-ui,sans-serif;color:#1f2430;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .page{width:${W}px;break-after:page}.page:last-child{break-after:auto}svg{display:block;overflow:hidden}
+    .ph{display:flex;justify-content:space-between;font-size:14px;border-bottom:3px solid #1f2a44;padding-bottom:2px}
+    .inc{margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .leg{display:flex;gap:4px;align-items:center;margin:3px 0 5px;font-size:11px}.leg i{display:inline-block;width:16px;height:9px;margin-left:10px}.leg b{margin-left:10px}
+    .leg i.dash{background:#e4e7ec;border:1px dashed #667085}
+    table{border-collapse:collapse;width:100%;margin-top:10px;table-layout:fixed}th,td{border:1px solid #d5d8e0;padding:4px 6px;text-align:left;vertical-align:top;overflow-wrap:break-word}
+    tr>th:first-child{width:150px;background:#eef1f6}thead th,tr:first-child th{background:#1f2a44;color:#fff}.op{margin-bottom:8px;break-inside:avoid}
+  </style>${summary}${pages}`;
+}
+function openPdfCard(p) {
+  const P = { ...emptyPlan(), ...plan() }, o = schOpts(p), sets = setsOf();
+  if (!P.acts.length) return alert('There is no schedule to export yet.');
+  const names = k => P.opps.filter(x => sets[k].includes(x.id)).map(x => x.name).join(', ') || 'nothing switched on';
+  const chk = (id, label, on) => `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="${id}" style="width:auto;margin:0" ${on ? 'checked' : ''}>${esc(label)}</label>`;
+  $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">Export PDF</h3>
+    ${chk('pdfbase', 'Base schedule', true)}${chk('pdfa', 'Set A: ' + names('a'), sets.a.length > 0)}${chk('pdfb', 'Set B: ' + names('b'), sets.b.length > 0)}
+    <div class="cgrid"><label>Detail<select id="pdflv"><option value="2" ${o.lv1 ? '' : 'selected'}>Level 1 and 2</option><option value="1" ${o.lv1 ? 'selected' : ''}>Level 1 only</option></select></label>
+    <label>Paper (landscape)<select id="pdfpaper">${Object.entries(PAPER).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('')}</select></label></div>
+    ${chk('pdfties', 'Show tie arrows', !o.noties)}<p class="lv">Press Save to make the PDF.</p>`;
+  card.dataset.kind = 'pdf'; card.returnValue = '';
+  card.showModal();
+}
+async function savePdfCard() {
+  const o = { base: $('#pdfbase').checked, a: $('#pdfa').checked, b: $('#pdfb').checked, lv1: $('#pdflv').value === '1', paper: $('#pdfpaper').value || 'letter', ties: $('#pdfties').checked };
+  if (!o.base && !o.a && !o.b) { alert('Tick at least one schedule.'); card.returnValue = ''; return card.showModal(); }
+  const today = localDay();
+  try { await io.exportPdf(`schedule-${today}.pdf`, pdfHTML({ ...emptyPlan(), ...plan() }, o, today), o.paper); }
+  catch (e) { alert('The PDF was not made: ' + e.message); }
+}
+
 // ---- opportunity card dialog. oppDraft holds what is typed, so lists can be redrawn without losing it ----
 let oppDraft = null, schFile = null; // schFile: {name, activities} of the P6/Project file loaded this session
 const OPS = { dur: 'Change a duration', tieAdd: 'Add a tie', tieEdit: 'Change a tie', tieDel: 'Remove a tie', actAdd: 'Add an activity', actDel: 'Remove an activity' };
@@ -1422,7 +1500,7 @@ function openCard(p, n, s = sysOf(p)) {
   card.returnValue = ''; // a save from an earlier open must not make this Esc save too (#25)
   card.showModal(); $("#cname").select();
 }
-card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard, act: saveActCard, hol: saveHolCard, opp: saveOppCard }[card.dataset.kind] || saveCtCard)(); });
+card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard, act: saveActCard, hol: saveHolCard, opp: saveOppCard, pdf: savePdfCard }[card.dataset.kind] || saveCtCard)(); });
 async function saveCard() {
   const s = S.systems.find(x => x.id === card.dataset.sys), n = s?.nodes.find(x => x.id === card.dataset.node);
   if (!n) return;
@@ -1471,6 +1549,7 @@ async function run(act, a) {
     case 'schzoom': schOpts(p).zoom = a.dataset.v; break;
     case 'schties': schOpts(p).noties = !schOpts(p).noties; break;
     case 'schhol': return openHolCard();
+    case 'schpdf': return openPdfCard(p);
     case 'schview': schOpts(p).view = a.dataset.v; break;
     case 'schset': schOpts(p).set = a.dataset.v; break;
     case 'schvs': schOpts(p).vsBase = a.dataset.v === '1'; break;

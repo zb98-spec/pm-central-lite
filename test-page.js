@@ -773,5 +773,22 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.match(p.host.alerts.at(-1), /Early order: 2027-03-01 → 2027-03-08/);
   });
 
+  await run('schedule PDF: summary and pages per selection, cut to the paper, with what was asked for', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const acts = Array.from({ length: 60 }, (_, i) => ({ id: 'a' + i, p: '', name: 'Row ' + i, kind: 'bar', start: '2027-01-04', dur: '5' }));
+    p.ev(`S.plan = { ...emptyPlan(), acts: ${JSON.stringify(acts)}, opps: [{ id: 'o', name: 'Faster <row>', status: 'Idea', cost: 1000, changes: [{ op: 'dur', act: 'a1', dur: '2' }] }], sets: { a: ['o'], b: [] } }; commit()`);
+    const html = o => p.ev(`pdfHTML(S.plan, ${JSON.stringify(o)}, '2026-12-22')`), pages = h => (h.match(/class="page/g) || []).length;
+    let h = html({ base: true, a: true, paper: 'letter', ties: true });
+    assert.equal(pages(h), 1 + 3 + 3, 'summary, then three pages each'); assert(h.includes('11in 8.5in') && h.includes('What-if Set A') && !h.includes('What-if Set B'));
+    assert(h.includes('Faster &lt;row&gt;') && !h.includes('Faster <row>'), 'names are escaped'); assert(h.includes('page 3 of 3'));
+    h = html({ base: true, paper: 'tabloid', ties: false });
+    assert.equal(pages(h), 1 + 2); assert(h.includes('17in 11in'));
+    let made; p.ev('io.exportPdf = async (name, h, paper) => { globalThis.made = [name, h.length, paper]; }');
+    p.ev('openPdfCard(S.panes[0])');
+    for (const [k, v] of Object.entries({ pdflv: '2', pdfpaper: 'tabloid' })) p.setVal(k, v);
+    p.ev("$('#pdfbase').checked = true"); p.closeCard('save'); await new Promise(r => setImmediate(r));
+    made = p.ev('made'); assert.match(made[0], /^schedule-\d{4}-\d\d-\d\d\.pdf$/); assert.equal(made[2], 'tabloid');
+  });
+
   finish();
 })();

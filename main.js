@@ -46,6 +46,18 @@ app.whenReady().then(() => {
     const buf = fs.readFileSync(r.filePaths[0]), text = buf.toString('utf8');
     return { name: path.basename(r.filePaths[0]), text: text.includes('\uFFFD') ? buf.toString('latin1') : text }; // XER files are often not UTF-8
   });
+  ipcMain.handle('exportPdf', async (_, { name, html, paper }) => { // save dialog, then print the page's HTML in a hidden window
+    const r = await dialog.showSaveDialog({ defaultPath: name, filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    if (r.canceled || !r.filePath) return false;
+    const tmp = path.join(app.getPath('temp'), `pmcl-print-${process.pid}.html`);
+    const view = new BrowserWindow({ show: false, webPreferences: { javascript: false } });
+    try {
+      fs.writeFileSync(tmp, html, 'utf8');
+      await view.loadFile(tmp);
+      fs.writeFileSync(r.filePath, await view.webContents.printToPDF({ pageSize: paper === 'tabloid' ? 'Tabloid' : 'Letter', landscape: true, printBackground: true, preferCSSPageSize: true }));
+    } finally { view.destroy(); fs.rmSync(tmp, { force: true }); }
+    return true;
+  });
   ipcMain.handle('backupNow', () => { backup(file, 'import'); }); // the db copy goes in backups/ beside it, before an import replaces the data
   const win = new BrowserWindow({ width: 1400, height: 900, title: 'PM-Central Lite', webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   win.removeMenu?.();
