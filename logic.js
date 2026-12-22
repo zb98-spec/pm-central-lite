@@ -219,6 +219,17 @@ const OPP_STATUSES = ['Idea', 'Under review', 'Approved', 'Rejected'], RISK_IMPA
 const RISK_STATUSES = ['Open', 'Mitigating', 'Mitigated', 'Realized'];
 const isApplied = o => o.status === 'Approved' || o.status === 'Realized'; // its changes are in the working schedule
 const isClosed = o => isApplied(o) || o.status === 'Rejected' || o.status === 'Mitigated';
+// What a risk looks like once its mitigating actions are in place. residual = {likelihoodPct?, costLow?, costHigh?, schedule: 'same'|'none'|'changes', changes?}
+const RESIDUAL_SCHEDULE = ['same', 'none', 'changes'];
+function residualOf(o) {
+  const r = o.residual;
+  if (!r) return o;
+  const cost = r.costLow !== undefined || r.costHigh !== undefined; // a dollar range is replaced as a pair
+  return { ...o, likelihoodPct: r.likelihoodPct ?? o.likelihoodPct, costLow: cost ? r.costLow : o.costLow, costHigh: cost ? r.costHigh : o.costHigh,
+    changes: r.schedule === 'none' ? [] : r.schedule === 'changes' ? r.changes || [] : o.changes };
+}
+// The plan as it would be with every open risk mitigated
+const asResidual = plan => ({ ...plan, opps: (plan.opps || []).map(o => (o.kind === 'risk' && !isClosed(o) ? residualOf(o) : o)) });
 const OPP_OPS = ['dur', 'tieAdd', 'tieEdit', 'tieDel', 'actAdd', 'actDel'];
 const emptyPlan = () => ({ holidays: [], acts: [], ties: [], opps: [], changes: [], baselines: [] });
 const PLAN_LISTS = Object.keys(emptyPlan());
@@ -281,6 +292,17 @@ function checkPlan(plan, bad) {
     if (o.likelihoodPct !== undefined && !(Number.isFinite(o.likelihoodPct) && o.likelihoodPct >= 0 && o.likelihoodPct <= 100)) bad.push(`${ol}: likelihood must be 0 to 100 percent`);
     for (const k of ['costLow', 'costHigh']) if (o[k] !== undefined && !Number.isFinite(o[k])) bad.push(`${ol}: dollar impact is not a number`);
     if (o.costLow > o.costHigh) bad.push(`${ol}: dollar range is low above high`);
+    const res = o.residual;
+    if (res !== undefined) {
+      if (!res || typeof res !== 'object' || !RESIDUAL_SCHEDULE.includes(res.schedule)) bad.push(`${ol}: the after-mitigation impact is not understood`);
+      else {
+        if (res.likelihoodPct !== undefined && !(Number.isFinite(res.likelihoodPct) && res.likelihoodPct >= 0 && res.likelihoodPct <= 100)) bad.push(`${ol}: likelihood after mitigation must be 0 to 100 percent`);
+        for (const k of ['costLow', 'costHigh']) if (res[k] !== undefined && !Number.isFinite(res[k])) bad.push(`${ol}: dollar impact after mitigation is not a number`);
+        if (res.costLow > res.costHigh) bad.push(`${ol}: dollar range after mitigation is low above high`);
+        if (!Array.isArray(res.changes ?? []) || (res.changes || []).some(c => !c || !OPP_OPS.includes(c.op))) bad.push(`${ol}: has an after-mitigation change that is not understood`);
+      }
+    }
+    if (o.realizeAs !== undefined && o.realizeAs !== 'residual') bad.push(`${ol}: unknown choice of impact to apply`);
     if (!Array.isArray(o.actions ?? [])) bad.push(`${ol}: mitigating actions are not a list`);
     else for (const m of o.actions || []) {
       if (!m || typeof m.id !== 'string') { bad.push(`${ol}: a mitigating action has no id`); continue; }
@@ -967,7 +989,8 @@ function riskTotals(risks = []) {
 }
 // Approving: the card's changes go into the working schedule, and what each item was before and after is kept so it can be undone.
 function approveOpp(plan, id) {
-  const o = plan.opps.find(x => x.id === id), base = planSchedule(plan), r = applyOpps(plan, [o]);
+  const o = plan.opps.find(x => x.id === id), base = planSchedule(plan);
+  const r = applyOpps(plan, [o.realizeAs === 'residual' ? residualOf(o) : o]); // a risk may come true at its after-mitigation size
   const diffList = (a, b) => {
     const A = new Map(a.map((x, i) => [x.id, [x, i]])), B = new Map(b.map(x => [x.id, x])), out = [];
     for (const x of b) { const was = A.get(x.id); if (!was) out.push({ id: x.id, before: null, after: x }); else if (JSON.stringify(was[0]) !== JSON.stringify(x)) out.push({ id: x.id, before: was[0], after: x, at: was[1] }); }
@@ -1122,4 +1145,4 @@ function rejectPlan(plan) {
   return P;
 }
 
-if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan };
+if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan };

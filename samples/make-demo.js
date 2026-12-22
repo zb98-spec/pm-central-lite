@@ -283,6 +283,8 @@ const lateMcc = rcard('MCC delivery slips', { desc: 'The switchgear vendor is ru
 const permit = rcard('Building permit comments delay mobilization', { desc: 'The county asks for a second review round.', owner: 'Dana Whitfield', likelihoodPct: 15, costLow: 0, costHigh: 20000,
   status: 'Mitigated', decidedOn: addDays(TODAY, -5), decidedBy: 'Dana Whitfield', decideBy: addDays(TODAY, -5), changes: [],
   actions: [action('Pre-submittal meeting with the county', 'Tomasz Kowal', -20, 0, true)] });
+water.residual = { likelihoodPct: 25, costLow: 10000, costHigh: 40000, schedule: 'changes', changes: [{ op: 'dur', act: A.excav.id, dur: '22' }] };
+lateMcc.residual = { likelihoodPct: 10, costLow: 5000, costHigh: 15000, schedule: 'changes', changes: [{ op: 'dur', act: A.mccfab.id, dur: '70' }] };
 for (const r of [water, lateMcc, permit]) delete r.risks;
 plan.opps.push(water, lateMcc, permit);
 plan = approveOpp(plan, crew.id).plan;

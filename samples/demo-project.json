@@ -3718,7 +3718,20 @@
       "cost": 3000
      }
     ],
-    "kind": "risk"
+    "kind": "risk",
+    "residual": {
+     "likelihoodPct": 25,
+     "costLow": 10000,
+     "costHigh": 40000,
+     "schedule": "changes",
+     "changes": [
+      {
+       "op": "dur",
+       "act": "qwe7iw4",
+       "dur": "22"
+      }
+     ]
+    }
    },
    {
     "id": "ncwpb17",
@@ -3755,7 +3768,20 @@
       "cost": 22000
      }
     ],
-    "kind": "risk"
+    "kind": "risk",
+    "residual": {
+     "likelihoodPct": 10,
+     "costLow": 5000,
+     "costHigh": 15000,
+     "schedule": "changes",
+     "changes": [
+      {
+       "op": "dur",
+       "act": "enl7qjw",
+       "dur": "70"
+      }
+     ]
+    }
    },
    {
     "id": "qt23aus",

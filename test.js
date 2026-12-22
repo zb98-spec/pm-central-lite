@@ -1054,3 +1054,19 @@ console.log('all tests passed');
   const wrong = []; L.checkPlan({ ...P, opps: [{ ...risk, status: 'Approved' }, { ...risk, id: 'r2', costLow: 9, costHigh: 1 }] }, wrong);
   assert.equal(wrong.length, 2, wrong.join());
 }
+
+{ // after mitigation: a smaller risk, used for what-if and, if chosen, when the risk comes true
+  const L = require('./logic.js'), A = (id, o = {}) => ({ id, p: '', name: id, kind: 'bar', ...o });
+  const risk = { id: 'r', kind: 'risk', name: 'Flood', status: 'Open', likelihoodPct: 50, costLow: 100, costHigh: 300, decideSource: 'date', changes: [{ op: 'dur', act: 'b', dur: '8' }],
+    residual: { likelihoodPct: 10, costHigh: 80, schedule: 'changes', changes: [{ op: 'dur', act: 'b', dur: '4' }] } };
+  const P = { ...L.emptyPlan(), acts: [A('a', { start: '2027-01-04', dur: '5' }), A('b', { dur: '3' })], ties: [{ id: 't', from: 'a', to: 'b', type: 'FS', lag: 0 }], opps: [risk] };
+  const bad = []; L.checkPlan(P, bad); assert.deepEqual(bad, []);
+  const set = L.oppSet(L.asResidual(P), ['r']);
+  assert.equal(set.gain.finish, -1); assert.deepEqual([set.risk.low, set.risk.high, set.risk.rating], [80, 80, 'Low'], 'the dollar range is replaced as a pair');
+  assert.equal(L.oppSet(P, ['r']).gain.finish, -5, 'the plan itself is not touched');
+  assert.equal(L.residualOf({ ...risk, residual: { schedule: 'none' } }).changes.length, 0);
+  assert.equal(L.residualOf({ ...risk, residual: { schedule: 'same', likelihoodPct: 5 } }).changes, risk.changes);
+  assert.equal(L.approveOpp(P, 'r').plan.acts[1].dur, '8');
+  assert.equal(L.approveOpp({ ...P, opps: [{ ...risk, realizeAs: 'residual' }] }, 'r').plan.acts[1].dur, '4');
+  const wrong = []; L.checkPlan({ ...P, opps: [{ ...risk, residual: { schedule: 'maybe' } }] }, wrong); assert.equal(wrong.length, 1, wrong.join());
+}

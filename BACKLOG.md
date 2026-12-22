@@ -26,6 +26,7 @@
 1. [ ] Rules of credit for progress (earned value = budget x credit)
 
 ### Other
+15. [ ] Schedule tab: likelihood-weighted completion date from the open risk cards (before and after mitigation)
 1. [x] Contracts tab (shipped in v0.10.0, feature/contracts-tab): per-system contracts, contract deliverables with contracted dates, reporting frequency and next report due, links to WBS elements and deliverables (DEV_PLAN_2026-12-19 steps 5-6)
 3. [x] Overview tab (shipped in v0.10.0, feature/overview-tab): status summary by milestone/system/Level 2, top 10 not updated, upcoming 30 days (DEV_PLAN_2026-12-19 step 3)
 7. [x] Resource pool / org chart (shipped in v0.10.0, feature/resource-pool): Resources tab, type-ahead person fields, reassign, sign-off role clash flag; typed names become people in the schema-7 migration
@@ -41,7 +42,7 @@
 
 ## Done
 - [x] Schedule tab: Level 1 and 2 bars, ties, milestones, opportunities with what-if sets, PDF export, own baselines (branches feature/plan-engine to feature/plan-baseline, DEV_PLAN_2026-12-22; built, not yet merged or shipped)
-- [x] Schedule tab risk cards: schedule, cost and scope impact, mitigating actions, expected-by date, what-if and baseline history (feature/risk-cards; built, not yet merged or shipped)
+- [x] Schedule tab risk cards: schedule, cost and scope impact, mitigating actions, expected-by date, what-if, baseline history, after-mitigation impact and a PDF risk register (feature/risk-cards; built, not yet merged or shipped)
 20. [x] Export/import state as JSON from inside the app (feature/schema-version, v0.9.0)
 21. [x] The app refuses to migrate an older database on open unless PMCL_ALLOW_MIGRATE is set (ERROR_LOG #36, v0.9.0)
 22. [x] Automated tests for baseline approve, reject, undo and history (feature/lazy-tests-baseline-6, test-page.js)

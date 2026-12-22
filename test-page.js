@@ -780,7 +780,23 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.equal(dates(), '2027-02-05'); assert(p.state().plan.opps[0].decidedOn); assert.deepEqual(p.state().plan.sets.a, []);
     save(r.id, { ostatus: 'Mitigated' });
     assert.equal(dates(), '2027-01-29', 'mitigated after all: the delay comes back out');
+    // after mitigation, and the register page of the PDF
+    save(r.id, { ostatus: 'Open', orpct: '10', orlo: '100', orhi: '500', orsched: 'none' });
+    assert.deepEqual(p.state().plan.opps[0].residual, { schedule: 'none', likelihoodPct: 10, costLow: 100, costHigh: 500 });
+    assert(p.ev(`toggleOpp('a', '${r.id}')`));
+    h = p.ev('schHTML(S.panes[0])'); assert(h.includes('After mitigation: 10% (Low)') && h.includes('Jan 29') && h.includes('1 risk, highest Medium'));
+    p.ev('S.panes[0].sch.mit = true'); h = p.ev('schHTML(S.panes[0])'); assert(h.includes('1 risk, highest Low'), 'the set uses the smaller risk');
+    const pdf = p.ev(`pdfHTML(S.plan, { reg: true, paper: 'letter' }, '2027-01-04')`);
+    assert(pdf.includes('Risk register') && pdf.includes('+5d<br>→ 0d') && pdf.includes('Visit the mill') && !pdf.includes('What-if'));
     assert.deepEqual(p.host.alerts, []);
+  });
+
+  await run('cards: a change can be added when its form has no lag or type fields (a real page returns null for them)', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}] }; openOppCard(null)`);
+    p.ev(`const real = document.querySelector.bind(document); document.querySelector = s => (s === '#clag' || s === '#ctype' ? null : real(s))`);
+    p.setVal('cact', 'a'); p.setVal('cdur', '5');
+    assert.equal(p.ev(`readChange('dur').dur`), '5'); assert.equal(p.ev(`readChange('actDel').act`), 'a');
   });
 
   await run('opportunities: decide-by date from a schedule file, and a newer file moves it', async () => {

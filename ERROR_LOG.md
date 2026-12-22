@@ -63,6 +63,7 @@ Found by code review. Severity: High = loses data or breaks a feature, Med = wro
 | 60 | High | Electron window blank on feature/browser-file: a top-level `const api` in index.html clashed with the preload's `window.api` (SyntaxError, page never started). Never on `main`. | Renamed to `io`; `test.js` fails if the page declares a top-level `api` (`ba9e6e1`, feature/schema-version). Checked in the dev app. Shipped in v0.9.0. |
 | 61 | Low | The page saved on every start, rewriting the db with no backup. | Startup saves only when it changed the data (System 1 added, change log re-worked); opening on stored data writes nothing. Checked on a copy of dev data (0 saves). Test: `test-page.js` (#61) (fix/startup-save). |
 | 62 | Med | Export JSON left out `orgs`, so re-importing an exported project whose people belong to organizations failed validation (shipped in v0.10.0). | `exportText` writes `orgs`; Import of a file without them (a v0.10.0 export) uses the current project's organizations. Tests: `test.js` round trip, `test-page.js` (#62) (`36c5b6a`, fix/export-orgs). |
+| 63 | High | Schedule cards: adding a duration change, tie removal or activity removal threw, so nothing was added (found on the unshipped Schedule tab). | Missing fields are read as blank (feature/risk-cards). |
 
 ## Open
 
