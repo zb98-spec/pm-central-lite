@@ -9,6 +9,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
   // ---- Show filter and visibility ----
   await run('showN: WBS always shows; deliverables follow the filter', async () => {
     const p = await loadPage({ loaded: sample() });
+    p.ev("S.tab = 'del'"); // the milestone filter is for the Deliverables tab; the WBS page ignores it
     const ids = msf => p.ev(`visible(${JSON.stringify({ msf, collapsed: {} })}, info(S.systems[0].nodes)).map(x => x[0].id).join(' ')`);
     assert.equal(ids(''), 'w1 w2 d1 d2 w3 d3', 'all deliverables');
     assert.equal(ids('none'), 'w1 w2 d2 w3', 'untagged only');
@@ -310,6 +311,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
   });
   await run('Show filter: a selected item the filter hides is deselected, and Delete does not touch it (#40)', async () => {
     const p = await loadPage({ loaded: sample() });
+    p.ev("S.tab = 'del'");
     const msf = v => p.fire('change', { target: { dataset: { act: 'msf' }, value: v, closest: () => ({ dataset: { pane: '0' } }) } });
     p.ev("S.panes[0].sel = 'd2'"); msf('m2');
     assert.equal(p.ev('S.panes[0].sel'), null, 'hidden selection cleared');

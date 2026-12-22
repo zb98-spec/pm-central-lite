@@ -411,7 +411,7 @@ const sysOf = p => S.systems.find(s => s.id === p.sys) || S.systems[0];
 // so hiding deliverables with the Show filter never renumbers anything.
 // Show filter (per pane): '' = all deliverables, 'none' = untagged, or a milestone id. WBS elements always show.
 // p.hideD hides deliverables on the WBS page only (the Deliverables tab still lists them)
-const showN = (p, n) => n.t === 'w' || ((S.tab !== 'wbs' || !p.hideD) && (!p.msf || (p.msf === 'none' ? !n.ms : n.ms === p.msf)));
+const showN = (p, n) => n.t === 'w' || (S.tab === 'wbs' ? !p.hideD : !p.msf || (p.msf === 'none' ? !n.ms : n.ms === p.msf)); // the WBS page has no milestone filter
 const visible = (p, I) => { const o = [], w = (pid, d) => (I.kids[pid] || []).forEach(n => { if (!showN(p, n)) return; o.push([n, d]); if (!p.collapsed[n.id]) w(n.id, d + 1); }); w('', 0); return o; };
 const msName = id => id === 'none' ? 'Untagged' : (S.milestones.find(m => m.id === id)?.name ?? '(deleted milestone)');
 const tagChips = n => n.ms ? `<span class="bd ms">${esc(msName(n.ms))}</span>` : '';
@@ -590,9 +590,9 @@ function wbsHTML(p, s) {
   return `<div class="tb">
     <button data-act="view" data-v="tree" ${p.view === 'tree' ? 'style="background:var(--k12)"' : ''}>Tree</button>
     <button data-act="view" data-v="map" ${p.view === 'map' ? 'style="background:var(--k12)"' : ''}>Diagram</button>
-    <span>|</span><button data-act="addc">+ Child</button><button data-act="adds">+ Sibling</button><button data-act="addd">+ Deliverable</button><button data-act="rm">Delete</button>
-    <button data-act="exp">Expand all</button><label title="Collapses every WBS element at this level that has children, so deeper items are hidden">Collapse to level <select data-lvsel><option value="">pick…</option>${[1, 2, 3, 4, 5, 6].map(l => `<option value="${l}">${l}</option>`).join('')}</select></label><button data-act="hided" style="${p.hideD ? 'background:var(--k12)' : ''}" title="Hides deliverables on this WBS page (the Deliverables tab is not affected)">${p.hideD ? 'Show deliverables' : 'Hide deliverables'}</button>${p.view === 'tree' ? `<button data-act="sum" style="${p.nosum ? '' : 'background:var(--k12)'}">Summary</button><button data-act="shared" style="${p.shared ? 'background:var(--k12)' : ''}">One root for all systems</button>` : `<button data-act="stack" style="${p.stack ? 'background:var(--k12)' : ''}">Stack all systems</button>`}
-    <span>|</span>${showSelect(p)}${tagBox(p)}</div>
+    <span>|</span><button data-act="addc">+ Child</button><button data-act="addd">+ Deliverable</button>
+    <span>|</span><button data-act="exp">Expand all</button><button data-act="colall" title="Collapses every WBS element that has children">Collapse all</button><label title="Collapses every WBS element at this level that has children, so deeper items are hidden">Collapse to level <select data-lvsel><option value="">pick…</option>${[1, 2, 3, 4, 5, 6].map(l => `<option value="${l}">${l}</option>`).join('')}</select></label><button data-act="hided" style="${p.hideD ? 'background:var(--k12)' : ''}" title="Hides deliverables on this WBS page (the Deliverables tab is not affected)">${p.hideD ? 'Show deliverables' : 'Hide deliverables'}</button>${p.view === 'tree' ? `<button data-act="sum" style="${p.nosum ? '' : 'background:var(--k12)'}">Summary</button><button data-act="shared" style="${p.shared ? 'background:var(--k12)' : ''}">One root for all systems</button>` : `<button data-act="stack" style="${p.stack ? 'background:var(--k12)' : ''}">Stack all systems</button>`}
+    <span>|</span>${tagBox(p)}</div>
     <div class="bodyrow"><div class="wrap" tabindex="0">${p.view === 'tree' ? treeHTML(p, s, I, B) : mapHTML(p, s, I, B)}</div>${p.view === 'tree' && !p.shared && !p.nosum ? summaryHTML(p, s, I) : ''}</div>
     <div class="hint">↑↓←→ move · F2/Enter rename · Tab add child · Shift+Enter add sibling · Del delete · drag onto a row/node to re-parent · L1–L6 WBS, L7 deliverables (can hang off any level) · select a deliverable to tag milestones</div>`;
 }
@@ -2089,6 +2089,7 @@ async function run(act, a) {
     }
     case 'tog': p.collapsed[id] ? delete p.collapsed[id] : p.collapsed[id] = 1; break;
     case 'exp': p.collapsed = {}; break;
+    case 'colall': p.collapsed = Object.fromEntries(s.nodes.filter(n => n.t === 'w' && s.nodes.some(k => k.p === n.id)).map(n => [n.id, 1])); break;
     case 'hided': p.hideD = !p.hideD; { const c = cur(p); if (c && !showN(p, c)) p.sel = null; } break;
     case 'addc': return addChild(p);
     case 'adds': return addSib(p);
