@@ -931,8 +931,11 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert(p.ev('wbsHTML(S.panes[0], S.systems[0])').includes('All levels'), 'nothing folded reads All levels');
     step(-1); assert.equal(col(), 'c'); step(-1); assert.equal(col(), 'b'); step(-1); assert.equal(col(), 'a'); step(-1); assert.equal(col(), 'a', 'level 1 is the floor');
     step(1); assert.equal(col(), 'b'); assert(p.ev('wbsHTML(S.panes[0], S.systems[0])').includes('Level 2'));
-    p.ev(`S.panes[0].collapsed = {}; S.panes[0].sel = 'b'`); p.ev(`run('focus', ${A('x')})`);
-    assert.equal(col(), 'c', 'focus on b: its path (a, b) stays open, its children show, the rest folds');
+    p.ev(`S.systems[0].nodes.push({id:'z',p:'',t:'w',name:'Z'},{id:'y',p:'z',t:'w',name:'Y'}); S.panes[0].collapsed = {}; S.panes[0].sel = 'b'`); p.ev(`run('focus', ${A('x')})`);
+    assert.equal(col(), 'z', 'focus on b at the deepest level: b and everything under it show, only the unrelated Z folds');
+    step(-1); assert.equal(col(), 'c,z', 'stepper to level 3: the level 3 element under b folds');
+    step(-1); assert.equal(col(), 'b,c,z', 'level 2: b itself shows folded');
+    assert(p.ev('wbsHTML(S.panes[0], S.systems[0])').includes('Exit focus'));
     p.ev(`run('focus', ${A('x')})`); assert.equal(col(), '', 'Exit focus puts the folds back');
   });
 

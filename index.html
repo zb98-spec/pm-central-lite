@@ -596,20 +596,27 @@ const tagBox = (p) => {
 // WBS depth: "level N" shows WBS levels 1 to N (the elements at level N are folded). The stepper and Focus work on the tree and the diagram alike.
 const wbsMaxLv = s => { const I = info(s.nodes); return Math.max(1, ...s.nodes.filter(n => n.t === 'w' && (I.kids[n.id] || []).length).map(n => I.lvl[n.id] + 1)); };
 const wbsLevel = (p, s) => { const have = Object.keys(p.collapsed || {}).filter(k => p.collapsed[k]).sort().join(); for (let L = 1; L <= wbsMaxLv(s); L++) if (collapseIds(s.nodes, L).sort().join() === have) return L; return null; };
-const lvLabel = (p, s) => { const L = wbsLevel(p, s); return L === null ? 'Custom' : L === wbsMaxLv(s) && !Object.keys(p.collapsed || {}).length ? 'All levels' : 'Level ' + L; };
+const lvLabel = (p, s) => { if (p.focusBack) return 'Level ' + p.focusLv; const L = wbsLevel(p, s); return L === null ? 'Custom' : L === wbsMaxLv(s) && !Object.keys(p.collapsed || {}).length ? 'All levels' : 'Level ' + L; };
 function lvStep(p, s, dir) {
   const max = wbsMaxLv(s), I = info(s.nodes);
+  if (p.focusBack) { p.focusLv = Math.max(1, Math.min(max, p.focusLv + dir)); return applyFocus(p, s); } // in focus the stepper sets how deep the focused item shows
   let cur = wbsLevel(p, s) ?? Math.max(1, ...visible(p, I).filter(([n]) => n.t === 'w').map(([n]) => I.lvl[n.id])); // custom: start from the deepest level on show
   const L = Math.max(1, Math.min(max, cur + dir));
   p.collapsed = Object.fromEntries(collapseIds(s.nodes, L).map(x => [x, 1])); delete p.focusBack;
 }
-// Focus: fold everything except the selected item, its path to the root and its children; the old folds come back with Exit focus
+// Focus: show the selected item, its path to the root and everything under it down to the stepper level; fold the rest. Exit focus brings the old folds back.
+function applyFocus(p, s) {
+  const I = info(s.nodes), id = p.focusId, path = new Set(), sub = new Set(), L = p.focusLv;
+  for (let q = s.nodes.find(x => x.id === id)?.p; q; q = s.nodes.find(x => x.id === q)?.p) path.add(q);
+  const down = x => (I.kids[x] || []).forEach(k => { sub.add(k.id); down(k.id); }); down(id);
+  p.collapsed = Object.fromEntries(s.nodes.filter(n => n.t === 'w' && (I.kids[n.id] || []).length && !path.has(n.id) && (n.id === id || sub.has(n.id) ? I.lvl[n.id] >= L : true)).map(n => [n.id, 1]));
+}
 function wbsFocus(p, s) {
-  if (p.focusBack) { p.collapsed = p.focusBack; delete p.focusBack; return; }
+  if (p.focusBack) { p.collapsed = p.focusBack; delete p.focusBack; delete p.focusId; delete p.focusLv; return; }
   const c = cur(p); if (!c) return;
-  const keep = new Set([c.id]); for (let q = c.p; q; q = s.nodes.find(x => x.id === q)?.p) keep.add(q);
-  p.focusBack = { ...p.collapsed };
-  p.collapsed = Object.fromEntries(s.nodes.filter(n => n.t === 'w' && s.nodes.some(k => k.p === n.id) && !keep.has(n.id)).map(n => [n.id, 1]));
+  const I = info(s.nodes);
+  p.focusLv = wbsLevel(p, s) ?? Math.max(1, ...visible(p, I).filter(([n]) => n.t === 'w').map(([n]) => I.lvl[n.id]));
+  p.focusBack = { ...p.collapsed }; p.focusId = c.id; applyFocus(p, s);
 }
 function wbsHTML(p, s) {
   const I = info(s.nodes), B = badges(s);
@@ -617,7 +624,7 @@ function wbsHTML(p, s) {
     <button data-act="view" data-v="tree" ${p.view === 'tree' ? 'style="background:var(--k12)"' : ''}>Tree</button>
     <button data-act="view" data-v="map" ${p.view === 'map' ? 'style="background:var(--k12)"' : ''}>Diagram</button>
     <span>|</span><button data-act="addc">+ Child</button><button data-act="addd">+ Deliverable</button>
-    <span>|</span><button data-act="exp">Expand all</button><button data-act="colall" title="Collapses every WBS element that has children">Collapse all</button><span>|</span><span class="seg" title="Fold or open the WBS one level at a time, in the tree and the diagram ( [ and ] )"><button data-act="lvstep" data-v="-1">−</button><button class="lvnow" style="cursor:default;min-width:78px">${lvLabel(p, s)}</button><button data-act="lvstep" data-v="1">+</button></span><button data-act="focus" class="${p.focusBack ? 'on' : ''}" title="Fold away everything except the selected item, its path to the root and its children; press again to go back">${p.focusBack ? 'Exit focus' : 'Focus on selection'}</button><button data-act="hided" style="${p.hideD ? 'background:var(--k12)' : ''}" title="Hides deliverables on this WBS page (the Deliverables tab is not affected)">${p.hideD ? 'Show deliverables' : 'Hide deliverables'}</button>${p.view === 'tree' ? `<button data-act="sum" style="${p.nosum ? '' : 'background:var(--k12)'}">Summary</button><button data-act="shared" style="${p.shared ? 'background:var(--k12)' : ''}">One root for all systems</button>` : `<button data-act="stack" style="${p.stack ? 'background:var(--k12)' : ''}">Stack all systems</button>`}
+    <span>|</span><button data-act="exp">Expand all</button><button data-act="colall" title="Collapses every WBS element that has children">Collapse all</button><span>|</span><span class="seg" title="Fold or open the WBS one level at a time, in the tree and the diagram ( [ and ] )"><button data-act="lvstep" data-v="-1">−</button><button class="lvnow" style="cursor:default;min-width:78px">${lvLabel(p, s)}</button><button data-act="lvstep" data-v="1">+</button></span><button data-act="focus" class="${p.focusBack ? 'on' : ''}" title="Show only the selected item, its path to the root and everything under it down to the stepper level; press again to go back">${p.focusBack ? 'Exit focus' : 'Focus on selection'}</button><button data-act="hided" style="${p.hideD ? 'background:var(--k12)' : ''}" title="Hides deliverables on this WBS page (the Deliverables tab is not affected)">${p.hideD ? 'Show deliverables' : 'Hide deliverables'}</button>${p.view === 'tree' ? `<button data-act="sum" style="${p.nosum ? '' : 'background:var(--k12)'}">Summary</button><button data-act="shared" style="${p.shared ? 'background:var(--k12)' : ''}">One root for all systems</button>` : `<button data-act="stack" style="${p.stack ? 'background:var(--k12)' : ''}">Stack all systems</button>`}
     <span>|</span>${tagBox(p)}</div>
     <div class="bodyrow"><div class="wrap" tabindex="0">${p.view === 'tree' ? treeHTML(p, s, I, B) : mapHTML(p, s, I, B)}</div>${p.view === 'tree' && !p.shared && !p.nosum ? summaryHTML(p, s, I) : ''}</div>
     <div class="hint">↑↓←→ move · F2/Enter rename · Tab add child · Shift+Enter add sibling · Del delete · drag onto a row/node to re-parent · L1–L6 WBS, L7 deliverables (can hang off any level) · select a deliverable to tag milestones</div>`;
