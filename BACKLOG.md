@@ -38,6 +38,8 @@
 23. [ ] Scope: Scope and Acceptance criteria fields on WBS elements and deliverables (no schema change)
 24. [ ] Scope: require a note on baseline approval, pre-filled with the changed items so reasons can be typed
 25. [ ] Scope: list elements with no deliverables, owner or acceptance criteria
+26. [ ] Risk cards: trigger, response type and last-reviewed date, shown in the weekly check
+27. [ ] Changes: a reason, impact and approver on each change (extends the report's reasons)
 1. [x] Contracts tab (shipped in v0.10.0, feature/contracts-tab): per-system contracts, contract deliverables with contracted dates, reporting frequency and next report due, links to WBS elements and deliverables (DEV_PLAN_2026-12-19 steps 5-6)
 3. [x] Overview tab (shipped in v0.10.0, feature/overview-tab): status summary by milestone/system/Level 2, top 10 not updated, upcoming 30 days (DEV_PLAN_2026-12-19 step 3)
 7. [x] Resource pool / org chart (shipped in v0.10.0, feature/resource-pool): Resources tab, type-ahead person fields, reassign, sign-off role clash flag; typed names become people in the schema-7 migration
@@ -104,7 +106,7 @@
 19. [x] Contracts tab: answered 2026-12-19 (DEV_PLAN_2026-12-19)
 20. [ ] Future 1: in-app chat: provide an API key source and approve the cost?
 21. [ ] Future 2: embedded terminal: scope and whether it is wanted now?
-22. [ ] Schedule feature: merge feature/risk-cards (not the older branches, ERROR_LOG #63), then ship when ready (schema 8)
+22. [ ] Schedule and Guide features: merge feature/guide-sidebar (it contains feature/risk-cards; not the older branches, ERROR_LOG #63), then ship when ready (schema 8)
 23. [ ] Schedule feature: run it in the Electron app on the Mac and Windows, and try the decide-by import with a real P6 or Project file
 24. [ ] Schedule dev plan: check the assumptions under Questions to confirm
 25. [ ] Risk limits: Low under $50k and 5 working days, High over $250k or 20 days are placeholders; is 80% the confidence level?
