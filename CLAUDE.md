@@ -42,6 +42,8 @@ Storage (schema 8, `store.js`; `plan` is one JSON value in `meta`, and 7 -> 8 on
 
 `guide?: {statusDate?: YYYY-MM-DD, summary?, summaryDate?, reasons?: {key: {text, was}} (why a key date or scope moved; `keyChanges`), skip?: {stepId: '1'}, log?: {YYYY-MM-DD: {seen?: {groupId: '1'}, done?: '1', open?: '5'}}, week?: {...}, month?: {...}}` = the Guide side bar's check history, keyed by day, the week's Monday, or the first of the month (`periodKey`; last 400 of each; `dailyItems`, `weeklyItems`, `monthlyItems` in `logic.js` work out the items) and steps marked not needed (the ticks themselves are worked out by `guideSteps` in `logic.js`, never stored). Kept in `meta`; no schema change.
 
+Settings (header button): project start per system (`cp.start`), status date (`guide.statusDate`), holidays (`plan.holidays`) and dark mode (browser localStorage, not data). Milestones by system (`msBySystem` in `logic.js`) is worked out from tagged deliverables, never stored; the milestone editor is the Edit milestones pop-up.
+
 ## Backlog
 Software tasks live in `BACKLOG.md` (checkbox list). Add/tick items there when asked; keep entries one line.
 

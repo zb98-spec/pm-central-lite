@@ -11,6 +11,20 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 
 3. [ ] Add the Level 1 and 2 schedule calculation to bench.js, then time it and the Schedule tab redraw on Mac and Windows
 
+### Checks to do after v0.12.0 (from the 2026-12-22 session)
+- [ ] Settings button: project start per system, status date, holidays (bad line keeps the pop-up open), dark mode inside it, Cancel changes nothing.
+- [ ] Milestones tab: Edit milestones pop-up (rename, target, description, goal, add, delete); the matrix is current after closing; the Schedule tab's Milestones view has the same button.
+- [ ] Milestones by system: each system's date and the Project row's named system match the tagging (latest finish of tagged deliverables; "met" only when all Complete).
+- [ ] WBS toolbar: Expand all / Collapse all are gone; the stepper and Focus work in the tree and the diagram.
+- [ ] Overview: the right-hand boxes' minimize buttons sit at their top left, all six meet in the middle.
+- [ ] Decide: milestone dates from tagged deliverables (built) or a milestone row per system lane on the Schedule tab.
+- [ ] Decide: more in Settings (a stored project finish, schedule logic options); today finish is worked out and working days are fixed Mon-Fri.
+- [ ] Guide steps 3-7 (P6 and Project import, system suggestions, templates, CSV/Excel import, autofill) are not built.
+- [ ] Open bugs ERROR_LOG #65-#68: accept or fix.
+- [ ] Windows: Schedule tab, both PDFs, drop card, Settings, Milestones views, header never run on Windows; run `npm run bench` there.
+- [ ] ERROR_LOG #24: start the app on a copy with schema 99; expect a readable error and a clean quit.
+- [ ] Clean up: delete the old DEV_PLAN_2026-12-22*.md files if not wanted, and the stale remote feature/* branches.
+
 ### Priority 1: baseline change tracking
 1. [ ] Performance: store baselines as changes from the previous baseline, not full copies. Schema change (ERROR_LOG #59): approve?
 
