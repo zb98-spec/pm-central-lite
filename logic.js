@@ -345,7 +345,7 @@ function validate(S) {
   checkPeople(S, bad);
   checkPlan(S.plan, bad);
   const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), ones = v => isObj(v) && Object.values(v).every(x => x === '1');
-  if (S.guide !== undefined && !(isObj(S.guide) && ones(S.guide.skip || {}) && isObj(S.guide.log || {}) && Object.entries(S.guide.log || {}).every(([d, e]) => isDate(d) && isObj(e) && ones(e.seen || {})))) bad.push('guide data is malformed');
+  if (S.guide !== undefined && !(isObj(S.guide) && ones(S.guide.skip || {}) && ['log', 'week', 'month'].every(k => isObj(S.guide[k] || {}) && Object.entries(S.guide[k] || {}).every(([d, e]) => isDate(d) && isObj(e) && ones(e.seen || {}))))) bad.push('guide data is malformed');
   return bad;
 }
 // cli.js set: a system or baseline whose file has no `changes` list keeps what is stored (approved changes match by rev);
@@ -1227,4 +1227,59 @@ function dailyItems(S, today) {
   const titles = { deliv: 'Deliverables due', actions: 'Mitigating actions due', cards: 'Risk and decision dates', citems: 'Contract deliverables due', reports: 'Contract reports due', handoffs: 'Interfaces due' };
   return Object.entries(titles).map(([id, title]) => ({ id, title, items: g[id].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)) }));
 }
-if (typeof module !== 'undefined') module.exports = { dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan };
+// The period a check belongs to: the day, the week's Monday or the first of the month
+const periodKey = (mode, today) => (mode === 'monthly' ? today.slice(0, 8) + '01' : mode === 'weekly' ? addDays(today, -((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7)) : today);
+const byDate = (a, b) => ((a.date || '') < (b.date || '') ? -1 : (a.date || '') > (b.date || '') ? 1 : 0);
+const grouped = (titles, g) => Object.entries(titles).map(([id, title]) => ({ id, title, items: g[id].sort(byDate) }));
+// Guide, weekly list: open deliverables in play and not updated this week, interfaces in the next 14 days (or forecast late), and every open card.
+function weeklyItems(S, today) {
+  const soon = addDays(today, 14), now = Date.parse(today + 'T12:00:00'), g = { status: [], handoffs: [], actions: [], cards: [] };
+  for (const s of S.systems || []) {
+    const byId = Object.fromEntries(s.nodes.map(n => [n.id, n]));
+    for (const n of s.nodes) {
+      if (n.t !== 'd' || n.status === 'Complete' || !notThisWeek(n.updated, now)) continue;
+      if (!(n.status === 'In progress' || (n.plannedStart && n.plannedStart <= addDays(today, 7)) || (n.plannedFinish && n.plannedFinish <= soon))) continue;
+      const st = statusOf(n);
+      g.status.push({ kind: st === 'Not started' ? 'start' : st === 'In progress' ? 'deliv' : 'hold', id: n.id, sys: s.id, name: n.name, who: personName(s, n.manager), where: s.name, date: n.plannedFinish || '', note: st });
+    }
+    for (const h of s.handoffs || []) {
+      if (h.status === 'Complete') continue;
+      const planned = handoffPlanned(h, byId), late = !!(h.need && planned > h.need);
+      if (late || (h.need && h.need <= soon)) g.handoffs.push({ id: h.id, sys: s.id, name: h.name || 'Interface', who: personName(s, h.toPerson), where: s.name, date: h.need || '', note: late ? `Forecast ${planned}, after need date` : '' });
+    }
+  }
+  const P = { ...emptyPlan(), ...(S.plan || {}) }, open = P.opps.filter(o => !o.archivedRev && !isClosed(o)), sc = open.length ? planSchedule(P) : null;
+  for (const o of open) {
+    const risk = o.kind === 'risk', { date } = decideInfo(P, o, sc, today);
+    g.cards.push({ id: o.id, name: o.name, who: o.owner || '', where: risk ? 'Risk' : 'Opportunity', date: date || '', note: `${o.status}${date ? '' : ', no date'}` });
+    if (risk) for (const m of o.actions || []) if (!m.done && m.due && m.due <= soon) g.actions.push({ id: m.id, sub: o.id, name: m.desc || 'Action', who: m.owner || '', where: o.name, date: m.due });
+  }
+  return grouped({ status: 'Deliverable status to update', handoffs: 'Interfaces: next 14 days', actions: 'Actions: next 14 days', cards: 'Review risks and opportunities' }, g);
+}
+// Guide, monthly list: contract reports due by month end, milestones late or due within 30 days, and changes waiting for a baseline.
+function monthlyItems(S, today) {
+  const g = { reports: [], miles: [], bases: [] };
+  const t = new Date(today + 'T00:00:00Z'), end = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+  for (const s of S.systems || []) {
+    for (const c of s.contracts || []) {
+      if (c.status === 'Closed' || c.status === 'On hold') continue;
+      const next = nextReport(c);
+      if (next && next <= end) g.reports.push({ id: c.id, sys: s.id, name: `${c.name || c.number || c.vendor || 'Contract'}: ${c.freq.toLowerCase()} report`, who: personName(s, c.pm), where: s.name, date: next });
+    }
+    const pending = s.baselines.length ? pendingOf(s).length : 0;
+    if (s.nodes.length && (pending || !s.baselines.length)) g.bases.push({ kind: 'base', id: s.id, sys: s.id, name: s.name, who: '', where: 'System baseline', note: s.baselines.length ? guidePlural(pending, 'change') : 'No baseline yet' });
+  }
+  for (const m of S.milestones || []) {
+    const f = msForecast(S, m);
+    const done = (S.systems || []).every(s => s.nodes.every(n => n.t !== 'd' || n.ms !== m.id || n.status === 'Complete')) && !!f.forecast;
+    if (!done && (f.late || (m.target && m.target <= addDays(today, 30)))) g.miles.push({ kind: 'ms', id: m.id, name: m.name, who: '', where: 'Milestone', date: m.target || '', note: f.late ? `Forecast ${f.forecast}, ${f.days} days after target` : `Target ${m.target}` });
+  }
+  const P = { ...emptyPlan(), ...(S.plan || {}) };
+  if (P.acts.length) {
+    const pending = P.baselines.length ? planPending(P).length : 0;
+    if (pending || !P.baselines.length) g.bases.push({ kind: 'pbase', id: 'plan', name: 'Level 1 and 2 schedule', who: '', where: 'Schedule baseline', note: P.baselines.length ? guidePlural(pending, 'change') : 'No baseline yet' });
+  }
+  return grouped({ reports: 'Contract reports this month', miles: 'Milestones late or due in 30 days', bases: 'Baselines to approve' }, g);
+}
+const checkItems = (mode, S, today) => ({ daily: dailyItems, weekly: weeklyItems, monthly: monthlyItems }[mode])(S, today);
+if (typeof module !== 'undefined') module.exports = { periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan };

@@ -859,7 +859,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     const tap = (act, ds) => p.ev(`run(${JSON.stringify(act)}, { closest: () => null, dataset: ${JSON.stringify(ds)} })`);
     const sid = p.state().systems[0].id;
     p.ev("S.systems[0].nodes.find(n => n.id === 'd1').plannedFinish = '2000-01-01'; commit(); setGuide(true); setGuideMode('daily')");
-    assert(p.ev('dailyHTML()').includes('days late'));
+    assert(p.ev("checkHTML('daily')").includes('days late'));
     await tap('gfix', { kind: 'deliv', id: 'd1', sys: sid, sub: '' });
     assert.equal(p.state().systems[0].nodes.find(n => n.id === 'd1').status, 'Complete');
     await tap('gday', {});
@@ -867,6 +867,17 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.equal(log.length, 1); assert.equal(log[0].done, '1');
     await tap('gseen', { id: 'deliv' }); await tap('gskip', { id: 'contracts' }); await tap('gskip', { id: 'contracts' });
     assert(p.state().guide.log, 'undoing a skipped step keeps the history');
+  });
+
+  await run('guide weekly and monthly lists keep their own history; status report builds', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const tap = (act, ds = {}) => p.ev(`run(${JSON.stringify(act)}, { closest: () => null, dataset: ${JSON.stringify(ds)} })`);
+    for (const m of ['weekly', 'monthly']) { p.ev(`setGuide(true); setGuideMode('${m}')`); assert(p.ev(`checkHTML('${m}')`).includes(`Guide: ${m} check`)); await tap('gday'); }
+    const g = p.state().guide;
+    assert.equal(Object.keys(g.week).length, 1); assert.equal(Object.keys(g.month).length, 1); assert(!g.log);
+    const html = p.ev('statusHTML(S, localDay())');
+    for (const h of ['Project status report', 'Milestones', 'Systems', 'Open risks', 'Open interfaces']) assert(html.includes(h), h);
+    assert(!html.includes('undefined') && !html.includes('NaN'));
   });
 
   finish();

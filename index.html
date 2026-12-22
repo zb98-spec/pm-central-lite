@@ -234,7 +234,7 @@ td input,td select{width:100%}
 #guide .st.ok .c{background:#177a37;border-color:#177a37;color:#fff}#guide .st.ok .t,#guide .st.skip .t{color:#667}
 #guide .st.now{background:#eaf1ff;border-color:#2f6df6}#guide .st small{display:block;color:#8a6100}
 #guide .gbtn{display:flex;gap:6px;margin:6px 0 2px;flex-wrap:wrap}
-#guide .gmode{display:flex;gap:6px;padding:6px 12px;border-bottom:1px solid #e3e6ec}#guide .gmode button.on{background:#1f2a44;color:#fff}
+#guide .gmode{display:flex;flex-wrap:wrap;gap:4px;padding:6px 12px;border-bottom:1px solid #e3e6ec}#guide .gmode button.on{background:#1f2a44;color:#fff}
 #guide .dh{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:12px 0 2px}#guide .dh h4{margin:0}#guide .dh button,#guide .di button{white-space:nowrap;flex:none}
 #guide .di{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #eceef3}
 #guide .di .t{flex:1;min-width:0;cursor:pointer}#guide .di small{display:block;color:#667}#guide .di small b{color:#b42318;font-weight:600}
@@ -1607,34 +1607,71 @@ function paneHTML(p) {
 let guideOpen = false, guideSel = null, guideMode = 'new';
 try { guideOpen = localStorage.getItem('pmcl.guide') === '1'; guideMode = localStorage.getItem('pmcl.guideMode') || 'new'; } catch {}
 function setGuideMode(m) { guideMode = m; try { localStorage.setItem('pmcl.guideMode', m); } catch {} }
+const GUIDE_MODES = [['new', 'New project'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']];
+const CHECKS = { daily: { log: 'log', title: 'daily check', done: 'Today is done', finish: 'today’s', label: d => shortDay(d) },
+  weekly: { log: 'week', title: 'weekly check', done: 'This week is done', finish: 'this week’s', label: d => `Week of ${shortDay(d)}` },
+  monthly: { log: 'month', title: 'monthly check', done: 'This month is done', finish: 'this month’s', label: d => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) } };
 const guideFrame = (title, body) => `<div class="gh"><span>${title}</span><button data-act="guide" title="Close">✕</button></div>
-  <div class="gmode">${[['new', 'New project'], ['daily', 'Daily']].map(([m, t]) => `<button data-act="gmode" data-id="${m}" class="${guideMode === m ? 'on' : ''}">${t}</button>`).join('')}</div>${body}`;
-const GUIDE_FIX = { deliv: 'Complete', actions: 'Done', citems: 'Delivered', reports: 'Received', handoffs: 'Complete' }; // cards are updated in their own dialog
+  <div class="gmode">${GUIDE_MODES.map(([m, t]) => `<button data-act="gmode" data-id="${m}" class="${guideMode === m ? 'on' : ''}">${t}</button>`).join('')}</div>${body}`;
+const GUIDE_FIX = { deliv: 'Complete', start: 'Start', actions: 'Done', citems: 'Delivered', reports: 'Received', handoffs: 'Complete' }; // the rest are updated on their own screen
 const shortDay = d => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-function dailyHTML() {
-  const today = localDay(), groups = dailyItems(S, today), log = S.guide?.log || {}, t = log[today] || {}, seen = t.seen || {};
+function checkHTML(mode) {
+  const M = CHECKS[mode], today = localDay(), key = periodKey(mode, today), groups = checkItems(mode, S, today), log = S.guide?.[M.log] || {}, t = log[key] || {}, seen = t.seen || {};
   const open = groups.reduce((n, x) => n + x.items.length, 0), checked = groups.filter(x => !x.items.length || seen[x.id]).length;
-  const late = d => { const n = Math.round((Date.parse(today) - Date.parse(d)) / 864e5); return n ? `<b>${n} day${n === 1 ? '' : 's'} late</b>` : '<b>due today</b>'; };
+  const when = d => { const n = Math.round((Date.parse(today) - Date.parse(d)) / 864e5); return n > 0 ? `<b>${n} day${n === 1 ? '' : 's'} late</b>` : n ? `due ${shortDay(d)}` : '<b>due today</b>'; };
   const rows = groups.map(x => {
     const head = `<div class="dh"><h4>${x.title}${x.items.length ? ` (${x.items.length})` : ''}</h4>${x.items.length ? `<button data-act="gseen" data-id="${x.id}">${seen[x.id] ? '✓ Checked' : 'Mark checked'}</button>` : ''}</div>`;
-    const data = i => `data-kind="${x.id}" data-id="${i.id}" data-sys="${i.sys || ''}" data-sub="${i.sub || ''}"`;
-    return head + (x.items.map(i => `<div class="di"><span class="t" data-act="gopen" ${data(i)} title="Open">${esc(i.name)}<small>${late(i.date)} · ${esc([i.where, i.who].filter(Boolean).join(' · '))}</small></span>${GUIDE_FIX[x.id] ? `<button data-act="gfix" ${data(i)}>${GUIDE_FIX[x.id]}</button>` : ''}</div>`).join('') || '<div class="none">✓ Nothing due</div>');
+    return head + (x.items.map(i => {
+      const kind = i.kind || x.id, data = `data-kind="${kind}" data-id="${i.id}" data-sys="${i.sys || ''}" data-sub="${i.sub || ''}"`;
+      const sub = [i.date ? when(i.date) : '', ...[i.note, i.where, i.who].filter(Boolean).map(esc)].filter(Boolean).join(' · ');
+      return `<div class="di"><span class="t" data-act="gopen" ${data} title="Open">${esc(i.name)}<small>${sub}</small></span>${GUIDE_FIX[kind] ? `<button data-act="gfix" ${data}>${GUIDE_FIX[kind]}</button>` : ''}</div>`;
+    }).join('') || '<div class="none">✓ Nothing due</div>');
   }).join('');
   const past = Object.keys(log).filter(d => log[d].done).sort().reverse().slice(0, 7);
-  return guideFrame('Guide: daily check', `<div class="gsum">${shortDay(today)} · ${open} open item${open === 1 ? '' : 's'} · ${checked} of ${groups.length} groups checked<div class="gbar"><i style="width:${Math.round(100 * checked / groups.length)}%"></i></div></div>
+  return guideFrame(`Guide: ${M.title}`, `<div class="gsum">${M.label(key)} · ${open} open item${open === 1 ? '' : 's'} · ${checked} of ${groups.length} groups checked<div class="gbar"><i style="width:${Math.round(100 * checked / groups.length)}%"></i></div></div>
     <div class="gbody">${rows}
-    <div class="gbtn"><button data-act="gday" ${checked === groups.length && !t.done ? '' : 'disabled'}>${t.done ? '✓ Today is done' : 'Finish today’s check'}</button></div>
-    <h4>History</h4>${past.map(d => `<div class="di"><span>${shortDay(d)}</span><span class="lv">${esc(log[d].open || '0')} left open</span></div>`).join('') || '<div class="lv" style="margin:0">No checks finished yet.</div>'}</div>`);
+    <div class="gbtn"><button data-act="gday" ${checked === groups.length && !t.done ? '' : 'disabled'}>${t.done ? `✓ ${M.done}` : `Finish ${M.finish} check`}</button><button data-act="gpdf">Status report PDF</button></div>
+    <h4>History</h4>${past.map(d => `<div class="di"><span>${M.label(d)}</span><span class="lv">${esc(log[d].open || '0')} left open</span></div>`).join('') || '<div class="lv" style="margin:0">No checks finished yet.</div>'}</div>`);
 }
-// Today's entry in the check history (kept with the project data); only the last 400 days are kept
-function dayEntry() {
-  const log = ((S.guide ||= {}).log ||= {}), today = localDay();
+// This period's entry in the check history (kept with the project data); only the last 400 entries of each list are kept
+function periodEntry(mode) {
+  const log = ((S.guide ||= {})[CHECKS[mode].log] ||= {});
   for (const d of Object.keys(log).sort().slice(0, -400)) delete log[d];
-  return (log[today] ||= {});
+  return (log[periodKey(mode, localDay())] ||= {});
+}
+// ---- Status report: one document for people outside the app, printed through the same PDF path as the schedule ----
+function statusHTML(S, today) {
+  const items = ovItems(S, {}), from = addDays(today, -30), to = addDays(today, 30), P = { ...emptyPlan(), ...(S.plan || {}) };
+  const day = d => (d ? schDate(d) : '—'), isDone = x => x.n.status === 'Complete';
+  const table = (title, heads, rows, none) => `<h2>${title}</h2>${rows.length ? `<table><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : `<p>${none}</p>`}`;
+  const late = items.filter(x => isOverdue(x.n, today)), miles = [...(S.milestones || [])].sort((a, b) => (a.target || '9').localeCompare(b.target || '9')).map(m => ({ m, ...msForecast(S, m) }));
+  const sc = P.acts.length ? planSchedule(P) : null, cards = P.opps.filter(o => !o.archivedRev && !isClosed(o)).map(o => ({ o, d: decideInfo(P, o, sc || planSchedule(P), today).date }));
+  const risks = cards.filter(c => c.o.kind === 'risk'), opps = cards.filter(c => c.o.kind !== 'risk');
+  const tiles = [[`${items.filter(isDone).length} of ${items.length}`, 'deliverables complete'], [late.length, 'overdue'], [miles.filter(m => m.late).length, 'milestones forecast late'], [risks.length, 'open risks'], [opps.length, 'open opportunities']];
+  const soon = items.filter(x => !isDone(x) && x.n.plannedFinish && x.n.plannedFinish <= to).sort((a, b) => a.n.plannedFinish.localeCompare(b.n.plannedFinish));
+  const deliv = x => [esc(`${x.code} ${x.n.name}`), esc(x.s.name), esc(personName(x.s, x.n.manager) || '—'), statusOf(x.n)];
+  const handoffs = S.systems.flatMap(s => { const byId = Object.fromEntries(s.nodes.map(n => [n.id, n])); return (s.handoffs || []).filter(h => h.status !== 'Complete').map(h => ({ h, s, planned: handoffPlanned(h, byId) })); })
+    .sort((a, b) => (a.h.need || '9').localeCompare(b.h.need || '9'));
+  return `<!doctype html><meta charset="utf-8"><title>Status report</title><style>
+    @page{size:11in 8.5in;margin:.5in}
+    body{margin:0;font:11px system-ui,sans-serif;color:#1f2430;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    h1{font-size:18px;margin:0;border-bottom:3px solid #1f2a44;padding-bottom:4px}h2{font-size:13px;margin:14px 0 4px;break-after:avoid}p{margin:2px 0}
+    .tiles{display:flex;gap:8px;margin-top:8px}.tiles div{flex:1;background:#eef1f6;padding:6px 8px}.tiles b{display:block;font-size:17px}
+    table{border-collapse:collapse;width:100%}th,td{border:1px solid #d5d8e0;padding:3px 6px;text-align:left;vertical-align:top}th{background:#1f2a44;color:#fff}tr{break-inside:avoid}.late{color:#b42318;font-weight:700}
+  </style><h1>Project status report, ${schDate(today)}</h1><div class="tiles">${tiles.map(([n, t]) => `<div><b>${n}</b>${t}</div>`).join('')}</div>
+  ${table('Milestones', ['Milestone', 'Target', 'Forecast', 'Variance'], miles.map(m => [esc(m.m.name), day(m.m.target), day(m.forecast), m.days === null ? '—' : m.late ? `<span class="late">${m.days} days late</span>` : 'On time']), 'No milestones.')}
+  ${table('Systems', ['System', 'Deliverables', ...STATUS_BUCKETS, 'Overdue', 'Changes since baseline'], S.systems.map(s => { const x = items.filter(i => i.s.id === s.id); return [esc(s.name), x.length, ...STATUS_BUCKETS.map(b => x.filter(i => statusOf(i.n) === b).length), x.filter(i => isOverdue(i.n, today)).length, s.baselines.length ? pendingOf(s).length : 'No baseline']; }), 'No systems.')}
+  ${sc ? table(`Level 1 schedule (completion ${day(sc.finish)})`, ['Milestone', 'Date', 'Since last baseline'], majorMilestones(P, sc, P.baselines.at(-1)).map(m => [esc(m.name), day(m.date), m.dateChange === undefined ? '—' : m.dateChange ? `${Math.abs(m.dateChange)} working days ${m.dateChange > 0 ? 'later' : 'earlier'}` : 'No change']), 'No Level 1 milestones.') : ''}
+  ${table('Completed in the last 30 days', ['Deliverable', 'System', 'Manager', 'Status', 'Finished'], items.filter(x => isDone(x) && x.n.actualFinish >= from).sort((a, b) => a.n.actualFinish.localeCompare(b.n.actualFinish)).map(x => [...deliv(x), day(x.n.actualFinish)]), 'None.')}
+  ${table('Overdue and due in the next 30 days', ['Deliverable', 'System', 'Manager', 'Status', 'Planned finish'], soon.map(x => [...deliv(x), isOverdue(x.n, today) ? `<span class="late">${day(x.n.plannedFinish)}</span>` : day(x.n.plannedFinish)]), 'None.')}
+  ${table('Open risks', ['Risk', 'Status', 'Owner', 'Likelihood', 'Cost if realized', 'Expected by', 'Open actions'], risks.map(({ o, d }) => [esc(o.name), esc(o.status), esc(o.owner || '—'), likeText(o), rangeText(o), day(d), (o.actions || []).filter(m => !m.done).map(m => `${esc(m.desc || 'Action')}${m.due ? ` (${m.due < today ? 'overdue ' : ''}${day(m.due)})` : ''}`).join('<br>') || '—']), 'None open.')}
+  ${table('Open opportunities', ['Opportunity', 'Status', 'Owner', 'Cost', 'Decide by'], opps.map(({ o, d }) => [esc(o.name), esc(o.status), esc(o.owner || '—'), o.cost === undefined ? '—' : money(o.cost), day(d)]), 'None open.')}
+  ${table('Contract items overdue or due in 30 days', ['Item', 'System', 'Due', 'Note'], ovContractUpcoming(S, {}, today).sort((a, b) => a.date.localeCompare(b.date)).map(e => [esc(e.label), esc(e.sys.name), e.overdue ? `<span class="late">${day(e.date)}</span>` : day(e.date), esc(e.detail)]), 'None.')}
+  ${table('Open interfaces', ['Interface', 'System', 'Need date', 'Planned'], handoffs.map(({ h, s, planned }) => [esc(h.name || 'Interface'), esc(s.name), h.need && h.need < today ? `<span class="late">${day(h.need)}</span>` : day(h.need), planned && h.need && planned > h.need ? `<span class="late">${day(planned)}</span>` : day(planned)]), 'None open.')}`;
 }
 function setGuide(open) { guideOpen = open; try { localStorage.setItem('pmcl.guide', open ? '1' : ''); } catch {} }
 function guideHTML() {
-  if (guideMode === 'daily') return dailyHTML();
+  if (CHECKS[guideMode]) return checkHTML(guideMode);
   const skip = S.guide?.skip || {}, steps = guideSteps(S), settled = x => x.done || skip[x.id];
   const n = steps.filter(settled).length, open = steps.find(x => x.id === guideSel) || steps.find(x => !settled(x));
   let phase = '';
@@ -1738,11 +1775,12 @@ async function run(act, a) {
       guideSel = skip[id] ? null : id; break;
     }
     case 'gmode': setGuideMode(id); break;
-    case 'gseen': { const e = dayEntry(), seen = (e.seen ||= {}); seen[id] ? delete seen[id] : (seen[id] = '1'); break; }
-    case 'gday': { const e = dayEntry(); e.done = '1'; e.open = String(dailyItems(S, localDay()).reduce((n, x) => n + x.items.length, 0)); break; }
+    case 'gseen': { const e = periodEntry(guideMode), seen = (e.seen ||= {}); seen[id] ? delete seen[id] : (seen[id] = '1'); break; }
+    case 'gday': { const e = periodEntry(guideMode); e.done = '1'; e.open = String(checkItems(guideMode, S, localDay()).reduce((n, x) => n + x.items.length, 0)); break; }
+    case 'gpdf': { const today = localDay(); return Promise.resolve(io.exportPdf(`status-${today}.pdf`, statusHTML(S, today), 'letter')).catch(e => alert('The PDF was not made: ' + e.message)); }
     case 'gfix': { // the one-tap update for a late item; Undo takes it back
       const { kind, sys, sub } = a.dataset, sy = S.systems.find(x => x.id === sys), today = localDay();
-      if (kind === 'deliv') { const n = sy?.nodes.find(x => x.id === id); if (n) n.status = 'Complete'; }
+      if (kind === 'deliv' || kind === 'start') { const n = sy?.nodes.find(x => x.id === id); if (n) n.status = kind === 'start' ? 'In progress' : 'Complete'; }
       else if (kind === 'actions') { const m = plan().opps.find(o => o.id === sub)?.actions?.find(x => x.id === id); if (m) m.done = true; }
       else if (kind === 'citems') { const it = sy?.contracts?.find(c => c.id === sub)?.items?.find(x => x.id === id); if (it) it.done = today; }
       else if (kind === 'reports') { const c = sy?.contracts?.find(x => x.id === id); if (c) c.lastReport = today; }
@@ -1753,9 +1791,11 @@ async function run(act, a) {
       const { kind, sys } = a.dataset, q = S.panes[S.fp || 0] || S.panes[0];
       if (kind === 'cards') return openOppCard(id);
       if (kind === 'actions') return openOppCard(a.dataset.sub);
+      if (kind === 'ms' || kind === 'pbase') { S.tab = kind === 'ms' ? 'ms' : 'sch'; break; }
+      const deliv = ['deliv', 'start', 'hold'].includes(kind);
       q.sys = sys; q.sel = null;
-      S.tab = kind === 'deliv' ? 'del' : kind === 'handoffs' ? 'if' : 'ct';
-      if (kind === 'deliv') { q.sel = id; commit(); const n = sysOf(q).nodes.find(x => x.id === id); return n && openCard(q, n); }
+      S.tab = deliv ? 'del' : kind === 'handoffs' ? 'if' : kind === 'base' ? 'base' : 'ct';
+      if (deliv) { q.sel = id; commit(); const n = sysOf(q).nodes.find(x => x.id === id); return n && openCard(q, n); }
       break;
     }
     case 'ggo': {

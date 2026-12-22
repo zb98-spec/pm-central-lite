@@ -1077,6 +1077,24 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   S.guide = { log: { yesterday: {} } };
   assert(validate(S).includes('guide data is malformed'));
 }
+{ // Guide weekly and monthly lists
+  const { periodKey, weeklyItems, monthlyItems, validate } = require('./logic.js');
+  assert.strictEqual(periodKey('weekly', '2027-01-10'), '2027-01-04'); // a Sunday belongs to the week of the Monday before
+  assert.strictEqual(periodKey('weekly', '2027-01-04'), '2027-01-04');
+  assert.strictEqual(periodKey('monthly', '2027-01-10'), '2027-01-01');
+  const S = { milestones: [{ id: 'm1', name: 'M', target: '2027-01-20' }, { id: 'm2', name: 'Far', target: '2027-06-01' }], systems: [{ id: 's1', name: 'Fuel gas', baselines: [], changes: [],
+    nodes: [{ id: 'd1', p: '', t: 'd', name: 'Soon', plannedFinish: '2027-01-20' }, { id: 'd2', p: '', t: 'd', name: 'Far', plannedFinish: '2027-03-01', ms: 'm1' },
+      { id: 'd3', p: '', t: 'd', name: 'Running', status: 'In progress' }, { id: 'd4', p: '', t: 'd', name: 'Fresh', status: 'In progress', updated: '2027-01-10T10:00:00' }],
+    contracts: [{ id: 'c1', freq: 'Monthly', lastReport: '2026-12-30' }, { id: 'c2', freq: 'Quarterly', lastReport: '2026-12-30' }],
+    handoffs: [{ id: 'h1', need: '2027-01-20' }, { id: 'h2', need: '2027-02-20', links: ['d2'] }, { id: 'h3', need: '2027-04-20' }] }] };
+  const ids = list => Object.fromEntries(list.map(x => [x.id, x.items.map(i => i.id)]));
+  assert.deepStrictEqual(ids(weeklyItems(S, '2027-01-10')), { status: ['d3', 'd1'], handoffs: ['h1', 'h2'], actions: [], cards: [] });
+  assert.deepStrictEqual(ids(monthlyItems(S, '2027-01-10')), { reports: ['c1'], miles: ['m1'], bases: ['s1'] });
+  S.guide = { week: { '2027-01-04': { seen: { status: '1' } } }, month: { '2027-01-01': {} } };
+  assert(!validate(S).includes('guide data is malformed'));
+  S.guide = { month: { jan: {} } };
+  assert(validate(S).includes('guide data is malformed'));
+}
 console.log('all tests passed');
 
 { // risk cards: same store as opportunities, but they cost time; realizing one applies it, mitigating one does not

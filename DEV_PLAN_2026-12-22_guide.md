@@ -16,6 +16,7 @@ Release 1 build steps (each confirmed before the next):
 - [ ] 7. Autofill rules and quick forms
 
 Pulled forward from release 4 (asked Dec 22):
-- [ ] Daily checklist in the side bar (`dailyItems` in `logic.js`), one-tap updates and check history; built, waiting for confirmation. Weekly and monthly lists, status PDF and messages are still to come.
+- [ ] Daily checklist in the side bar (`dailyItems` in `logic.js`), one-tap updates and check history; built, waiting for confirmation. Messages and period-to-period status history are still to come.
+- [ ] Weekly and monthly lists and the status report PDF (`weeklyItems`, `monthlyItems` in `logic.js`; `statusHTML` in `index.html`); built, waiting for confirmation.
 
 Imports (steps 3 and 6) are on hold at your request.
