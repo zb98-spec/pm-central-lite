@@ -724,6 +724,21 @@ function msForecast(S, m) {
   return { forecast: f, late: !!(f && m.target && f > m.target), days: f && m.target ? Math.round((Date.parse(f) - Date.parse(m.target)) / 864e5) : null };
 }
 
+// Every system meets the same milestones on its own dates. A system's date for a milestone is the latest finish of its deliverables tagged with it
+// (finishOf); it has met it when all of them are Complete. The project meets it when the last system does. cells[j] / project[j] follow S.milestones.
+function msBySystem(S) {
+  const ms = S.milestones || [], gap = (t, f) => (t && f ? Math.round((Date.parse(f) - Date.parse(t)) / 864e5) : null);
+  const rows = (S.systems || []).map(sys => ({ sys, cells: ms.map(m => {
+    const d = sys.nodes.filter(n => n.t === 'd' && n.ms === m.id), forecast = d.map(finishOf).filter(Boolean).sort().at(-1) || '', nDone = d.filter(n => n.status === 'Complete').length;
+    return { n: d.length, nDone, forecast, done: d.length > 0 && nDone === d.length, days: gap(m.target, forecast) };
+  }) }));
+  const project = ms.map((m, j) => {
+    const cs = rows.map(r => r.cells[j]).filter(c => c.n), forecast = cs.map(c => c.forecast).filter(Boolean).sort().at(-1) || '';
+    return { n: cs.length, forecast, done: cs.length > 0 && cs.every(c => c.done), days: gap(m.target, forecast), by: (forecast && rows.find(r => r.cells[j].forecast === forecast)?.sys.name) || '' };
+  });
+  return { ms, rows, project };
+}
+
 // ---- Level 1 and 2 schedule (DEV_PLAN_2026-12-22): its own activities and ties, apart from the system WBS. ----
 // Working-day calendar, Mon-Fri less the holidays. Working days are numbered, so adding or comparing is arithmetic, not a day-by-day walk.
 // at(d) = number of the first working day on or after d; upTo(d) = of the last one on or before d; date(i) = the date of working day i.
@@ -1448,4 +1463,4 @@ function monthlyItems(S, today) {
   return grouped({ reports: 'Contract reports this month', miles: 'Milestones late or due in 30 days', bases: 'Changes since baseline' }, g);
 }
 const checkItems = (mode, S, today) => ({ daily: dailyItems, weekly: weeklyItems, monthly: monthlyItems }[mode])(S, today);
-if (typeof module !== 'undefined') module.exports = { statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan , flowOf, personTasks, compareRevs, changeType, CHANGE_TYPES, itemHistory, restoreFrom};
+if (typeof module !== 'undefined') module.exports = { statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan , flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom};

@@ -931,6 +931,15 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.deepEqual(Object.keys(p.ev('S.panes[0].collapsed')), ['b'], 'to level 2: the level 2 element is collapsed, so levels 1 and 2 show');
   });
 
+  await run('milestones by system: matrix, swimlane and dot plot, with the project as the last system', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.milestones = [{id:'m1', name:'M1', target:'2027-03-01'}]; S.systems[0].nodes = [{id:'x', p:'', t:'d', name:'X', ms:'m1', plannedFinish:'2027-03-10', status:'In progress'}]; S.panes[0].msv = 'matrix'`);
+    let h = p.ev('msByHTML(S.panes[0])');
+    assert(h.includes('<table class="msxt">') && h.includes('9 days late') && h.includes('Project (last system)'), 'the matrix shows the system and the project row');
+    for (const v of ['lane', 'dots']) { p.ev(`S.panes[0].msv = '${v}'`); h = p.ev('msByHTML(S.panes[0])'); assert(h.includes('<svg') && h.includes('<title>'), v + ' draws'); }
+    p.ev(`S.tab = 'sch'; S.plan = emptyPlan(); S.panes[0].sch = { closed: {}, view: 'ms' }`); assert(p.ev('schHTML(S.panes[0])').includes('Milestones by system'), 'the Schedule tab has the same view');
+  });
+
   await run('guide: Project Setup Complete shows only when every step is settled, and hides the New project list', async () => {
     const p = await loadPage({ loaded: sample() });
     p.ev(`guideMode = 'new'; setGuide(true); renderGuide()`);

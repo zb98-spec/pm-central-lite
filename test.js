@@ -1258,3 +1258,19 @@ console.log('all tests passed');
   assert.equal(changeType(e('changed', 'dur')), 'schedule'); assert.equal(changeType(e('changed', 'plannedFinish')), 'schedule'); assert.equal(changeType(e('changed', 'status')), 'schedule');
   assert.equal(changeType(e('changed', 'value')), 'budget'); assert.equal(changeType(e('changed', 'riskLevel')), 'risk');
 }
+
+// msBySystem: each system's date for a milestone, and the project's (the last system)
+{
+  const { msBySystem } = require('./logic.js');
+  const D = (id, ms, f, status) => ({ id, p: '', t: 'd', name: id, ms, plannedFinish: f, status });
+  const S = { milestones: [{ id: 'm1', name: 'M1', target: '2027-03-01' }, { id: 'm2', name: 'M2' }], systems: [
+    { id: 'a', name: 'A', nodes: [D('a1', 'm1', '2027-02-20', 'Complete'), D('a2', 'm1', '2027-02-26', 'Complete')] },
+    { id: 'b', name: 'B', nodes: [D('b1', 'm1', '2027-03-10', 'In progress'), D('b2', 'm1', '2027-03-05', 'Complete'), D('b3', 'm2', '2027-05-01')] },
+    { id: 'c', name: 'C', nodes: [] }] };
+  const r = msBySystem(S);
+  assert.deepEqual([r.rows[0].cells[0].forecast, r.rows[0].cells[0].done, r.rows[0].cells[0].days], ['2027-02-26', true, -3]);
+  assert.deepEqual([r.rows[1].cells[0].forecast, r.rows[1].cells[0].done, r.rows[1].cells[0].days, r.rows[1].cells[0].nDone], ['2027-03-10', false, 9, 1]);
+  assert.equal(r.rows[2].cells[0].n, 0, 'a system with nothing tagged has no date');
+  assert.deepEqual([r.project[0].forecast, r.project[0].by, r.project[0].days, r.project[0].done], ['2027-03-10', 'B', 9, false], 'the project meets it when the last system does');
+  assert.equal(r.project[1].days, null, 'no target: no variance');
+}
