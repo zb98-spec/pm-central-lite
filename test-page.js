@@ -891,8 +891,8 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert(p.ev('schHTML(S.panes[0])').includes('Critical path to…'));
     p.ev(`S.panes[0].sch = { closed: {}, cpto: 'm' }`);
     const h = p.ev('schHTML(S.panes[0])'); assert(h.includes('3 rows, 15 working days'), 'A, B and the milestone; C has float');
-    assert(p.ev(`$('#guide').classList.contains('closed')`), 'the Guide starts shut');
-    p.ev(`run('guide', ${A('x')})`); assert(!p.ev(`$('#guide').classList.contains('closed')`) && p.ev(`$('#gtab').classList.contains('open')`), 'the tab slides it open');
+    assert.equal(p.ev('guideOpen'), false, 'the Guide starts shut');
+    p.ev(`run('guide', ${A('x')})`); assert.equal(p.ev('guideOpen'), true, 'the tab opens it');
   });
 
   await run('guide: Project Setup Complete shows only when every step is settled, and hides the New project list', async () => {
