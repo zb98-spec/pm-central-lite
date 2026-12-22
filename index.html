@@ -109,7 +109,7 @@ td input,td select{width:100%}
 /* Overview: summary bar, four boxes split by navy bars, a full-width strip; fills the pane. Red = act, yellow = watch, green = fine. */
 .ovw{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px}
 .ovw .tb{border:0;padding:0}
-.osum{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #d5d8e0;border-radius:6px}
+.osum{flex:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid #d5d8e0;border-radius:6px}
 .osum>div{padding:6px 10px;border-left:1px solid #d5d8e0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;align-items:center}
 .osum>div:first-child{border-left:0}
 .osum .t{grid-column:1/3;font-size:12px;color:#667}
@@ -117,6 +117,7 @@ td input,td select{width:100%}
 .osum .l{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#889}
 .osum .l.r,.osum .R .tot{color:#b42318;font-weight:600}.osum .l.y,.osum .Y .tot{color:#6b5300;font-weight:600}.osum .l.g,.osum .G .tot{color:#177a37;font-weight:600}
 .oq{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 4px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 4px minmax(0,1fr);gap:8px}
+.oq.cards{grid-template-rows:minmax(200px,1fr) 4px minmax(200px,1fr) 4px minmax(200px,1fr);overflow:auto} /* a third row for schedule cards */
 .obar{border-radius:2px;background:#1f2a44}
 .osec{display:flex;flex-direction:column;min-height:0}
 .osec h4{flex:none;margin:0 0 6px;padding:6px 10px;border-radius:5px;font-size:14px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;background:#eef1f6}
@@ -702,6 +703,11 @@ function ovHTML(p) {
     ifc: [hand.filter(r => r.lv === 'r').length, hand.filter(r => r.lv === 'y').length, 'planned after need', 'tight or kept open', 'all on track'],
     stale: [...A.stale, 'over 4 weeks', '2-4 weeks', 'all updated recently'],
   };
+  // Schedule cards belong to the whole schedule, so the filters above do not apply to them
+  const SP = { ...emptyPlan(), ...plan() }, K = ovCards(SP, today), hasCards = SP.opps.some(o => !o.archivedRev && !isClosed(o));
+  const past = list => list.filter(e => e.date < today).length;
+  C.risk = [past(K.risks) + past(K.actions), K.risks.length + K.actions.length - past(K.risks) - past(K.actions), 'overdue', 'due within 30 days', 'nothing due'];
+  C.opp = [past(K.decisions), K.decisions.length - past(K.decisions), 'date passed', 'to decide in 30 days', 'none due'];
   const lv = k => (C[k][0] ? 'r' : C[k][1] ? 'y' : 'g');
   const cnt = k => [C[k][0] && (C[k][2].match(/^\d/) ? C[k][2] : `${C[k][0]} ${C[k][2]}`), C[k][1] && (C[k][3].match(/^\d/) ? C[k][3] : `${C[k][1]} ${C[k][3]}`)].filter(Boolean).join(' · ') || C[k][4];
   const col = (k, title) => {
@@ -709,7 +715,7 @@ function ovHTML(p) {
     return `<div class="${lv(k).toUpperCase()}"><span class="t">${title}</span><span class="tot">${t || '✓'}</span>
       <span class="l ${r ? 'r' : ''}">${r ? lab(r, rl) : t ? '0 red' : ''}</span><span class="l ${y ? 'y' : t ? '' : 'g'}">${y ? lab(y, yl) : t ? '0 yellow' : ok}</span></div>`;
   };
-  const sum = `<div class="osum">${col('wbs', 'WBS deliverables')}${col('con', 'Contracts')}${col('ifc', 'Interfaces')}${col('stale', 'Not updated')}</div>`;
+  const sum = `<div class="osum">${col('wbs', 'WBS deliverables')}${col('con', 'Contracts')}${col('ifc', 'Interfaces')}${col('stale', 'Not updated')}${hasCards ? col('risk', 'Risks and actions') + col('opp', 'Opportunity decisions') : ''}</div>`;
   const none = t => `<div class="orows"><div class="orow" style="cursor:default"><span></span><span class="n k">${t}</span><span></span></div></div>`;
   const nodeRow = (x, cls, right, extra = '') => `<div class="orow ${cls}" data-act="ovcard" data-kind="node" data-sys="${x.s.id}" data-id="${x.n.id}" title="Click to edit"><span class="c">${esc(x.code)}</span><span class="n">${esc(x.n.name)} <span class="k">· ${esc(x.s.name)}${x.n.manager ? ' · ' + esc(personName(x.s, x.n.manager)) : ''}${extra}</span></span><span class="d">${right}</span></div>`;
   // status: one stacked bar (all deliverables) or one row per Level 2 element / system; On hold is the only yellow status
@@ -729,12 +735,20 @@ function ovHTML(p) {
     ifc: ['Interfaces', 'late, tight or kept open · system filter only', hand.length ? `<div class="orows">${hand.map(r => hRow(r, true)).join('')}</div>` : none('No interface is late, tight or kept open.')],
     stale: ['Not updated recently', `not updated this week (Mon-Sun), oldest first${stale.length === 16 ? ' · 16 shown' : ''}`, stale.length ? `<div class="orows">${stale.map(x => { const d = daysSince(x.n.updated, now); return nodeRow(x, ageLv(d), d === null ? 'never updated' : `${d} d`); }).join('')}</div>` : none('Every open deliverable was updated this week.')],
   };
+  const cardRow = (o, date, label, detail) => `<div class="orow ${date < today ? 'r' : dueLv(date, today)}" data-act="oppedit" data-id="${esc(o.id)}" title="Click to edit"><span class="c">${label}</span><span class="n">${detail}</span><span class="d">${dueTxt(date, today)}</span></div>`;
+  const csc = hasCards && planSchedule(SP), who = w => (w ? ' · ' + esc(w) : '');
+  const riskList = [...K.risks.map(e => ({ ...e, label: 'Risk', detail: `${esc(e.o.name)} <span class="k">· ${esc(e.o.status)}${who(e.o.owner)} · ${likeText(e.o)} · ${rangeText(e.o)}</span>` })),
+    ...K.actions.map(e => ({ ...e, label: 'Action', detail: `${esc(e.m.desc || 'Action')} <span class="k">· ${esc(e.o.name)}${who(e.m.owner)}</span>` }))].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const noDate = K.undated ? sub(`${K.undated} open card${K.undated === 1 ? ' has' : 's have'} no date, so cannot be flagged.`) : '';
+  B.risk = ['Risks and mitigating actions', 'overdue or due in 30 days · whole schedule', (riskList.length ? `<div class="orows">${riskList.map(e => cardRow(e.o, e.date, e.label, e.detail)).join('')}</div>` : none('No risk or mitigating action is overdue or due in 30 days.')) + noDate];
+  B.opp = ['Opportunity decisions', 'date passed or in the next 30 days · whole schedule', K.decisions.length ? `<div class="orows">${K.decisions.map(e => cardRow(e.o, e.date, schDate(e.date), `${esc(e.o.name)} <span class="k">· ${cardSchedule(SP, e.o, csc, [])}${e.o.cost === undefined ? '' : ' · ' + money(e.o.cost)}${who(e.o.owner)}</span>`)).join('')}</div>` : none('No opportunity needs a decision in the next 30 days.')];
   const sec = (k, place) => `<div class="osec ${lv(k)}" style="${place}"><h4>${B[k][0]} <small>${B[k][1]}</small><span class="cnt">${cnt(k)}</span></h4><div class="ob">${B[k][2]}</div></div>`;
   const nav = (c, r) => `<div class="obar" style="grid-column:${c};grid-row:${r}"></div>`;
-  return `<div class="ovw">${bar}${sum}<div class="oq">
+  return `<div class="ovw">${bar}${sum}<div class="oq ${hasCards ? 'cards' : ''}">
     ${sec('wbs', 'grid-column:1;grid-row:1')}${nav(2, 1)}${sec('con', 'grid-column:3;grid-row:1')}
     ${nav(1, 2)}${nav(2, 2)}${nav(3, 2)}
-    ${sec('ifc', 'grid-column:1;grid-row:3')}${nav(2, 3)}${sec('stale', 'grid-column:3;grid-row:3')}</div></div>`;
+    ${sec('ifc', 'grid-column:1;grid-row:3')}${nav(2, 3)}${sec('stale', 'grid-column:3;grid-row:3')}
+    ${hasCards ? `${nav(1, 4)}${nav(2, 4)}${nav(3, 4)}${sec('risk', 'grid-column:1;grid-row:5')}${nav(2, 5)}${sec('opp', 'grid-column:3;grid-row:5')}` : ''}</div></div>`;
 }
 // Card for a contract deliverable or a contract report, opened from the Overview (the deliverable card is openCard)
 function openCtCard(kind, s, c, it) {

@@ -791,6 +791,18 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.deepEqual(p.host.alerts, []);
   });
 
+  await run('overview: overdue risks and actions and upcoming decisions, only when there are open cards', async () => {
+    const p = await loadPage({ loaded: sample() });
+    assert(!p.ev("S.tab = 'ov'; ovHTML(S.panes[0])").includes('Opportunity decisions'));
+    const day = n => p.ev(`addDays(localDay(), ${n})`);
+    p.ev(`S.plan = { ...emptyPlan(), opps: [
+      { id: 'r', kind: 'risk', name: 'Flood', status: 'Open', decideSource: 'date', decideBy: '${day(-3)}', changes: [], actions: [{ id: 'm', desc: 'Pump test', due: '${day(5)}' }] },
+      { id: 'o', name: 'Night shift', status: 'Under review', cost: 5000, decideSource: 'date', decideBy: '${day(10)}', changes: [], risks: [] }] }`);
+    const h = p.ev('ovHTML(S.panes[0])');
+    assert(h.includes('Risks and mitigating actions') && h.includes('3 d overdue') && h.includes('Pump test') && h.includes('in 5 d'));
+    assert(h.includes('Opportunity decisions') && h.includes('Night shift') && h.includes('Notes only · $5,000') && h.includes('data-act="oppedit" data-id="o"'));
+  });
+
   await run('cards: a change can be added when its form has no lag or type fields (a real page returns null for them)', async () => {
     const p = await loadPage({ loaded: sample() });
     p.ev(`S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}] }; openOppCard(null)`);

@@ -1070,3 +1070,16 @@ console.log('all tests passed');
   assert.equal(L.approveOpp({ ...P, opps: [{ ...risk, realizeAs: 'residual' }] }, 'r').plan.acts[1].dur, '4');
   const wrong = []; L.checkPlan({ ...P, opps: [{ ...risk, residual: { schedule: 'maybe' } }] }, wrong); assert.equal(wrong.length, 1, wrong.join());
 }
+
+{ // Overview: overdue and soon-due risks, actions and opportunity decisions
+  const L = require('./logic.js'), card = (id, o) => ({ id, name: id, status: 'Idea', decideSource: 'date', changes: [], ...o });
+  const plan = { ...L.emptyPlan(), opps: [
+    card('late', { kind: 'risk', status: 'Open', decideBy: '2027-01-01', actions: [{ id: 'm1', due: '2027-01-02' }, { id: 'm2', due: '2027-01-03', done: true }, { id: 'm3', due: '2027-06-01' }] }),
+    card('gone', { kind: 'risk', status: 'Mitigated', decideBy: '2027-01-01', actions: [{ id: 'm4', due: '2027-01-01' }] }),
+    card('soon', { decideBy: '2027-02-01' }), card('far', { decideBy: '2027-03-01' }), card('passed', { decideBy: '2027-01-05' }),
+    card('done', { status: 'Approved', decideBy: '2027-01-05' }), card('none', {}), card('old', { decideBy: '2027-01-05', archivedRev: 1 })] };
+  const k = L.ovCards(plan, '2027-01-10');
+  assert.deepEqual(k.risks.map(e => e.o.id), ['late']); assert.deepEqual(k.actions.map(e => e.m.id), ['m1']);
+  assert.deepEqual(k.decisions.map(e => e.o.id), ['passed', 'soon']); assert.equal(k.undated, 1);
+  assert.deepEqual(L.ovCards(undefined, '2027-01-10').decisions, []);
+}

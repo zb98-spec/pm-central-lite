@@ -1044,6 +1044,23 @@ function decideInfo(plan, o, sc, today) {
   const flag = !date || !open ? '' : date < today ? 'past' : date <= addDays(today, 30) ? 'soon' : '';
   return { date, from, warn, flag };
 }
+// What the Overview asks of the schedule cards. risks: open risk cards past or within 30 days of their expected date.
+// actions: their unfinished mitigating actions that are overdue or due within 30 days. decisions: open opportunities to decide
+// (date passed or within 30 days). undated: open cards with no date, so they cannot be flagged.
+function ovCards(plan, today) {
+  const P = { ...emptyPlan(), ...(plan || {}) }, out = { risks: [], actions: [], decisions: [], undated: 0 };
+  const open = P.opps.filter(o => !o.archivedRev && !isClosed(o));
+  if (!open.length) return out;
+  const sc = planSchedule(P), limit = addDays(today, 30);
+  for (const o of open) {
+    const { date } = decideInfo(P, o, sc, today), risk = o.kind === 'risk';
+    if (!date) out.undated++;
+    else if (date <= limit) out[risk ? 'risks' : 'decisions'].push({ o, date });
+    if (risk) for (const m of o.actions || []) if (!m.done && m.due && m.due <= limit) out.actions.push({ o, m, date: m.due });
+  }
+  for (const k of ['risks', 'actions', 'decisions']) out[k].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return out;
+}
 // Activities and dates from a P6 XER, P6 XML or Microsoft Project XML file (only names and dates are read). uid: task code / activity id / UID.
 function parseScheduleFile(text) {
   const out = [], day = v => (isDate(String(v || '').slice(0, 10)) ? String(v).slice(0, 10) : '');
@@ -1145,4 +1162,4 @@ function rejectPlan(plan) {
   return P;
 }
 
-if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan };
+if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan };
