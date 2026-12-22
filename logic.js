@@ -1050,4 +1050,61 @@ function reloadDecideDates(plan, file, activities) {
   return { moved, missing };
 }
 
-if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, parseScheduleFile, reloadDecideDates };
+// ---- Schedule baseline: its own control, built like the system baselines. plan.changes = pending; plan.baselines = history. ----
+// Ties and cards are matched by id. `applied` is bookkeeping for taking an approval back, not a change of its own.
+function planRecs(x) {
+  const names = new Map((x.acts || []).map(a => [a.id, actName(a)])), out = [];
+  for (const t of x.ties || []) { const { id, ...f } = t; out.push({ id, code: '', name: `Tie ${names.get(t.from) ?? '?'} → ${names.get(t.to) ?? '?'}`, f }); }
+  for (const o of x.opps || []) { const { id, applied, ...f } = o; out.push({ id, code: '', name: `Opportunity ${o.name || ''}`.trim(), f }); }
+  for (const h of x.holidays || []) out.push({ id: 'hol-' + h.date, code: '', name: `Holiday ${h.date}`, f: { name: h.name || '' } });
+  return out;
+}
+function planPending(plan, now = '') {
+  const last = plan?.baselines?.at(-1);
+  if (!last) return [];
+  const out = changesOf(last.acts, plan.acts || []), put = (r, kind, field, old, nw) => out.push({ item: r.id, code: r.code, name: r.name, kind, field, old, new: nw });
+  const A = new Map(planRecs(last).map(r => [r.id, r]));
+  for (const r of planRecs(plan)) {
+    const o = A.get(r.id);
+    if (!o) { put(r, 'added', null, null, null); continue; }
+    A.delete(r.id);
+    for (const k of new Set([...Object.keys(o.f), ...Object.keys(r.f)])) if (blankV(o.f[k]) !== blankV(r.f[k])) put(r, 'changed', k, blankV(o.f[k]), blankV(r.f[k]));
+  }
+  for (const r of A.values()) put(r, 'removed', null, null, null);
+  return keepAt(out, plan.changes || [], now);
+}
+// Level 1 milestones in date order: date, working days since the one before (the first: since the schedule starts), and how far
+// each has moved since the previous baseline (positive = later)
+function majorMilestones(plan, sc, previous) {
+  const cal = planCalendar(plan.holidays);
+  const list = planRows(plan).filter(r => r.a.kind === 'ms' && levelOf(r.a, r.depth) === 1 && sc.dates[r.a.id])
+    .map(r => ({ id: r.a.id, name: actName(r.a), date: sc.dates[r.a.id].start })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return list.map((m, i) => {
+    const dur = planDays(cal, i ? list[i - 1].date : sc.start, m.date), was = previous?.milestones?.find(x => x.id === m.id);
+    return { ...m, dur, ...(was ? { dateChange: planDays(cal, was.date, m.date), durChange: dur - was.dur } : {}) };
+  });
+}
+// Saves a numbered baseline. Decided cards move to History (archivedRev); undecided ones stay.
+function approveBaseline(plan, note, now, today) {
+  const P = { ...emptyPlan(), ...copy(plan) }, rev = P.baselines.length + 1, sc = planSchedule(P), previous = P.baselines.at(-1);
+  const onScreen = P.opps.filter(o => !o.archivedRev);
+  const decisions = onScreen.map(o => {
+    const decided = o.status === 'Approved' || o.status === 'Rejected', d = decideInfo(P, o, sc, today);
+    return { oppId: o.id, name: o.name, status: o.status, ...(o.decidedOn ? { decidedOn: o.decidedOn } : {}), ...(o.decidedBy ? { decidedBy: o.decidedBy } : {}),
+      ...(!decided && d.date ? { decideBy: d.date, passed: d.date < today } : {}) };
+  });
+  for (const o of onScreen) if (o.status === 'Approved' || o.status === 'Rejected') o.archivedRev = rev;
+  if (P.sets) P.sets = Object.fromEntries(Object.entries(P.sets).map(([k, l]) => [k, l.filter(id => !P.opps.find(o => o.id === id)?.archivedRev)]));
+  const changes = planPending(P, now); // after archiving, so that moving a card to History is part of this baseline, not a new change
+  P.baselines.push({ rev, date: now, note: note || '', ...copy({ acts: P.acts, ties: P.ties, holidays: P.holidays, opps: P.opps }), changes, decisions, milestones: majorMilestones(P, sc, previous) });
+  P.changes = [];
+  return P;
+}
+// Back to the last baseline: activities, ties, holidays, and the cards with their decisions
+function rejectPlan(plan) {
+  const last = plan.baselines.at(-1), P = { ...copy(plan), ...copy({ acts: last.acts, ties: last.ties, holidays: last.holidays || [], opps: last.opps }), changes: [] };
+  if (P.sets) P.sets = Object.fromEntries(Object.entries(P.sets).map(([k, l]) => [k, l.filter(id => P.opps.some(o => o.id === id && !o.archivedRev))]));
+  return P;
+}
+
+if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan };

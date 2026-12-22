@@ -48,3 +48,11 @@ Ordered roughly by value for a one-person tool. Items already in `BACKLOG.md` ar
 - ~~A few automated tests~~ partly done (ERROR_LOG #18): `npm test` covers level rules (`info()`, `ok()`), cycles, `diff()` and `validate()`. The move/reparent logic in `index.html` is not covered, and it is not in `logic.js`.
 - Move the single `index.html` into separate JS/CSS files once it passes about 600 lines (about 580 lines on main now).
 - Keyboard accessibility and ARIA roles for tree rows and diagram nodes.
+
+## Schedule tab (added 2026-12-22)
+- Carry over existing systems, milestones and ties (`systemId`, `nodeId`, `milestoneId` are reserved on each row)
+- Build Level 1 and 2 bars from the whole project's deliverables and milestones, with ties across the project
+- Full activity import from P6 or Project (today only decide-by dates are read)
+- Roll schedule baselines into project baselines (needs a mapping: the schedule covers the whole project, project baselines are per system)
+- PDF: tie arrows between rows that fall on different pages are not drawn
+- Storage: the schedule is one JSON value; move to tables if saves get slow on a large one

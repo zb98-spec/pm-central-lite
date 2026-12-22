@@ -790,5 +790,21 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     made = p.ev('made'); assert.match(made[0], /^schedule-\d{4}-\d\d-\d\d\.pdf$/); assert.equal(made[2], 'tabloid');
   });
 
+  await run('schedule baseline: approve, change, reject with confirm, undo, history', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'m', p:'', name:'Ready', kind:'ms', start:'2027-02-01'}] }; commit()`);
+    const pane = `({dataset:{}, closest:()=>({dataset:{pane:'0'}, querySelector:()=>({value:'kickoff'})})})`;
+    await p.ev(`run('schsnap', ${pane})`);
+    assert.equal(p.state().plan.baselines[0].note, 'kickoff');
+    p.ev("S.plan.acts[0].dur = '15'; commit()");
+    assert.equal(p.state().plan.changes.length, 1, 'the pending log follows the data');
+    p.ev("S.panes[0].sch.view = 'base'");
+    let h = p.ev('schHTML(S.panes[0])');
+    assert(h.includes('Pending changes since baseline 1: 1') && h.includes('duration: 10 → 15') && h.includes('Major milestones') && h.includes('Baseline (1)'));
+    p.host.confirmAnswer = false; await p.ev(`run('schreject', ${pane})`); assert.equal(p.state().plan.acts[0].dur, '15');
+    p.host.confirmAnswer = true; await p.ev(`run('schreject', ${pane})`); assert.equal(p.state().plan.acts[0].dur, '10'); assert.equal(p.state().plan.changes.length, 0);
+    p.ev('undo()'); assert.equal(p.state().plan.acts[0].dur, '15', 'undo brings the changes back');
+  });
+
   finish();
 })();

@@ -14,7 +14,7 @@
 // Change log (schema 6): one row per change. rev 0 = the pending changes of a system (since its last baseline);
 // rev n = the changes that baseline n approved. Each entry: at, item (node id), code, name, kind, field, old, new.
 const { DatabaseSync } = require('node:sqlite'), { createHash } = require('node:crypto'), path = require('path'), os = require('os'), fs = require('fs');
-const { validate, changesOf, pendingOf, stampChanged, namesToPeople, deliverableDefaults } = require('./logic.js'), backup = require('./backup.js');
+const { validate, changesOf, pendingOf, planPending, stampChanged, namesToPeople, deliverableDefaults } = require('./logic.js'), backup = require('./backup.js');
 // The data folder for a db name: 'pm-central-lite' (live) or 'pm-central-lite-dev' (dev). Used by cli.js and mcp-tools.js. main.js uses Electron's appData.
 const dataFolder = name => path.join({ darwin: path.join(os.homedir(), 'Library/Application Support'), win32: process.env.APPDATA }[process.platform] || path.join(os.homedir(), '.config'), name);
 // The real location of a file: its folder and the file itself with links followed (missing parts stay as written).
@@ -243,6 +243,7 @@ function commitGuarded(db, file, base, mutate, label) {
     if (problems.length) throw new GuardError(problems);
     stampChanged(prev, next.systems, now);                            // Last updated on deliverables that changed
     next.systems.forEach(s => { s.changes = pendingOf(s, now); });     // the pending log is worked out from the data, as the app does
+    if (next.plan?.baselines?.length) next.plan.changes = planPending(next.plan, now);
     backup(file, label);
     return next;
   });

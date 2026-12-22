@@ -998,4 +998,34 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   const cards = { opps: [{ name: 'x', decideSource: 'file', decideBy: '2027-01-01', decideRef: { uid: 'A100' } }, { name: 'y', decideSource: 'file', decideRef: { uid: 'gone' } }] };
   assert.deepEqual(L.reloadDecideDates(cards, 'new.xer', L.parseScheduleFile(xer).activities), { moved: ['x: 2027-01-01 → 2027-02-01'], missing: ['y'] });
 }
+{ // schedule baseline: pending changes, approve (decisions, milestones, cards to History), then change and reject
+  const L = require('./logic.js');
+  const A = (id, o = {}) => ({ id, p: '', name: id, kind: 'bar', ...o }), T = (from, to) => ({ id: from + to, from, to, type: 'FS', lag: 0 });
+  let P = { ...L.emptyPlan(), acts: [A('start', { kind: 'ms', start: '2027-01-04' }), A('a', { dur: '10' }), A('done', { kind: 'ms' })], ties: [T('start', 'a'), T('a', 'done')] };
+  P.opps = ['yes', 'no', 'open'].map(id => ({ id, name: id, status: 'Idea', risks: [], changes: [{ op: 'dur', act: 'a', dur: '5' }], ...(id === 'open' ? { decideSource: 'date', decideBy: '2026-12-01' } : {}) }));
+  P.sets = { a: ['yes', 'open'], b: ['no'] };
+  assert.deepEqual(L.planPending(P), [], 'nothing is pending before the first baseline');
+  P = L.approveBaseline(P, 'first', '2026-12-22T00:00:00Z', '2026-12-22');
+  assert.equal(P.baselines.length, 1); assert.deepEqual(L.planPending(P), []);
+  assert.deepEqual(P.baselines[0].milestones.map(m => [m.id, m.date, m.dur, m.dateChange]), [['start', '2027-01-04', 0, undefined], ['done', '2027-01-18', 10, undefined]]);
+  assert.deepEqual(P.baselines[0].decisions.map(d => [d.oppId, d.status, d.passed]), [['yes', 'Idea', undefined], ['no', 'Idea', undefined], ['open', 'Idea', true]]);
+  P = L.approveOpp(P, 'yes').plan; Object.assign(P.opps[0], { decidedOn: '2026-12-23', decidedBy: 'Zach' });
+  Object.assign(P.opps[1], { status: 'Rejected', decidedOn: '2026-12-23' });
+  const pend = L.planPending(P, 'now');
+  assert(pend.some(c => c.item === 'a' && c.field === 'dur' && c.old === '10' && c.new === '5'), 'the approved change is pending');
+  assert(pend.some(c => c.name === 'Opportunity yes' && c.field === 'status')); assert(!pend.some(c => c.field === 'applied'));
+  const two = L.approveBaseline(P, '', '2026-12-23T00:00:00Z', '2026-12-23'), b = two.baselines[1];
+  assert.deepEqual(two.opps.map(o => o.archivedRev), [2, 2, undefined], 'decided cards go to History, open ones stay');
+  assert.deepEqual(two.sets, { a: ['open'], b: [] }); assert.deepEqual(L.planPending(two), []);
+  assert.deepEqual(b.milestones.map(m => [m.id, m.dur, m.dateChange, m.durChange]), [['start', 0, 0, 0], ['done', 5, -5, -5]], 'moved five working days earlier');
+  assert.deepEqual(b.decisions.map(d => [d.oppId, d.status]), [['yes', 'Approved'], ['no', 'Rejected'], ['open', 'Idea']]);
+  assert.equal(L.approveBaseline(two, '', 'x', '2026-12-24').baselines[2].decisions.length, 1, 'History cards are not recorded again');
+  // change after the baseline, then reject: everything goes back, cards included
+  const edit = JSON.parse(JSON.stringify(two));
+  edit.acts[1].dur = '30'; edit.ties.pop(); edit.holidays.push({ date: '2027-01-18' }); edit.opps[2].status = 'Under review'; edit.opps.push({ id: 'new', name: 'new', status: 'Idea', changes: [] });
+  assert.equal(L.planPending(edit).length, 5);
+  const back = L.rejectPlan(edit);
+  assert.deepEqual([back.acts, back.ties, back.holidays, back.opps], [two.acts, two.ties, two.holidays, two.opps]); assert.deepEqual(L.planPending(back), []);
+  assert.deepEqual(L.validate({ systems: [{ id: 's', name: 'S', nodes: [] }], plan: two }), []);
+}
 console.log('all tests passed');
