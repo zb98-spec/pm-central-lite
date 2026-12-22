@@ -8,6 +8,7 @@ Tabs: Overview, WBS, Baselines, Deliverables (Spreadsheet, Cards by level 2, Flo
 ## Folders and data (keep code and live data apart)
 - **Code / dev folder:** `PM-Central-lite/` (this folder). Feature branches, tests, dev runs. `npm start` uses the **dev** data copy.
 - **Live folder:** `PM-Central-live/` (sibling folder). A detached checkout of `main`. The only folder that runs `cli.js` against **live** data. Never switch its branch, commit there, or run `npm start` there.
+- **Projects (v0.13):** each project is its own folder with its own `pmcl.db` and `backups/`, listed in `projects.json` in the data folder (`projects.js`). The first project, "Main project", is the data already there (dir `.`, so nothing moved); new projects are in `projects/<name>/`. The app shows a home screen on every launch to pick one (Electron only; the browser version picks a data file); the header's Projects button goes back to it. `node cli.js projects` lists them and `PMCL_PROJECT=<id>` makes `get`/`set` use one other than the main project (the MCP server still uses the main project). A new project starts empty.
 - **Live data:** `~/Library/Application Support/pm-central-lite/pmcl.db`. Changed only by the installed app and `cli.js` run from the live folder.
 - **Dev data:** `~/Library/Application Support/pm-central-lite-dev/pmcl.db`. Made once, as a copy of live, on the first dev run. Dev never writes to live. Refresh it by deleting the dev folder and running `npm start` again.
 - `PMCL_DATA=<folder>` overrides either path (the app and `cli.js` both honour it).
@@ -51,7 +52,7 @@ Software tasks live in `BACKLOG.md` (checkbox list). Add/tick items there when a
 
 ## Layout
 - `index.html` UI (vanilla JS, no framework) · `logic.js` pure rules (levels, cycles, diff, validate; shared by app, cli, tests)
-- `main.js` Electron main (backup, outside-edit watcher) · `preload.js` · `cli.js` · `store.js` (tables <-> state object, migration; node:sqlite) · `backup.js` · `test.js`
+- `main.js` Electron main (projects, backup, outside-edit watcher) · `projects.js` (the project list; no electron) · `preload.js` · `cli.js` · `store.js` (tables <-> state object, migration; node:sqlite) · `backup.js` · `test.js`
 - `mcp-server.js` (stdio) + `mcp-tools.js` (tool layer, same write guard as `cli.js set`) · `build-browser.js` (browser package: `index.html` + `logic.js`) · `bench.js` (speed check) · tests: `test.js` (logic, store), `test-cli.js`, `test-page.js` (page in a vm, helpers in `test-lib.js`), `test-mcp.js`, `test-win.js` (Windows-readiness checks that run on any OS, and the browser `fileApi` with fake pickers)
 - `npm test` runs all five test files. Run it after changing `logic.js`, `store.js`, `cli.js`, `mcp-*.js` or `index.html`. Node lives in `~/.local/node/bin` (on PATH via `~/.zprofile`).
 - Data: see "Folders and data" above; backups in `backups/` beside each db.

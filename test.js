@@ -1325,3 +1325,13 @@ console.log('all tests passed');
   assert.deepEqual([pr.describe(root2, pr.add(root2, 'New one')).exists], [false], 'a new project has no file until it is opened');
   fs.rmSync(root2, { recursive: true, force: true });
 }
+
+{ // the reactor sample: one system with four sub-systems, valid, importable
+  const { readFile, validate, schedule, chainLen } = require('./logic.js'), J = readFile(require('fs').readFileSync(require('path').join(__dirname, 'samples', 'reactor-project.json'), 'utf8'));
+  assert.deepEqual(validate(J), []); assert.equal(J.systems.length, 1); assert.equal(J.systems[0].name, 'Reactor System');
+  const s = J.systems[0], top = s.nodes.filter(n => n.t === 'w' && n.p === '').map(n => n.name);
+  assert.deepEqual(top, ['Reactor Pressure Vessel', 'Reactor Internals - Metallics', 'Reactor Internals - Graphite', 'Reactor Cavity Cooling System (RCCS)']);
+  const d = s.nodes.filter(n => n.t === 'd'); assert(d.length >= 50 && d.every(n => n.p6id && n.dur), 'every deliverable has a P6 ID and a duration'); assert.equal(new Set(d.map(n => n.p6id)).size, d.length, 'P6 IDs are unique');
+  assert(d.some(n => n.status === 'Complete') && d.some(n => n.status === 'In progress') && d.some(n => !n.status), 'a mix of finished, running and not started');
+  assert(chainLen(s.cp.links) < 250 && schedule(s).crit.size > 0 && s.contracts.length && s.handoffs.length && J.plan.acts.length && J.plan.opps.some(o => o.kind === 'risk') && s.baselines.length === 1);
+}

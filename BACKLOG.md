@@ -21,7 +21,7 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 - [ ] Guide steps 3-7 (P6 and Project import, system suggestions, templates, CSV/Excel import, autofill) are not built.
 - [ ] fix/critical-path-limits: in the app, check the Critical path tab's type-ahead (add, refuse a loop), the WBS parent list on the Deliverables sheet, Reports to on Resources and + link on Contracts (open each with the mouse and the keyboard).
 - [ ] Windows: Schedule tab, both PDFs, drop card, Settings, Milestones views, header never run on Windows; run `npm run bench` there.
-- [ ] ERROR_LOG #24: start the app on a copy with schema 99; expect a readable error and a clean quit.
+- [ ] ERROR_LOG #24: start the app on a copy with schema 99 and open it from the home screen; expect the readable error on the home screen and nothing opened (since projects, the error no longer quits the app).
 - [ ] Clean up: delete the old DEV_PLAN_2026-12-22*.md files if not wanted.
 
 ### Asked 2026-12-22 (feature/ui-changes)
@@ -32,7 +32,11 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 - [ ] Schedule tab: show risks unmitigated or after mitigation (the toolbar switch was removed on 2026-12-22 so nothing in the chart depends on it; the cards still show their after-mitigation lines and the data is kept)
 - [ ] Check in the app: Focus follows a click; a Schedule card clicked once switches, double-clicked opens (also closed cards); the system bar on every tab and with two views; Flow inside Deliverables; row lines, month lines and row highlight on Critical path, Schedule and Flow
 
-- [ ] Projects: start a new project from scratch and switch between projects, with a home screen on launch (asked 2026-12-22; the model is to be chosen: see the options given in the session)
+- [x] Projects: one database per project in a managed folder, home screen on every launch, Projects button, `cli.js projects` and `PMCL_PROJECT` (feature/ui-changes; option A chosen 2026-12-22)
+- [ ] Projects: a template for new projects (a new project starts empty for now)
+- [ ] Projects: delete or archive a project from the home screen (needs a confirm; nothing deletes data today)
+- [ ] Projects: the MCP server picks a project (today it uses the main project)
+- [ ] Check in the app: the home screen on launch, Open, + New project, Rename, the Projects button, a new project's own backups; open the Reactor sample (samples/reactor-project.json, File > Import JSON) 
 - [ ] P6 ID: use `p6id` as the key when the P6 schedule import is built (Guide step 3); decide whether a repeat should be refused
 - [ ] Check in the app: Settings tabs, click outside saves, Cancel discards (dark mode too); P6 ID column and card field; Guide Daily/Weekly/Monthly sections fold (Minimize all, Show all)
 
