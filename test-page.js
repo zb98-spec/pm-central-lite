@@ -1080,6 +1080,51 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert(p.ev('typeof saveSettings') === 'function');
   });
 
+  await run('settings: Project and System tabs; a click outside saves, Escape saves, Cancel throws the changes away', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const open = () => { p.ev(`run('settings', ${A('x')})`); p.card().getBoundingClientRect = () => ({ left: 100, right: 500, top: 100, bottom: 400 }); p.card().close = v => p.closeCard(v); };
+    open(); const b = p.ev(`document.querySelector('#cardbody').innerHTML`);
+    assert(b.includes('data-act="settab" data-v="project"') && b.includes('data-act="settab" data-v="system"') && b.includes('data-setpanel="project"') && b.includes('data-setpanel="system" hidden') && b.includes('id="dk"') && b.includes('Holidays'), 'two tabs, dark mode on the System tab, the rest on Project');
+    assert(!/data-setpanel="project"[^>]*hidden/.test(b), 'Project shows first'); p.ev(`run('settab', {dataset:{v:'system'}, closest:()=>null})`); // the fake page has no panels to flip; it must not throw
+    const outside = (x, y, target = p.card()) => (p.card().listeners.mousedown || []).forEach(f => f({ target, clientX: x, clientY: y }));
+    p.setVal('hols', '2027-01-01 New Year'); outside(300, 200); // inside the window
+    assert.deepEqual(p.state().plan?.holidays || [], [], 'a click inside does nothing');
+    outside(300, 200, { id: 'x' }); assert.deepEqual(p.state().plan?.holidays || [], [], 'a click on something inside the window does nothing');
+    outside(20, 20); assert.equal(p.state().plan.holidays.length, 1, 'a click outside closes the window and saves');
+    open(); p.setVal('hols', '2027-01-01 New Year\n2027-07-05 Independence'); p.closeCard('cancel');
+    assert.equal(p.state().plan.holidays.length, 1, 'Cancel saves nothing');
+    open(); p.setVal('hols', '2027-01-01 New Year\n2027-07-05 Independence'); p.closeCard('');
+    assert.equal(p.state().plan.holidays.length, 2, 'Escape keeps the changes: only Cancel discards');
+    open(); p.setVal('setstatus', '2026-12-01'); p.closeCard('save'); assert.equal(p.state().guide.statusDate, '2026-12-01');
+  });
+  await run('P6 ID: a column on the Deliverables sheet and a field on the card, kept on the deliverable; a repeat is flagged; the search finds it', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.tab = 'del'; S.systems[0].nodes.find(n => n.id === 'd1').p6id = 'A1000'; S.systems[0].nodes.find(n => n.id === 'd2').p6id = 'A1000'; commit()");
+    let h = p.ev('paneHTML(S.panes[0])');
+    assert(h.includes('P6 ID') && h.includes('data-k="p6id" data-id="d1"') && (h.match(/class="clashc"[^>]*title="Another deliverable/g) || []).length === 2, 'the column, with both repeats flagged');
+    const hdr = (h.match(/<th><span class="ci">[A-Z]/g) || []).length; assert.equal(hdr, p.ev('COLUMNS.length'), 'one header per column, P6 ID among them');
+    p.fire('change', { target: { dataset: { k: 'p6id', id: 'd3' }, value: ' A2000 ', closest: () => ({ dataset: { pane: '0' } }) } });
+    assert.equal(p.state().systems[0].nodes.find(n => n.id === 'd3').p6id, 'A2000', 'typed in the sheet');
+    p.ev("S.panes[0].dq = 'a2000'"); h = p.ev('paneHTML(S.panes[0])'); assert(h.includes('data-id="d3"') && !h.includes('data-id="d1"'), 'search by P6 ID');
+    p.ev("openCard(S.panes[0], S.systems[0].nodes.find(n => n.id === 'd1'))"); assert(p.ev("document.querySelector('#cardbody').innerHTML").includes('id="c_p6id" value="A1000"'), 'on the card');
+    p.setVal('c_p6id', 'B5'); p.closeCard('save'); await new Promise(r => setImmediate(r)); assert.equal(p.state().systems[0].nodes.find(n => n.id === 'd1').p6id, 'B5');
+    p.ev("openCard(S.panes[0], S.systems[0].nodes.find(n => n.id === 'd1'))"); p.setVal('c_p6id', ''); p.closeCard('save'); await new Promise(r => setImmediate(r));
+    assert.equal(p.state().systems[0].nodes.find(n => n.id === 'd1').p6id, undefined, 'cleared when emptied');
+    assert.deepEqual(p.ev('validate(S)'), []);
+    p.ev("S.panes[0].colw = SHEET_W.slice(0, -1).map((w, i) => w + i); S.panes[0].dq = ''; paneHTML(S.panes[0])"); assert.equal(p.ev('S.panes[0].colw.length'), p.ev('SHEET_W.length'), 'widths saved before the column existed get one more');
+    assert(p.ev("COLUMNS.map(c => c.label).includes('P6 ID')"), 'in the CSV export too');
+  });
+  await run('Guide check lists: each section can be minimized to its heading, all at once, and it is remembered', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.panes[0].sel = null; guideMode = 'daily'"); const full = p.ev("checkHTML('daily')");
+    assert(full.includes('data-act="gmin"') && full.includes('data-act="gminall" data-v="1"') && full.includes('data-act="gminall" data-v=""'), 'each section has a fold heading; Minimize all and Show all');
+    const id = /data-act="gmin" data-id="(daily\.[a-z]+)"/.exec(full)[1];
+    p.ev(`run('gmin', {dataset:{id:'${id}'}, closest:()=>null})`); const one = p.ev("checkHTML('daily')");
+    assert(one.includes('▸') && one.length < full.length, 'a section folds to its heading (the others stay open)'); assert.equal(p.ev('guideMin["' + id + '"]'), 1);
+    p.ev(`run('gminall', {dataset:{v:'1'}, closest:()=>null})`); const all = p.ev("checkHTML('daily')");
+    assert(!all.includes('▾ ') && !all.includes('class="di"'), 'everything minimized'); assert(all.includes('data-act="gseen"') || !full.includes('data-act="gseen"'), 'Mark checked stays on a folded heading');
+    p.ev(`run('gminall', {dataset:{v:''}, closest:()=>null})`); assert.equal(p.ev("checkHTML('daily')").length, full.length, 'Show all puts it back');
+  });
   await run('milestones by system: matrix, swimlane and dot plot, with the project as the last system', async () => {
     const p = await loadPage({ loaded: sample() });
     p.ev(`S.milestones = [{id:'m1', name:'M1', target:'2027-03-01'}]; S.systems[0].nodes = [{id:'x', p:'', t:'d', name:'X', ms:'m1', plannedFinish:'2027-03-10', status:'In progress'}]; S.panes[0].msv = 'matrix'`);

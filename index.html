@@ -201,6 +201,7 @@ td input,td select{width:100%}
 .cpr{color:var(--k25);font-weight:600}
 .cpg{background:var(--k4);border:1px solid var(--k7);border-radius:6px;overflow:auto;margin-bottom:10px}
 .cpg svg{display:block}
+.settabs{display:flex;gap:4px;margin:0 0 8px}.settabs button.on{background:var(--k2);color:var(--onnavy);border-color:var(--k2)}
 .cpt td{white-space:nowrap;border-bottom:1px solid var(--k7);border-right:1px solid var(--k8)}.cpt tr{cursor:pointer}.cpt tr.sel td{background:var(--k12)!important}
 .cpt input[type=number]{width:60px;text-align:right}
 .cpt td.pre{white-space:normal;min-width:180px}
@@ -261,6 +262,7 @@ td input,td select{width:100%}
 #guide .st.now{background:#eaf1ff;border-color:var(--k13)}#guide .st small{display:block;color:var(--k18)}
 #guide .gbtn{display:flex;gap:6px;margin:6px 0 2px;flex-wrap:wrap}
 #guide .gmode{display:flex;flex-wrap:wrap;gap:4px;padding:6px 12px;border-bottom:1px solid var(--k8)}#guide .gmode button.on{background:var(--k2);color:#fff}
+#guide .dh h4.fold{cursor:pointer;user-select:none}#guide .gmm{display:flex;gap:4px;margin-top:6px}#guide .gmm button{font-size:11px;padding:1px 7px}
 #guide .dh{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:12px 0 2px}#guide .dh h4{margin:0}#guide .dh button,#guide .di button{white-space:nowrap;flex:none}
 #guide .di{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--k27)}
 #guide .di .t{flex:1;min-width:0;cursor:pointer}#guide .di small{display:block;color:#667}#guide .di small b{color:var(--k25);font-weight:600}
@@ -498,7 +500,7 @@ const addPerson = (s, name) => new Promise(res => {
 // ---- baseline changes: the change log (logic.js changesOf / pendingOf) ----
 const sum = L => { const c = k => L.filter(e => e.kind === k).length; return `+${c('added')} −${c('removed')} ~${c('changed')} ↦${c('moved')} ⇅${c('reordered')}`; };
 const KIND_LABEL = { added: 'Added', removed: 'Removed', moved: 'Moved', reordered: 'Reordered' };
-const FIELD_NAME = k => ({ name: 'Name', note: 'Notes', ms: 'Milestone', t: 'Type', cam: 'CAM', status: 'Status', number: 'Number', vendor: 'Vendor', pm: 'PM', value: 'Value', start: 'Start', end: 'End', freq: 'Reporting frequency', lastReport: 'Last report', notes: 'Notes', wbs: 'WBS elements', due: 'Contracted date', done: 'Delivered on', links: 'Linked deliverables', need: 'Need date', fromOrg: 'From organization', toOrg: 'To organization', fromPerson: 'From person', toPerson: 'To person', keptOpen: 'Kept open', crit: 'Critical items', dur: 'Duration (working days)', ...Object.fromEntries([...CARD_TEXT, ...CARD_DATES]) })[k] ?? k;
+const FIELD_NAME = k => ({ name: 'Name', note: 'Notes', ms: 'Milestone', t: 'Type', cam: 'CAM', status: 'Status', number: 'Number', vendor: 'Vendor', pm: 'PM', value: 'Value', start: 'Start', end: 'End', freq: 'Reporting frequency', lastReport: 'Last report', notes: 'Notes', wbs: 'WBS elements', due: 'Contracted date', done: 'Delivered on', links: 'Linked deliverables', need: 'Need date', fromOrg: 'From organization', toOrg: 'To organization', fromPerson: 'From person', toPerson: 'To person', keptOpen: 'Kept open', p6id: 'P6 ID', crit: 'Critical items', dur: 'Duration (working days)', ...Object.fromEntries([...CARD_TEXT, ...CARD_DATES]) })[k] ?? k;
 const chgVal = (e, v) => (v === null ? '<i>(empty)</i>' : e.field === 'ms' ? esc(msName(v)) : PERSON_KEYS.includes(e.field) || ['pm', 'fromPerson', 'toPerson'].includes(e.field) ? esc(anyName(v)) : ['fromOrg', 'toOrg'].includes(e.field) ? esc(orgName(v) || v) : esc(v));
 // One row per change: when, item (code and name), what changed, old and new value
 let chgOff = {}; // change types the Baselines tab is hiding (set by baseHTML)
@@ -663,6 +665,7 @@ const COLUMNS = [
   { label: "Code", w: 70, get: (n, c) => c.I.code[n.id], cell: (n, c) => `<td class="cc">${c.I.code[n.id]}</td>` },
   { label: "Deliverable", w: 220, get: n => n.name, cell: n => `<td><input data-f="name" data-id="${n.id}" value="${esc(n.name)}"></td>` },
   { label: "WBS parent", w: 170, get: (n, c) => (n.p ? `${c.I.code[n.p]} ${c.byId[n.p].name}` : "(system root)"), cell: (n, c) => `<td>${lazySel("parent", `data-f="p" data-id="${n.id}" data-ls="${c.s.id}"`, n.p, n.p ? `${c.I.code[n.p]} ${c.byId.get(n.p)?.name || ""}` : "(system root)")}</td>` },
+  { label: "P6 ID", w: 110, get: n => n.p6id, cell: (n, c) => { const dup = n.p6id && c.p6dup.has(n.p6id); return `<td class="${dup ? "clashc" : ""}"${dup ? ' title="Another deliverable in this system has the same P6 ID"' : ""}><input data-k="p6id" data-id="${n.id}" value="${esc(n.p6id)}" placeholder="P6 activity ID"></td>`; } }, // the key that maps the imported P6 schedule to this deliverable
   { label: "Milestone", w: 130, get: n => (n.ms ? msName(n.ms) : ""), cell: (n, c) => `<td><select data-k="ms" data-id="${n.id}">${c.msOpts(n.ms)}</select></td>` },
   personCol("Manager", "manager"), personCol("Preparer", "preparer"), personCol("Reviewer", "reviewer"), personCol("Approver", "approver"),
   textCol("EVM start", "evmStart", 120, "date"), textCol("EVM finish", "evmFinish", 120, "date"), textCol("Days", "dur", 70, "number"),
@@ -686,7 +689,7 @@ const listed = (p, n, I) => showN(p, n) && (!p.dst || statusOf(n) === p.dst) && 
 // Search box on the Deliverables tab: matches the code, name, any card field, and the milestone name (case-insensitive)
 function matchQ(q, n, I, s) {
   if (!q) return true;
-  const text = [I.code[n.id], n.name, ...SIGN_KEYS.concat("manager").map(k => personName(s, n[k])), n.status, n.note, n.ms ? msName(n.ms) : "", n.evmStart, n.evmFinish, n.plannedStart, n.plannedFinish].filter(Boolean).join(" ").toLowerCase();
+  const text = [I.code[n.id], n.name, ...SIGN_KEYS.concat("manager").map(k => personName(s, n[k])), n.status, n.note, n.p6id, n.ms ? msName(n.ms) : "", n.evmStart, n.evmFinish, n.plannedStart, n.plannedFinish].filter(Boolean).join(" ").toLowerCase();
   return text.includes(q.toLowerCase());
 }
 function delHTML(p, s) {
@@ -713,14 +716,16 @@ function fillLazy(el) {
   el.value = cur; delete el.dataset.lazy;
 }
 for (const t of ["mousedown", "focusin"]) document.addEventListener(t, e => fillLazy(e.target));
-// Default column widths in px (17 columns: row number, 15 fields, actions). Saved per pane when you drag a header edge.
+// Default column widths in px (row number, one per field, actions). Saved per pane when you drag a header edge.
 const SHEET_W = [40, ...COLUMNS.map(c => c.w), 40];
 function sheetHTML(I, W, ds, p, s) {
+  if (p.colw && p.colw.length === SHEET_W.length - 1) p.colw.splice(4, 0, 110); // widths saved before the P6 ID column existed
   const colw = i => (p.colw && p.colw[i]) || SHEET_W[i];
   const parents = sel => parentOpts(I, sel), byId = new Map(s.nodes.map(n => [n.id, n]));
   const msOpts = sel => `<option value="">(none)</option>` + S.milestones.map(m => `<option value="${m.id}" ${m.id === sel ? "selected" : ""}>${esc(m.name)}</option>`).join("");
   const stOpts = sel => DELIV_STATUSES.map(x => `<option ${x === (sel || "Not started") ? "selected" : ""}>${x}</option>`).join("");
-  const ctx = { I, parents, msOpts, stOpts, s, byId };
+  const seen = new Set(), p6dup = new Set(); for (const n of s.nodes) if (n.p6id) (seen.has(n.p6id) ? p6dup : seen).add(n.p6id); // a P6 ID typed on two deliverables is flagged red
+  const ctx = { I, parents, msOpts, stOpts, s, byId, p6dup };
   const head = `<tr><th class="rn"></th>${COLUMNS.map((c, i) => `<th><span class="ci">${String.fromCharCode(65 + i)}</span>${c.label}<span class="grip" data-grip="${i + 1}" title="Drag to resize"></span></th>`).join("")}<th></th></tr>`;
   const colgroup = `<colgroup>${SHEET_W.map((_, i) => `<col style="width:${colw(i)}px">`).join("")}</colgroup>`;
   const rows = ds.map((n, i) => `<tr><td class="rn">${i + 1}</td>${COLUMNS.map(c => c.cell(n, ctx)).join("")}
@@ -1497,15 +1502,19 @@ function saveDropCard() {
   dropDraft = null; commit();
 }
 // ---- Settings: project (holidays, project start per system, status date) and system (dark mode) ----
+let setDark0 = false; // dark mode when Settings opened: Cancel puts it back
 function openSettings() {
   const fin = x => x.nodes.filter(n => n.t === 'd').map(finishOf).filter(Boolean).sort().at(-1) || '';
+  setDark0 = !!document.documentElement?.classList.contains('dark');
   $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">Settings</h3>
-    <h4 style="margin:8px 0 4px">Project</h4>
+    <div class="seg settabs"><button type="button" data-act="settab" data-v="project" class="on">Project</button><button type="button" data-act="settab" data-v="system">System</button></div>
+    <div data-setpanel="project">
     <table class="mstable"><tr><th>System<th>Project start<th>Finish (worked out)</tr>${S.systems.map(x => `<tr><td>${esc(x.name)}<td><input type="date" data-setstart="${x.id}" value="${esc(x.cp?.start)}"><td>${fin(x) ? esc(fin(x)) : '<span class="lv">no dates yet</span>'}`).join('')}</table>
     <label>Status date <input type="date" id="setstatus" value="${esc(S.guide?.statusDate)}" max="${localDay()}"></label>
     <p class="lv" style="margin:6px 0 0">Schedule logic: working days are Monday to Friday, less the holidays below. A deliverable with a duration gets its dates from the project start and its links; a Complete one keeps its dates.</p>
-    <label>Holidays (one per line: date, then a name)<textarea id="hols" rows="7" placeholder="2027-01-01 New Year">${esc(plan().holidays.map(x => `${x.date} ${x.name || ''}`.trim()).join('\n'))}</textarea></label>
-    <h4 style="margin:8px 0 4px">System</h4><button type="button" id="dk" title="Toggle dark mode">Dark mode</button>`;
+    <label>Holidays (one per line: date, then a name)<textarea id="hols" rows="7" placeholder="2027-01-01 New Year">${esc(plan().holidays.map(x => `${x.date} ${x.name || ''}`.trim()).join('\n'))}</textarea></label></div>
+    <div data-setpanel="system" hidden><p class="lv" style="margin:0 0 6px">This computer.</p><button type="button" id="dk" title="Toggle dark mode">Dark mode</button></div>
+    <p class="lv" style="margin:8px 0 0">Changes save when you close this window (click outside it, or Save). Cancel throws them away.</p>`;
   card.dataset.kind = 'set'; card.returnValue = ''; card.showModal();
 }
 function saveSettings() {
@@ -1910,8 +1919,10 @@ function paneHTML(p) {
 }
 
 // Guide side bar. Whether it is open is a per-computer convenience; skipped steps are project data (S.guide.skip).
-let guideOpen = false, guideSel = null, guideMode = 'new';
-try { guideOpen = localStorage.getItem('pmcl.guide') === '1'; guideMode = localStorage.getItem('pmcl.guideMode') || 'new'; } catch {}
+let guideOpen = false, guideSel = null, guideMode = 'new', guideMin = {}; // guideMin: the check-list sections folded to their heading (per computer, like the side bar itself)
+try { guideOpen = localStorage.getItem('pmcl.guide') === '1'; guideMode = localStorage.getItem('pmcl.guideMode') || 'new'; guideMin = JSON.parse(localStorage.getItem('pmcl.guideMin') || '{}'); } catch {}
+const guideFold = (mode, id) => `${mode}.${id}`, saveFold = () => { try { localStorage.setItem('pmcl.guideMin', JSON.stringify(guideMin)); } catch {} };
+const foldHead = (mode, id, title, extra = '') => `<div class="dh"><h4 class="fold" data-act="gmin" data-id="${guideFold(mode, id)}" title="${guideMin[guideFold(mode, id)] ? 'Show' : 'Minimize'}">${guideMin[guideFold(mode, id)] ? '▸' : '▾'} ${title}</h4>${extra}</div>`;
 function setGuideMode(m) { guideMode = m; try { localStorage.setItem('pmcl.guideMode', m); } catch {} }
 const GUIDE_MODES = [['new', 'New project'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']];
 const CHECKS = { daily: { log: 'log', title: 'daily check', done: 'Today is done', finish: 'today’s', label: d => shortDay(d) },
@@ -1926,7 +1937,8 @@ function checkHTML(mode) {
   const open = groups.reduce((n, x) => n + x.items.length, 0), checked = groups.filter(x => !x.items.length || seen[x.id]).length;
   const when = d => { const n = Math.round((Date.parse(today) - Date.parse(d)) / 864e5); return n > 0 ? `<b>${n} day${n === 1 ? '' : 's'} late</b>` : n ? `due ${shortDay(d)}` : '<b>due today</b>'; };
   const rows = groups.map(x => {
-    const head = `<div class="dh"><h4>${x.title}${x.items.length ? ` (${x.items.length})` : ''}</h4>${x.items.length ? `<button data-act="gseen" data-id="${x.id}">${seen[x.id] ? '✓ Checked' : 'Mark checked'}</button>` : ''}</div>`;
+    const head = foldHead(mode, x.id, `${x.title}${x.items.length ? ` (${x.items.length})` : ''}`, x.items.length ? `<button data-act="gseen" data-id="${x.id}">${seen[x.id] ? '✓ Checked' : 'Mark checked'}</button>` : '');
+    if (guideMin[guideFold(mode, x.id)]) return head;
     return head + (x.id === 'bases' && x.items.length ? '<div class="lv" style="margin:0 0 4px">The baseline stays your target until you choose to approve a new one.</div>' : '') + (x.items.map(i => {
       const kind = i.kind || x.id, data = `data-kind="${kind}" data-id="${i.id}" data-sys="${i.sys || ''}" data-sub="${i.sub || ''}"`;
       const sub = [i.date ? when(i.date) : '', ...[i.note, i.where, i.who].filter(Boolean).map(esc)].filter(Boolean).join(' · ');
@@ -1934,22 +1946,23 @@ function checkHTML(mode) {
     }).join('') || '<div class="none">✓ Nothing due</div>');
   }).join('');
   const past = Object.keys(log).filter(d => log[d].done).sort().reverse().slice(0, 7);
-  return guideFrame(`Guide: ${M.title}`, `${mode === 'daily' ? '' : statusDateHTML(today)}<div class="gsum">${M.label(key)} · ${open} open item${open === 1 ? '' : 's'} · ${checked} of ${groups.length} groups checked<div class="gbar"><i style="width:${Math.round(100 * checked / groups.length)}%"></i></div></div>
-    <div class="gbody">${rows}${mode === 'monthly' ? reportNotesHTML() : ''}
+  return guideFrame(`Guide: ${M.title}`, `${mode === 'daily' ? '' : statusDateHTML(today)}<div class="gsum">${M.label(key)} · ${open} open item${open === 1 ? '' : 's'} · ${checked} of ${groups.length} groups checked<div class="gbar"><i style="width:${Math.round(100 * checked / groups.length)}%"></i></div>
+      <div class="gmm"><button data-act="gminall" data-v="1">Minimize all</button><button data-act="gminall" data-v="">Show all</button></div></div>
+    <div class="gbody">${rows}${mode === 'monthly' ? reportNotesHTML(mode) : ''}
     <div class="gbtn"><button data-act="gday" ${checked === groups.length && !t.done ? '' : 'disabled'}>${t.done ? `✓ ${M.done}` : `Finish ${M.finish} check`}</button><button data-act="gpdf">Status report PDF</button></div>
-    <h4>History</h4>${past.map(d => `<div class="di"><span>${M.label(d)}</span><span class="lv">${esc(log[d].open || '0')} left open</span></div>`).join('') || '<div class="lv" style="margin:0">No checks finished yet.</div>'}</div>`);
+    ${foldHead(mode, 'history', 'History')}${guideMin[guideFold(mode, 'history')] ? '' : past.map(d => `<div class="di"><span>${M.label(d)}</span><span class="lv">${esc(log[d].open || '0')} left open</span></div>`).join('') || '<div class="lv" style="margin:0">No checks finished yet.</div>'}</div>`);
 }
 function statusDateHTML(today) {
   const set = S.guide?.statusDate, date = statusDateOf(S, today), age = Math.round((Date.parse(today) - Date.parse(date)) / 864e5);
   return `<div class="sdate"><label>Status date <input type="date" data-gdate value="${date}" max="${today}"></label>${set ? '<button data-act="gtoday">Use today</button>' : ''}${age > 7 ? `<span class="warn">${age} days old: update it when you record progress.</span>` : ''}</div>`;
 }
 // What the status report needs in your words: a summary, and why each key date or piece of scope moved
-function reportNotesHTML() {
-  const g = S.guide || {}, changes = keyChanges(S);
-  return `<div class="dh"><h4>Summary for the report</h4>${g.summaryDate ? `<span class="lv">written ${shortDay(g.summaryDate)}</span>` : ''}</div>
-    <textarea data-gsum rows="4" placeholder="Where the project stands, in a few sentences">${esc(g.summary || '')}</textarea>
-    <div class="dh"><h4>Reasons for changes${changes.length ? ` (${changes.filter(c => g.reasons?.[c.key]?.was === c.what).length} of ${changes.length})` : ''}</h4></div>
-    ${changes.map(c => { const r = g.reasons?.[c.key]; return `<div class="why">${esc(c.name)}<small>${esc(c.where)} · ${esc(c.what)}${r && r.was !== c.what ? ' · <b>moved again</b>' : ''}</small><input data-greason="${c.key}" data-was="${esc(c.what)}" value="${esc(r?.text || '')}" placeholder="Why?"></div>`; }).join('') || '<div class="none">✓ Nothing has moved since the baselines</div>'}`;
+function reportNotesHTML(mode = 'monthly') {
+  const g = S.guide || {}, changes = keyChanges(S), m1 = guideMin[guideFold(mode, 'summary')], m2 = guideMin[guideFold(mode, 'reasons')];
+  return `${foldHead(mode, 'summary', 'Summary for the report', g.summaryDate ? `<span class="lv">written ${shortDay(g.summaryDate)}</span>` : '')}
+    ${m1 ? '' : `<textarea data-gsum rows="4" placeholder="Where the project stands, in a few sentences">${esc(g.summary || '')}</textarea>`}
+    ${foldHead(mode, 'reasons', `Reasons for changes${changes.length ? ` (${changes.filter(c => g.reasons?.[c.key]?.was === c.what).length} of ${changes.length})` : ''}`)}
+    ${m2 ? '' : changes.map(c => { const r = g.reasons?.[c.key]; return `<div class="why">${esc(c.name)}<small>${esc(c.where)} · ${esc(c.what)}${r && r.was !== c.what ? ' · <b>moved again</b>' : ''}</small><input data-greason="${c.key}" data-was="${esc(c.what)}" value="${esc(r?.text || '')}" placeholder="Why?"></div>`; }).join('') || '<div class="none">✓ Nothing has moved since the baselines</div>'}`;
 }
 // This period's entry in the check history (kept with the project data); only the last 400 entries of each list are kept
 function periodEntry(mode) {
@@ -2078,14 +2091,24 @@ function openCard(p, n, s = sysOf(p)) {
   const notes = `<label>Notes<textarea id="cnote" rows="3">${esc(n.note)}</textarea></label>`;
   $("#cardbody").innerHTML = n.t === "w"
     ? head + `<div class="cgrid">${name}<label>Control Account Manager (CAM)${pin(s, 'id="c_cam"', n.cam)}</label></div>` + notes + pdl(s)
-    : head + (roleClash(n) ? '<p class="clash">Preparer, reviewer and approver should be three different people.</p>' : "") + pdl(s) + `<div class="cgrid">${name}${CARD_TEXT.map(([k, l]) => `<label>${l}${pin(s, `id="c_${k}"`, n[k])}</label>`).join("")}<label>Duration (working days)<input type="number" min="1" step="1" id="c_dur" value="${esc(n.dur)}"></label>${CARD_DATES.map(([k, l]) => `<label>${l}<input type="date" id="c_${k}" value="${esc(n[k])}"${lockAttr(n, k)}></label>`).join("")}
+    : head + (roleClash(n) ? '<p class="clash">Preparer, reviewer and approver should be three different people.</p>' : "") + pdl(s) + `<div class="cgrid">${name}${CARD_TEXT.map(([k, l]) => `<label>${l}${pin(s, `id="c_${k}"`, n[k])}</label>`).join("")}<label>P6 ID<input id="c_p6id" value="${esc(n.p6id)}" placeholder="P6 activity ID"></label><label>Duration (working days)<input type="number" min="1" step="1" id="c_dur" value="${esc(n.dur)}"></label>${CARD_DATES.map(([k, l]) => `<label>${l}<input type="date" id="c_${k}" value="${esc(n[k])}"${lockAttr(n, k)}></label>`).join("")}
       <label>Status<select id="c_status">${DELIV_STATUSES.map(x => `<option ${statusOf(n) === x ? "selected" : ""}>${x}</option>`).join("")}</select></label></div>
       <label>Milestone<select id="cms"><option value="">(none)</option>${S.milestones.map(m => `<option value="${m.id}" ${n.ms === m.id ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></label>` + notes + (n.t === "d" ? `<p class="lv" style="margin:6px 0 0">Last updated: ${esc(fmtStamp(n.updated))}</p>` : "");
   card.dataset.kind = 'node'; card.dataset.sys = s.id; card.dataset.node = n.id;
   card.returnValue = ''; // a save from an earlier open must not make this Esc save too (#25)
   card.showModal(); $("#cname").select();
 }
-card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard, act: saveActCard, drop: saveDropCard, hol: saveHolCard, set: saveSettings, ms: () => {}, opp: saveOppCard, pdf: savePdfCard }[card.dataset.kind] || saveCtCard)(); });
+card.addEventListener("mousedown", e => { // Settings: a click outside the window closes it, and that saves
+  if (card.dataset.kind !== 'set' || e.target !== card) return;
+  const r = card.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) card.close('save');
+});
+card.addEventListener("close", () => {
+  if (card.dataset.kind === 'set' && card.returnValue === 'cancel') { // Cancel: nothing is saved, dark mode goes back too
+    document.documentElement?.classList.toggle('dark', setDark0); try { localStorage.setItem('pmclDark', setDark0 ? '1' : '0'); } catch {}
+    return;
+  }
+  if (card.returnValue === "save" || (card.dataset.kind === 'set' && card.returnValue === '')) ({ node: saveCard, hand: saveHandCard, act: saveActCard, drop: saveDropCard, hol: saveHolCard, set: saveSettings, ms: () => {}, opp: saveOppCard, pdf: savePdfCard }[card.dataset.kind] || saveCtCard)(); });
 async function saveCard() {
   const s = S.systems.find(x => x.id === card.dataset.sys), n = s?.nodes.find(x => x.id === card.dataset.node);
   if (!n) return;
@@ -2102,6 +2125,7 @@ async function saveCard() {
     const locked = plannedLock(n);
     for (const [k] of CARD_DATES) if (!(locked && /^planned/.test(k))) setOpt(n, k, val("c_" + k));
     setOpt(n, "dur", cleanDur(val("c_dur")));
+    setOpt(n, "p6id", val("c_p6id"));
     setOpt(n, "status", val("c_status"));
     setOpt(n, "ms", val("cms"));
   }
@@ -2285,6 +2309,9 @@ async function run(act, a) {
       const c = ctOf(x, a.dataset.cid), it = c && (c.items || []).find(q => q.id === a.dataset.iid);
       return c && (a.dataset.kind === 'creport' || it) && openCtCard(a.dataset.kind, x, c, it);
     }
+    case 'gmin': guideMin[id] = guideMin[id] ? 0 : 1; if (!guideMin[id]) delete guideMin[id]; saveFold(); break;
+    case 'gminall': { const M = CHECKS[guideMode]; if (!M) return; const ids = [...checkItems(guideMode, S, localDay()).map(x => x.id), 'history', ...(guideMode === 'monthly' ? ['summary', 'reasons'] : [])]; for (const x of ids) { if (a.dataset.v) guideMin[guideFold(guideMode, x)] = 1; else delete guideMin[guideFold(guideMode, x)]; } saveFold(); break; }
+    case 'settab': document.querySelectorAll('[data-setpanel]').forEach(d => { d.hidden = d.dataset.setpanel !== a.dataset.v; }); document.querySelectorAll('.settabs button').forEach(b => b.classList.toggle('on', b === a)); return;
     case 'cpsel': p.cpsel = id; break; // a click highlights the row in the chart and the table; a double-click opens the card (click handler)
     case 'fvsel': p.fvsel = id; break;
     case 'cpdel': if (s.cp) s.cp.links = (s.cp.links || []).filter(l => l.join('>') !== a.dataset.l); break;

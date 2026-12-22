@@ -32,6 +32,10 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 - [ ] Schedule tab: show risks unmitigated or after mitigation (the toolbar switch was removed on 2026-12-22 so nothing in the chart depends on it; the cards still show their after-mitigation lines and the data is kept)
 - [ ] Check in the app: Focus follows a click; a Schedule card clicked once switches, double-clicked opens (also closed cards); the system bar on every tab and with two views; Flow inside Deliverables; row lines, month lines and row highlight on Critical path, Schedule and Flow
 
+- [ ] Projects: start a new project from scratch and switch between projects, with a home screen on launch (asked 2026-12-22; the model is to be chosen: see the options given in the session)
+- [ ] P6 ID: use `p6id` as the key when the P6 schedule import is built (Guide step 3); decide whether a repeat should be refused
+- [ ] Check in the app: Settings tabs, click outside saves, Cancel discards (dark mode too); P6 ID column and card field; Guide Daily/Weekly/Monthly sections fold (Minimize all, Show all)
+
 ### Priority 1: baseline change tracking
 1. [ ] Performance: store baselines as changes from the previous baseline, not full copies. Schema change (ERROR_LOG #59): approve?
 
