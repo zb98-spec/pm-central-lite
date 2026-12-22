@@ -881,6 +881,20 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert(h.includes('grid-template-rows:auto 4px'), 'both boxes of a row minimized: that row is only headings');
   });
 
+  await run('Schedule tab: Stacked layout, critical path to a milestone, and the Guide slide tab', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'A', kind:'bar', dur:'5', start:'2027-01-04'}, {id:'b', p:'', name:'B', kind:'bar', dur:'10'}, {id:'c', p:'', name:'C', kind:'bar', dur:'3'}, {id:'m', p:'', name:'Done', kind:'ms'}], ties: [{id:'1', from:'a', to:'b', type:'FS', lag:0}, {id:'2', from:'a', to:'c', type:'FS', lag:0}, {id:'3', from:'b', to:'m', type:'FS', lag:0}, {id:'4', from:'c', to:'m', type:'FS', lag:0}] }; render()`);
+    p.ev(`run('stackv', ${A('x')})`);
+    assert.equal(p.state().panes.length, 2); assert(p.state().panes[0].stackV, 'stacked');
+    p.ev(`run('split', ${A('x')})`); assert.equal(p.state().panes.length, 2, 'Side by side switches the layout, it does not close the view'); assert(!p.state().panes[0].stackV);
+    p.ev(`run('split', ${A('x')})`); assert.equal(p.state().panes.length, 1, 'the button of the layout in use closes the second view');
+    assert(p.ev('schHTML(S.panes[0])').includes('Critical path to…'));
+    p.ev(`S.panes[0].sch = { closed: {}, cpto: 'm' }`);
+    const h = p.ev('schHTML(S.panes[0])'); assert(h.includes('3 rows, 15 working days'), 'A, B and the milestone; C has float');
+    assert(p.ev(`$('#guide').classList.contains('closed')`), 'the Guide starts shut');
+    p.ev(`run('guide', ${A('x')})`); assert(!p.ev(`$('#guide').classList.contains('closed')`) && p.ev(`$('#gtab').classList.contains('open')`), 'the tab slides it open');
+  });
+
   await run('guide: Project Setup Complete shows only when every step is settled, and hides the New project list', async () => {
     const p = await loadPage({ loaded: sample() });
     p.ev(`guideMode = 'new'; setGuide(true); renderGuide()`);

@@ -1209,3 +1209,14 @@ console.log('all tests passed');
   assert.equal(L.planSchedule(r.plan).issues[kids[1].id], undefined, 'the result schedules');
   assert.equal(P.acts.find(a => a.id === 'd').p, '', 'the source plan is untouched');
 }
+
+// criticalTo: only the ties that decide the milestone's date
+{
+  const L = require('./logic.js');
+  const P = { ...L.emptyPlan(), acts: [{ id: 'a', p: '', name: 'A', kind: 'bar', dur: '5', start: '2027-01-04' }, { id: 'b', p: '', name: 'B', kind: 'bar', dur: '10' }, { id: 'c', p: '', name: 'C', kind: 'bar', dur: '3' }, { id: 'x', p: '', name: 'Side', kind: 'bar', dur: '2', start: '2027-01-04' }, { id: 'm', p: '', name: 'Done', kind: 'ms' }],
+    ties: [{ id: '1', from: 'a', to: 'b', type: 'FS', lag: 0 }, { id: '2', from: 'a', to: 'c', type: 'FS', lag: 0 }, { id: '3', from: 'b', to: 'm', type: 'FS', lag: 0 }, { id: '4', from: 'c', to: 'm', type: 'FS', lag: 0 }, { id: '5', from: 'x', to: 'm', type: 'FS', lag: 0 }] };
+  const sc = L.planSchedule(P), r = L.criticalTo(P, sc, 'm');
+  assert.deepEqual([...r.acts].sort(), ['a', 'b', 'm'], 'the 10-day branch decides the milestone; C and Side have float');
+  assert.deepEqual([...r.ties].sort(), ['1', '3']);
+  assert.equal(r.days, 15, 'A (5) + B (10) working days');
+}
