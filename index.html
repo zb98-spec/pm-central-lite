@@ -126,9 +126,11 @@ td input,td select{width:100%}
 .oq.cards{grid-template-rows:minmax(200px,1fr) 4px minmax(200px,1fr) 4px minmax(200px,1fr);overflow:auto} /* a third row for schedule cards */
 .obar{border-radius:2px;background:#1f2a44}
 .osec{display:flex;flex-direction:column;min-height:0}
-.osec h4{flex:none;margin:0 0 6px;padding:6px 10px;border-radius:5px;font-size:14px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;background:#eef1f6}
-.osec h4 small{font-weight:400;color:#667;font-size:12px}
-.osec h4 .cnt{font-size:12px;font-weight:600;margin-left:auto;color:#667}
+.osec h4{flex:none;margin:0 0 6px;padding:6px 10px;border-radius:5px;font-size:14px;display:flex;gap:10px;align-items:baseline;flex-wrap:nowrap;white-space:nowrap;background:#eef1f6}
+.osec h4 small{font-weight:400;color:#667;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.osec h4 .cnt{flex:none;font-size:12px;font-weight:600;margin-left:auto;color:#667}
+.osec h4 .omin{flex:none;align-self:center;width:22px;height:20px;padding:0;line-height:1;border-radius:4px}
+.osec.min{align-self:start}.osec.min h4{margin-bottom:0}
 .osec.r h4{background:#fdecea}.osec.r .cnt{color:#b42318}
 .osec.y h4{background:#fff7d1}.osec.y .cnt{color:#6b5300}
 .osec.g h4{background:#e6f4ea}.osec.g .cnt{color:#177a37}
@@ -758,7 +760,7 @@ function ovHTML(p) {
   const due = ovUpcoming(items, today), stale = ovStale(items, now), clash = items.filter(x => roleClash(x.n));
   const sub = t => `<div class="lv" style="margin:8px 2px 3px">${t}</div>`;
   const B = {
-    wbs: ['WBS deliverables', `${items.length} in the filters · ${views}`, status
+    wbs: ['WBS deliverables', views, status
       + (clash.length ? sub('Same person in two of preparer, reviewer, approver') + `<div class="orows">${clash.map(x => nodeRow(x, 'r', 'sign-off clash')).join('')}</div>` : '')
       + sub('Overdue and due in the next 30 days') + (due.length ? `<div class="orows">${due.map(e => nodeRow(e.item, dueLv(e.date, today), dueTxt(e.date, today), ` · ${esc(statusOf(e.item.n))}`)).join('')}</div>` : none('Nothing due in the next 30 days, and nothing overdue.'))],
     con: ['Contracts', 'deliverables and reports, next 30 days', con.length ? `<div class="orows">${con.map(e => `<div class="orow ${dueLv(e.date, today) || (e.flag ? 'y' : '')}" data-act="ovcard" data-kind="${e.type === 'report' ? 'creport' : 'citem'}" data-sys="${e.sys.id}" data-cid="${e.cid}" data-iid="${e.iid || ''}" title="Click to edit"><span class="c">${e.type === 'report' ? 'Report' : 'Deliverable'}</span><span class="n">${esc(e.label)} <span class="k">· ${esc(e.sys.name)} · ${esc(e.detail || '')}</span></span><span class="d">${dueTxt(e.date, today)}</span></div>`).join('')}</div>` : none('No contract deliverable or report due in the next 30 days.')],
@@ -772,9 +774,10 @@ function ovHTML(p) {
   const noDate = K.undated ? sub(`${K.undated} open card${K.undated === 1 ? ' has' : 's have'} no date, so cannot be flagged.`) : '';
   B.risk = ['Risks and mitigating actions', 'overdue or due in 30 days · whole schedule', (riskList.length ? `<div class="orows">${riskList.map(e => cardRow(e.o, e.date, e.label, e.detail)).join('')}</div>` : none('No risk or mitigating action is overdue or due in 30 days.')) + noDate];
   B.opp = ['Opportunity decisions', 'date passed or in the next 30 days · whole schedule', K.decisions.length ? `<div class="orows">${K.decisions.map(e => cardRow(e.o, e.date, schDate(e.date), `${esc(e.o.name)} <span class="k">· ${cardSchedule(SP, e.o, csc, [])}${e.o.cost === undefined ? '' : ' · ' + money(e.o.cost)}${who(e.o.owner)}</span>`)).join('')}</div>` : none('No opportunity needs a decision in the next 30 days.')];
-  const sec = (k, place) => `<div class="osec ${lv(k)}" style="${place}"><h4>${B[k][0]} <small>${B[k][1]}</small><span class="cnt">${cnt(k)}</span></h4><div class="ob">${B[k][2]}</div></div>`;
+  const mn = k => p.ovMin?.[k], row = (a, b) => (mn(a) && (!b || mn(b)) ? 'auto' : hasCards ? 'minmax(200px,1fr)' : 'minmax(0,1fr)'); // a row of two minimized boxes shrinks to their headings
+  const sec = (k, place) => `<div class="osec ${lv(k)}${mn(k) ? ' min' : ''}" style="${place}"><h4>${B[k][0]} <small>${B[k][1]}</small><span class="cnt">${k === 'wbs' ? `${items.length} item${items.length === 1 ? '' : 's'} · ` : ''}${cnt(k)}</span><button class="omin" data-act="ovmin" data-id="${k}" title="${mn(k) ? 'Show this box' : 'Minimize this box'}">${mn(k) ? '+' : '−'}</button></h4>${mn(k) ? '' : `<div class="ob">${B[k][2]}</div>`}</div>`;
   const nav = (c, r) => `<div class="obar" style="grid-column:${c};grid-row:${r}"></div>`;
-  return `<div class="ovw">${bar}${sum}<div class="oq ${hasCards ? 'cards' : ''}">
+  return `<div class="ovw">${bar}${sum}<div class="oq ${hasCards ? 'cards' : ''}" style="grid-template-rows:${row('wbs', 'con')} 4px ${row('ifc', 'stale')}${hasCards ? ` 4px ${row('risk', 'opp')}` : ''}">
     ${sec('wbs', 'grid-column:1;grid-row:1')}${nav(2, 1)}${sec('con', 'grid-column:3;grid-row:1')}
     ${nav(1, 2)}${nav(2, 2)}${nav(3, 2)}
     ${sec('ifc', 'grid-column:1;grid-row:3')}${nav(2, 3)}${sec('stale', 'grid-column:3;grid-row:3')}
@@ -2024,6 +2027,7 @@ async function run(act, a) {
       s.nodes.push({ id: uid(), p: pe.querySelector('.newp').value, t: 'd', name: nm, note: '', status: 'Not started' }); break;
     }
     case 'dview': p.dview = a.dataset.v; break;
+    case 'ovmin': { const m = (p.ovMin ||= {}); m[id] ? delete m[id] : (m[id] = 1); break; }
     case 'ovby': p.ovBy = a.dataset.v; break;
     case 'csel': p.csel = p.csel === id ? null : id; break; // click again (or Close) hides the details
     case 'ctfclear': p.ctf = {}; break;

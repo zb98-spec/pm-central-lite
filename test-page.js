@@ -869,6 +869,18 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     p.ev('undo()'); assert.equal(p.state().plan.acts[0].dur, '15', 'undo brings the changes back');
   });
 
+  await run('overview: each box can be minimized, a row of two minimized boxes shrinks, and WBS shows its total beside the counts', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'ov'; render()`);
+    let h = p.ev('ovHTML(S.panes[0])');
+    assert(!h.includes('in the filters') && /<span class="cnt">\d+ items? · /.test(h), 'the total sits with the counts');
+    assert.equal((h.match(/data-act="ovmin"/g) || []).length, h.includes('Risks and mitigating') ? 6 : 4);
+    p.ev(`run('ovmin', ${A('wbs')})`);
+    h = p.ev('ovHTML(S.panes[0])'); assert(/class="osec [ryg] min"/.test(h), 'the box is marked minimized');
+    p.ev(`S.panes[0].ovMin = { wbs: 1, con: 1 }`); h = p.ev('ovHTML(S.panes[0])');
+    assert(h.includes('grid-template-rows:auto 4px'), 'both boxes of a row minimized: that row is only headings');
+  });
+
   await run('guide: Project Setup Complete shows only when every step is settled, and hides the New project list', async () => {
     const p = await loadPage({ loaded: sample() });
     p.ev(`guideMode = 'new'; setGuide(true); renderGuide()`);
