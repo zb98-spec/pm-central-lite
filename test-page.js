@@ -498,7 +498,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     const p = await loadPage({ loaded: sample() });
     p.ev("S.tab = 'ov'; S.systems[0].nodes.find(n => n.id === 'd1').plannedFinish = addDays(localDay(), -3); S.systems[0].nodes.find(n => n.id === 'd2').plannedFinish = addDays(localDay(), 2)");
     const h = p.ev('ovHTML(S.panes[0])');
-    for (const [t, place] of [['WBS deliverables', '1;grid-row:1'], ['Contracts', '3;grid-row:1'], ['Interfaces', '1;grid-row:3'], ['Not updated recently', '3;grid-row:3']]) assert(new RegExp(`grid-column:${place}"><h4>${t}`).test(h), t + ' in its quarter');
+    const order = ['WBS deliverables', 'Contracts', 'Interfaces', 'Not updated recently'].map(x => h.indexOf(`<h4>${x}`)); assert(order.every(i => i > 0) && order.every((x, i) => !i || x > order[i - 1]), 'four boxes in two rows: WBS, Contracts, Interfaces, Not updated');
     assert(!h.includes('Scope by status') && !h.includes('Not set'), 'the status bar lives in the WBS box; no Not set');
     assert(h.includes('Not started <b>2'), 'deliverables with no status count as Not started');
     assert(!h.includes('Budget'), 'Interfaces takes the Budget box for now (option 3)');
@@ -898,7 +898,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     p.ev(`run('ovmin', ${A('wbs')})`);
     h = p.ev('ovHTML(S.panes[0])'); assert(/class="osec [ryg] min"/.test(h), 'the box is marked minimized');
     p.ev(`S.panes[0].ovMin = { wbs: 1, con: 1 }`); h = p.ev('ovHTML(S.panes[0])');
-    assert(h.includes('grid-template-rows:auto 4px'), 'both boxes of a row minimized: that row is only headings');
+    assert(h.includes('class="or2 min"'), 'both boxes of a row minimized: that row is only headings'); p.ev(`S.panes[0].ovMin = { wbs: 1 }`); assert(!p.ev('ovHTML(S.panes[0])').includes('class="or2 min"'), 'one minimized: the row keeps its share');
   });
 
   await run('Schedule tab: Stacked layout, critical path to a milestone, and the Guide slide tab', async () => {

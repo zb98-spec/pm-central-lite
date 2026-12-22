@@ -126,11 +126,13 @@ td input,td select{width:100%}
 .osum .tot{font-size:26px;font-weight:700;line-height:1;grid-row:2/4;font-variant-numeric:tabular-nums;color:var(--k10)}
 .osum .l{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--k10)}
 .osum .l.r,.osum .R .tot{color:var(--k25);font-weight:600}.osum .l.y,.osum .Y .tot{color:var(--k40);font-weight:600}.osum .l.g,.osum .G .tot{color:var(--k16);font-weight:600}
-.oq{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 4px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 4px minmax(0,1fr);gap:8px}
-.oq.cards{grid-template-rows:minmax(200px,1fr) 4px minmax(200px,1fr) 4px minmax(200px,1fr);overflow:auto} /* a third row for schedule cards */
+.oq{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.or2{flex:1 1 0;min-height:0;display:flex;gap:8px;transition:flex .2s}.or2.min{flex:0 0 32px;min-height:32px}
+.or2>.osec{flex:1 1 0;min-width:0}.or2>.obar{flex:none;width:4px}.oq>.obar{flex:none;height:4px}
+.oq.cards .or2:not(.min){min-height:170px} /* six boxes: the page scrolls rather than squeezing a row */
 .obar{border-radius:2px;background:var(--k2)}
 .osec{display:flex;flex-direction:column;min-height:0}
-.osec h4{flex:none;margin:0 0 6px;padding:6px 10px;border-radius:5px;font-size:14px;display:flex;gap:10px;align-items:baseline;flex-wrap:nowrap;white-space:nowrap;background:var(--k31)}
+.osec h4{flex:none;height:32px;margin:0 0 6px;padding:0 10px;border-radius:5px;font-size:14px;display:flex;gap:10px;align-items:baseline;flex-wrap:nowrap;white-space:nowrap;align-items:center;background:var(--k31)}
 .osec h4 small{font-weight:400;color:#667;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .osec h4 .cnt{flex:none;font-size:12px;font-weight:600;margin-left:auto;color:#667}
 .osec h4 .omin{flex:none;align-self:center;width:22px;height:20px;padding:0;line-height:1;border-radius:4px}
@@ -607,7 +609,7 @@ function baseHTML(p, s) {
   const ca = p.cmpA ?? 1, cb = p.cmpB ?? 0, H = itemHistory(s, p.hq);
   const cmp = nb ? `<h3>Compare</h3><p>Baseline <select data-cmp="cmpA">${s.baselines.map(b => `<option value="${b.rev}" ${+ca === b.rev ? 'selected' : ''}>${b.rev}</option>`).join('')}</select> against baseline <select data-cmp="cmpB">${opts(cb)}</select> ${changeTable(compareRevs(s, ca, cb))}</p>
     <h3>Item history</h3><p><input data-hq placeholder="Item code or name, then Enter" value="${esc(p.hq || '')}" size="30">${p.hq ? (H.length ? `<table><tr><th>Rev</th><th>When</th><th>Item</th><th>Change</th><th>From</th><th>To</th></tr>${H.map(e => `<tr><td>${e.rev === 'pending' ? 'pending' : e.rev}</td>${changeTable([e]).match(/<tr><td>.*<\/tr>/)[0].slice(4)}`).join('')}</table>` : '<p class="empty">No logged changes for that item.</p>') : ''}</p>` : '';
-  return `<div class="pb"><h3>Working revision ${nb + 1}</h3>
+  return `<div class="pb"><h3>Working revision ${nb + 1} <span class="lv">· ${esc(s.name)}</span></h3>
     <p>${last ? `Pending changes since baseline ${last.rev}: ${sum(L)}` : 'No baseline yet.'}</p>${last ? changeTable(L) : ''}
     <input class="note" placeholder="Note (optional)" size="30"> <button data-act="snap">Approve as baseline ${nb + 1}</button> <button data-act="reject" ${last && L.length ? '' : 'disabled'} title="Puts the data back to the last baseline">Reject all changes</button>
     ${cmp}<h3>History</h3>${hist || '<p class="empty">No baselines snapped.</p>'}</div>`;
@@ -788,14 +790,11 @@ function ovHTML(p) {
   const noDate = K.undated ? sub(`${K.undated} open card${K.undated === 1 ? ' has' : 's have'} no date, so cannot be flagged.`) : '';
   B.risk = ['Risks and mitigating actions', 'overdue or due in 30 days · whole schedule', (riskList.length ? `<div class="orows">${riskList.map(e => cardRow(e.o, e.date, e.label, e.detail)).join('')}</div>` : none('No risk or mitigating action is overdue or due in 30 days.')) + noDate];
   B.opp = ['Opportunity decisions', 'date passed or in the next 30 days · whole schedule', K.decisions.length ? `<div class="orows">${K.decisions.map(e => cardRow(e.o, e.date, schDate(e.date), `${esc(e.o.name)} <span class="k">· ${cardSchedule(SP, e.o, csc, [])}${e.o.cost === undefined ? '' : ' · ' + money(e.o.cost)}${who(e.o.owner)}</span>`)).join('')}</div>` : none('No opportunity needs a decision in the next 30 days.')];
-  const mn = k => p.ovMin?.[k], row = (a, b) => (mn(a) && (!b || mn(b)) ? 'auto' : hasCards ? 'minmax(200px,1fr)' : 'minmax(0,1fr)'); // a row of two minimized boxes shrinks to their headings
-  const sec = (k, place) => `<div class="osec ${lv(k)}${mn(k) ? ' min' : ''}" style="${place}"><h4>${B[k][0]} <small>${B[k][1]}</small><span class="cnt">${k === 'wbs' ? `${items.length} item${items.length === 1 ? '' : 's'} · ` : ''}${cnt(k)}</span><button class="omin" data-act="ovmin" data-id="${k}" title="${mn(k) ? 'Show this box' : 'Minimize this box'}">${mn(k) ? '+' : '−'}</button></h4>${mn(k) ? '' : `<div class="ob">${B[k][2]}</div>`}</div>`;
-  const nav = (c, r) => `<div class="obar" style="grid-column:${c};grid-row:${r}"></div>`;
-  return `<div class="ovw">${bar}${sum}<div class="oq ${hasCards ? 'cards' : ''}" style="grid-template-rows:${row('wbs', 'con')} 4px ${row('ifc', 'stale')}${hasCards ? ` 4px ${row('risk', 'opp')}` : ''}">
-    ${sec('wbs', 'grid-column:1;grid-row:1')}${nav(2, 1)}${sec('con', 'grid-column:3;grid-row:1')}
-    ${nav(1, 2)}${nav(2, 2)}${nav(3, 2)}
-    ${sec('ifc', 'grid-column:1;grid-row:3')}${nav(2, 3)}${sec('stale', 'grid-column:3;grid-row:3')}
-    ${hasCards ? `${nav(1, 4)}${nav(2, 4)}${nav(3, 4)}${sec('risk', 'grid-column:1;grid-row:5')}${nav(2, 5)}${sec('opp', 'grid-column:3;grid-row:5')}` : ''}</div></div>`;
+  const mn = k => p.ovMin?.[k];
+  const sec = k => `<div class="osec ${lv(k)}${mn(k) ? ' min' : ''}"><h4>${B[k][0]} <small>${B[k][1]}</small><span class="cnt">${k === 'wbs' ? `${items.length} item${items.length === 1 ? '' : 's'} · ` : ''}${cnt(k)}</span><button class="omin" data-act="ovmin" data-id="${k}" title="${mn(k) ? 'Show this box' : 'Minimize this box'}">${mn(k) ? '+' : '−'}</button></h4>${mn(k) ? '' : `<div class="ob">${B[k][2]}</div>`}</div>`;
+  // Rows of two boxes. Every open row gets an equal share of the height; a row whose boxes are both minimized shrinks to a heading. The change is animated (flex), so boxes glide.
+  const pair = (a, b) => `<div class="or2${mn(a) && mn(b) ? ' min' : ''}">${sec(a)}<div class="obar v"></div>${sec(b)}</div>`;
+  return `<div class="ovw">${bar}${sum}<div class="oq ${hasCards ? 'cards' : ''}">${pair('wbs', 'con')}<div class="obar"></div>${pair('ifc', 'stale')}${hasCards ? `<div class="obar"></div>${pair('risk', 'opp')}` : ''}</div></div>`;
 }
 // Card for a contract deliverable or a contract report, opened from the Overview (the deliverable card is openCard)
 function openCtCard(kind, s, c, it) {
@@ -1783,8 +1782,11 @@ function paneHTML(p) {
   const s = sysOf(p); p.sys = s.id;
   if (p.sel && !s.nodes.some(n => n.id === p.sel)) p.sel = null;
   if (S.tab === 'sch') return schHTML(p);
-  return `<div class="ph"><select data-act="sys">${S.systems.map(x => `<option value="${x.id}" ${x.id === s.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-    <button data-act="newsys">+ System</button><button data-act="rensys">Rename</button><button data-act="delsys">Delete</button><span class="rev">Rev ${s.baselines.length + 1}</span></div>
+  const sysBar = S.tab === 'wbs' ? `<div class="ph"><select data-act="sys">${S.systems.map(x => `<option value="${x.id}" ${x.id === s.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+    <button data-act="newsys">+ System</button><button data-act="rensys">Rename</button><button data-act="delsys">Delete</button><span class="rev">Rev ${s.baselines.length + 1}</span></div>`
+    : S.tab === 'ov' || S.tab === 'base' ? '' // the system is chosen on the WBS tab only (the Overview has its own system filter)
+    : `<div class="ph"><span class="lv">System: <b>${esc(s.name)}</b> (change it on the WBS tab)</span><span class="rev">Rev ${s.baselines.length + 1}</span></div>`;
+  return `${sysBar}
     ${{ ov: ovHTML, wbs: wbsHTML, base: baseHTML, del: delHTML, ms: msHTML, ct: ctHTML, rs: rsHTML, if: ifHTML, cp: cpHTML, fv: fvHTML }[S.tab](p, s)}`;
 }
 
@@ -1910,17 +1912,18 @@ function renderGuide() {
 }
 
 $('#guide').addEventListener('transitionend', e => { if (e.propertyName === 'width') render(); }); // the panes measure the width that is left
-const cols = () => (S.panes[0]?.stackV ? 1 : S.panes.length); // panes across the page
+const cols = () => (S.tab === 'ov' || S.panes[0]?.stackV ? 1 : S.panes.length); // panes across the page
 let lastTab;
 function render() {
   renderGuide(); // first: the panes measure the width that is left
   const sc = lastTab === S.tab ? [...document.querySelectorAll('.wrap,.schw')].map(w => [w.scrollTop, w.scrollLeft]) : [];
   lastTab = S.tab;
-  main.innerHTML = S.panes.map((p, i) => `<section class="pane" data-pane="${i}">${paneHTML(p)}</section>`).join('');
+  main.innerHTML = S.panes.slice(0, S.tab === 'ov' ? 1 : S.panes.length).map((p, i) => `<section class="pane" data-pane="${i}">${paneHTML(p)}</section>`).join(''); // the Overview is always one view
   document.querySelectorAll('.wrap,.schw').forEach((w, i) => sc[i] && (w.scrollTop = sc[i][0], w.scrollLeft = sc[i][1]));
   document.querySelectorAll('header [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.tab));
   $('#filepdf').hidden = S.tab !== 'sch'; // File > Export schedule PDF is for the Schedule tab
-  const two = S.panes.length > 1, stk = two && !!S.panes[0].stackV;
+  document.querySelectorAll('[data-act=split],[data-act=stackv]').forEach(b => { b.hidden = S.tab === 'ov'; });
+  const two = S.panes.length > 1 && S.tab !== 'ov', stk = two && !!S.panes[0].stackV;
   $('[data-act=split]').classList.toggle('on', two && !stk); $('[data-act=stackv]').classList.toggle('on', stk); main.classList.toggle('col', stk);
   const ed = main.querySelector('.ed');
   if (ed) { ed.focus(); ed.select(); }
