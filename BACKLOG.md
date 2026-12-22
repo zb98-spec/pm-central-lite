@@ -111,3 +111,12 @@ Ideas from the Dec 2026 review, not yet approved. Sizes: S = small, M = medium.
 23. [ ] [S] Remember window size and position between launches
 24. [ ] [M] Keyboard access and ARIA roles for tree rows and diagram nodes
 25. [ ] [S] Font size setting for tables and cards, saved per user
+26. [ ] [M] Critical path: link types and lag (start-to-start, finish-to-finish, +/- days), and a "level of effort" flag that keeps an item off the path (ERROR_LOG #68)
+27. [ ] [S] Critical path: baseline bars under the current ones, and milestone forecast vs the last baseline's forecast (slip in days)
+28. [ ] [S] "No change" button on the card and on Overview "not updated" rows: stamps Last updated without editing, for the weekly status cadence
+29. [ ] [M] Weekly status view per person: their open deliverables not updated this week, with status, actual dates and notes editable in one list
+30. [ ] [S] Interfaces on the Critical path: need dates as markers on the Gantt, and a flag on interfaces whose linked deliverables are critical
+31. [ ] [M] Resource loading: deliverables in progress per person per week from the planned dates, with an over-allocation flag
+32. [ ] [M] Risk register per system: risks linked to deliverables (probability, impact, owner, due), with open high risks on the Overview
+33. [ ] [S] A reason on each pending change, required before "Approve as baseline", kept in the baseline history
+34. [ ] [S] Update check: compare the running version with the latest GitHub release tag and say when a newer one exists
