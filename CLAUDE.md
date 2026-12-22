@@ -24,7 +24,6 @@ Two separate permissions. **Merge** (a branch into `main`) needs the user to say
 Do not run `cli.js` from the code folder against live data. Its code can be on a different schema.
 - **Migrations on live data:** `PMCL_ALLOW_MIGRATE=1 node cli.js get`, run from the live folder. It migrates an older db, backing up first. Without the flag, cli.js refuses an older db and writes nothing. A dev copy (`PMCL_DATA` set) migrates on open, so never point `PMCL_DATA` at the live folder.
 - The installed app also refuses to migrate an older db on open unless `PMCL_ALLOW_MIGRATE` is set (ERROR_LOG #36). Do not start the app on live data older than the code.
-- Status: `_base` and `PMCL_ALLOW_MIGRATE` are on `main` and shipped in v0.9.0.
 
 ## State shape
 `{milestones:[{id,name,description?,goal?,target?: YYYY-MM-DD}], orgs?:[{id,name}], systems:[{id,name,nodes:[Node],baselines:[{rev,date,note,nodes:[Node],changes:[Change],contracts?,cp?,handoffs?}],changes:[Change],contracts?:[Contract],cp?:CP,people?:[Person],handoffs?:[Handoff]}], panes, tab}`. `changes` on a system is its pending change log (changes since the last baseline); on a baseline it is the changes that baseline approved. Both are worked out from the data (`changesOf`/`pendingOf` in `logic.js`), never typed by hand. A Change is `{at, item, code, name, kind, field, old, new}`. — leave `panes`/`tab` alone. `cli.js get` adds `_base` (see above); `set` removes it.
@@ -34,7 +33,7 @@ Contract (schema 7, per system) = `{id, number?, name?, vendor?, pm?, value?, st
 Person (schema 7, per system, the resource pool) = `{id, name, org?: orgs id, title?, email?, reportsTo?: person id, left?: YYYY-MM-DD, imported?: '1'}`. Person fields hold a person id: node `manager`, `preparer`, `reviewer`, `approver`, `cam`; contract `pm`; handoff `fromPerson`, `toPerson` (text that is no id still shows as is). Preparer, reviewer and approver should be three different people (flagged red, not refused). People are not in baselines. `orgs` (global) lives in meta.
 Handoff (schema 7, per system, interface dates) = `{id, name?, fromOrg?, fromPerson?, toOrg?, toPerson?, need?: YYYY-MM-DD, links?:[deliverable id], status?: 'Complete', keptOpen?: '1'}`. Planned date = the latest planned finish of the linked deliverables (worked out, never stored). In baselines and the change log, like contracts.
 Storage (schema 7, `store.js`; migrations run from schema 4 only, older dbs and the old JSON blob are refused, not migrated): tables `meta` (schema, milestones, panes, tab), `systems`, `nodes`, `baselines`, `baseline_nodes`, `changes` (rev 0 = a system's pending changes; rev n = the changes baseline n approved). Any node key other than `id, p, t, name, note, ms` is kept as JSON in the node's `props` column, so a new field needs no schema change and no migration. `systems` and `baselines` have `contracts`, `cp` and `handoffs` columns, and `systems` has `people` (JSON text, null when empty; the key is then absent from the state). The 6 -> 7 migration turns typed person names into people.
-- Data files (browser mode, Export/Import JSON): the state plus `schemaVersion` (= `SCHEMA`); `readFile`/`writeFile`/`MIGRATIONS` in `logic.js`; a newer file is refused. Export holds `milestones` and `systems` only, plus `exportedAt`.
+- Data files (browser mode, Export/Import JSON): the state plus `schemaVersion` (= `SCHEMA`); `readFile`/`writeFile`/`MIGRATIONS` in `logic.js`; a newer file is refused. Export holds `milestones`, `systems` and `orgs` (people point at them), plus `exportedAt`; an import without `orgs` keeps the current project's.
 - Array order = sibling order. Codes (1, 1.1, ...) and levels are derived, never stored.
 - Rules: WBS max 6 levels deep; deliverables (`t:'d'`, always L7) can hang off any WBS node or the root and have no children; WBS nodes can't be children of deliverables.
 - ids: unique 7-char alphanumeric strings.
@@ -46,15 +45,16 @@ Software tasks live in `BACKLOG.md` (checkbox list). Add/tick items there when a
 ## Layout
 - `index.html` UI (vanilla JS, no framework) · `logic.js` pure rules (levels, cycles, diff, validate; shared by app, cli, tests)
 - `main.js` Electron main (backup, outside-edit watcher) · `preload.js` · `cli.js` · `store.js` (tables <-> state object, migration; node:sqlite) · `backup.js` · `test.js`
-- Run `npm test` after changing `logic.js`, `store.js` or `cli.js`. Node lives in `~/.local/node/bin` (on PATH via `~/.zprofile`).
+- `mcp-server.js` (stdio) + `mcp-tools.js` (tool layer, same write guard as `cli.js set`) · `build-browser.js` (browser package: `index.html` + `logic.js`) · `bench.js` (speed check) · tests: `test.js` (logic, store), `test-cli.js`, `test-page.js` (page in a vm, helpers in `test-lib.js`), `test-mcp.js`, `test-win.js` (Windows-readiness checks that run on any OS, and the browser `fileApi` with fake pickers)
+- `npm test` runs all five test files. Run it after changing `logic.js`, `store.js`, `cli.js`, `mcp-*.js` or `index.html`. Node lives in `~/.local/node/bin` (on PATH via `~/.zprofile`).
 - Data: see "Folders and data" above; backups in `backups/` beside each db.
 - Electron has no `prompt()`; use `ask()`. Keep it simple: one file UI, no new dependencies without asking.
 
 ## Docs
-`ERROR_LOG.md` (known issues, fixed/won't-fix) · `FUTURE_IMPROVEMENTS.md` · `BACKLOG.md` (next tasks).
+`ERROR_LOG.md` (bugs: open, fixed, won't-fix) · `BACKLOG.md` (next tasks, open questions, done, future ideas). Open questions sit on their item.
 
 ## Run
-`npm start` (dev, dev data) · `npm run dist:mac` / `npm run dist:win` (installers; Windows builds need a Windows machine) · `npm run install:mac` (build, copy to `/Applications`, add to Dock).
+`npm start` (dev, dev data) · `npm run bench` (speed check; run on Mac and Windows and compare) · `npm run dist:browser` (browser package in `dist-browser/`) · `npm run dist:mac` / `npm run dist:win` (installers; Windows builds need a Windows machine) · `npm run install:mac` (build, copy to `/Applications`, add to Dock).
 - `npm run mcp` (MCP server, stdio, no dependency). Dev data by default; the live database is refused unless `PMCL_MCP_ALLOW_LIVE=1` is set (set only after ship).
 
 ## Feature workflow (every feature, in order)
@@ -71,7 +71,7 @@ Software tasks live in `BACKLOG.md` (checkbox list). Add/tick items there when a
    d. Update the live folder: `cd ../PM-Central-live && git checkout --detach main`.
    e. If the schema changed: from the live folder run `PMCL_ALLOW_MIGRATE=1 node cli.js get`. This runs the migration, which backs up first. Check the schema and node count.
    f. Install: `npm run install:mac` (from the code folder). Open the app and check the version and data.
-7. Docs: move the item in `BACKLOG.md` to Done with the version or branch that built it. Add new bugs to the Open table of `ERROR_LOG.md`; when a bug is fixed, move it to Fixed with the fix commit and branch. Update `FUTURE_IMPROVEMENTS.md` if it touches the item. Update `CLAUDE.md` if the data shape changed (schema number, state shape, storage).
+7. Docs: move the item in `BACKLOG.md` to Done with the version or branch that built it. Add new bugs to the Open table of `ERROR_LOG.md`; when a bug is fixed, move it to Fixed with the fix commit and branch. Update `CLAUDE.md` if the data shape changed (schema number, state shape, storage).
 8. Summary, in this format:
     - **Changed:** what was built or fixed
     - **Tests:** `npm test` result and what was checked in the app
