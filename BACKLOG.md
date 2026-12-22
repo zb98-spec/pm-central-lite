@@ -10,6 +10,16 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 3. [ ] Windows installer: `npm run dist:win` on a Windows machine or GitHub Actions; check `node:sqlite` works in that build
 4. [ ] Add the Level 1 and 2 schedule calculation to bench.js, then time it and the Schedule tab redraw on Mac and Windows
 
+### Windows test list for v0.13.0 (run on a Windows machine, Electron app and Chrome package; tick when done)
+Automated and OS-independent already: `test-win.js` (paths, backup names, CRLF/BOM, dates in other time zones, the browser file API with fake pickers). Still to do by hand:
+- [ ] Electron: first launch shows the home screen; Open, + New project (folder `projects\<name>` appears under `%APPDATA%\pm-central-lite`), Rename, the Projects button, switching back and forth with no data crossing over.
+- [ ] Electron: an older-schema database refuses on open with a message on the home screen (migration only with `PMCL_ALLOW_MIGRATE=1`), and migrates with a backup when allowed.
+- [ ] Electron: open `samples\reactor-project.json` through File > Import JSON; check four systems, the Schedule tab, Critical path and the Details side bar.
+- [ ] Electron: system bar on every tab, Details side bar (WBS, Deliverables cards, Critical path, Flow, Schedule rows and cards), Settings tabs and click-outside save, P6 ID column, Guide folding.
+- [ ] Electron: `npm run bench` against the Mac numbers; startup, save and redraw on the reactor and a large system; `node cli.js projects` and `PMCL_PROJECT` in PowerShell.
+- [ ] Chrome package (`dist-browser`): pick a data file, save, edit the file outside and see the reload, open an older `schemaVersion` file (migrates), Export/Import JSON, dark mode and Guide state kept per browser profile.
+- [ ] Windows installer (`npm run dist:win`): `node:sqlite` works in the packaged app.
+
 ### Checks to do after v0.12.0 (from the 2026-12-22 session)
 - [ ] Settings button: project start per system, status date, holidays (bad line keeps the pop-up open), dark mode inside it, Cancel changes nothing.
 - [ ] Milestones tab: Edit milestones pop-up (rename, target, description, goal, add, delete); the matrix is current after closing; the Schedule tab's Milestones view has the same button.
