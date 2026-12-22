@@ -1055,6 +1055,15 @@ const gainText = n => (n ? `${Math.abs(n)} working day${Math.abs(n) === 1 ? '' :
 const perDay = (cost, gain) => (cost > 0 && gain > 0 ? ` · ${money(cost / gain)} per day gained` : '');
 const riskText = t => (t.count ? `${t.count} risk${t.count === 1 ? '' : 's'}${t.rating ? ', highest ' + t.rating : ''}${t.high ? ` · ${moneyRange(t.low, t.high)} (weighted ${moneyRange(t.wLow, t.wHigh)})` : ''}` : 'None listed');
 const openOpps = P => P.opps.filter(o => !o.archivedRev);
+// Each card and set costs a full reschedule, so results are kept until the schedule or a card changes (a click then redraws quickly)
+let setCache = { key: '', m: new Map() };
+function setFor(P, ids, sc) {
+  const key = JSON.stringify([P.acts, P.ties, P.holidays, P.opps]);
+  if (key !== setCache.key) setCache = { key, m: new Map() };
+  const k = ids.join();
+  if (!setCache.m.has(k)) setCache.m.set(k, oppSet(P, ids, sc));
+  return setCache.m.get(k);
+}
 function toggleOpp(key, id) {
   const P = plan(), sets = setsOf(), list = sets[key], o = P.opps.find(x => x.id === id);
   if (!o || o.status === 'Approved' || o.status === 'Rejected') return false;
@@ -1078,11 +1087,11 @@ function setSummary(set, sc, vsBase) {
 function cardSchedule(P, o, sc, onIds) {
   if (o.status === 'Approved') return `Applied: ${gainText(o.applied?.gain?.finish || 0).toLowerCase()}`;
   if (!(o.changes || []).length) return 'Notes only';
-  const alone = oppSet(P, [o.id], sc), g = o.status === 'Rejected' ? planGain(planCalendar(P.holidays), sc, planSchedule(applyOpps(P, [o]).plan), P).finish : alone.gain.finish;
+  const alone = setFor(P, [o.id], sc), g = o.status === 'Rejected' ? planGain(planCalendar(P.holidays), sc, planSchedule(applyOpps(P, [o]).plan), P).finish : alone.gain.finish;
   let t = gainText(g) + perDay(o.cost, g);
   if (!g) for (const id of onIds) {
     if (id === o.id) continue;
-    const other = oppSet(P, [id], sc), both = oppSet(P, [id, o.id], sc);
+    const other = setFor(P, [id], sc), both = setFor(P, [id, o.id], sc);
     if (both.gain.finish > other.gain.finish) { t += ` alone. With “${other.on[0]?.name}”: ${gainText(both.gain.finish)}${perDay(both.cost, both.gain.finish)} for the pair`; break; }
   }
   return esc(t);
@@ -1106,8 +1115,9 @@ function compareBase(P, o) {
   return b ? { ...P, acts: b.acts, ties: b.ties || [] } : P;
 }
 function compareCol(p, key, P, sc, today) {
-  const o = schOpts(p), ids = setsOf()[key], set = oppSet(P, ids, sc), base = compareBase(P, o), baseSc = base === P ? sc : planSchedule(base);
-  if (base !== P) set.gain = planGain(planCalendar(P.holidays), baseSc, set.sc, set.plan); // the figures are against what the chart shows
+  const o = schOpts(p), ids = setsOf()[key], base = compareBase(P, o), baseSc = base === P ? sc : planSchedule(base);
+  let set = setFor(P, ids, sc);
+  if (base !== P) set = { ...set, gain: planGain(planCalendar(P.holidays), baseSc, set.sc, set.plan) }; // the figures are against what the chart shows
   const w = whatIf(base, baseSc, set), rows = planRows(w.view, o), range = ganttRange([baseSc, set.sc], today);
   const avail = (main.clientWidth || 1200) / S.panes.length / 2 - 250, px = Math.max(1, Math.min(6, avail / ((Date.parse(range.t1) - Date.parse(range.t0)) / 864e5)));
   const chips = openOpps(P).filter(x => x.status !== 'Approved' && x.status !== 'Rejected').map(x => `<button data-act="opptog" data-v="${key}" data-id="${esc(x.id)}" class="${ids.includes(x.id) ? 'on' : ''}">${ids.includes(x.id) ? '☑' : '☐'} ${esc(x.name)}</button>`).join('');
@@ -1161,7 +1171,7 @@ function schHTML(p) {
   let body;
   if (cmp) body = compareCol(p, 'a', P, sc, today) + compareCol(p, 'b', P, sc, today);
   else {
-    const ids = setsOf()[key], set = oppSet(P, ids, sc), w = whatIf(P, sc, set), on = set.on.length > 0;
+    const ids = setsOf()[key], set = setFor(P, ids, sc), w = whatIf(P, sc, set), on = set.on.length > 0;
     const view = on ? w.view : P, vsc = on ? set.sc : sc, rows = planRows(view, o);
     const chart = P.acts.length ? ganttHTML(view, vsc, rows, { ...ganttRange(on ? [sc, vsc] : [sc], today), px, ties: !o.noties, today, sel: p.act, closed: o.closed, drag: !on, ...(on ? { base: sc, hi: w.hi, gone: w.gone, cal: planCalendar(P.holidays) } : {}) })
       : '<p class="empty">No schedule yet. Start with “+ Activity” for a plant or system, then add rows under it.</p>';
@@ -1575,7 +1585,7 @@ async function run(act, a) {
     case 'band': p.bands ||= {}; p.bands[a.dataset.band] ? delete p.bands[a.dataset.band] : p.bands[a.dataset.band] = 1; break;
     case 'schadd': { const x = plan().acts.find(q => q.id === p.act); return openActCard(null, a.dataset.v, x?.p || ''); } // a new row goes beside the selected one
     case 'schsel': if (p.act === id) { render(); return openActCard(id); } p.act = id; break; // a second click opens the card
-    case 'schbar': p.act = id; render(); return openActCard(id);
+    case 'schbar': if (!plan().acts.some(x => x.id === id)) return; p.act = id; render(); return openActCard(id); // a bar that only exists in a what-if is edited on its card
     case 'schedit': return p.act && openActCard(p.act);
     case 'schtog': { const c = schOpts(p).closed; c[id] ? delete c[id] : c[id] = 1; break; }
     case 'schlv': schOpts(p).lv1 = a.dataset.v === '1'; break;
