@@ -13,7 +13,7 @@ button:hover{background:#eef1f7}
 header button{background:transparent;color:#fff;border-color:#4a577a}
 header button.on{background:#fff;color:#1f2a44}
 header .sp{flex:1}
-main{flex:1;display:flex;gap:8px;padding:8px;min-height:0}
+main{flex:1;display:flex;gap:8px;padding:8px;min-height:0;min-width:0}
 .pane{flex:1;min-width:0;background:#fff;border:1px solid #d5d8e0;border-radius:6px;display:flex;flex-direction:column}
 .ph,.tb{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid #e3e6ec;flex-wrap:wrap}
 .rev{margin-left:auto;color:#667;font-size:12px}
@@ -1209,13 +1209,14 @@ function schBaseHTML(p, P) {
 function schHTML(p) {
   const P = { ...emptyPlan(), ...plan() }, o = schOpts(p), sc = planSchedule(P), today = localDay(), cmp = o.view === 'cmp', baseView = o.view === 'base', key = o.set || 'a';
   if (p.act && !P.acts.some(a => a.id === p.act)) p.act = null;
-  const flags = Object.keys(sc.issues).length, px = SCH_PX[o.zoom || 'm'];
+  const flags = Object.keys(sc.issues).length, pxOf = r => { const days = (Date.parse(r.t1) - Date.parse(r.t0)) / 864e5; // fit: the whole range in the width left after the row list and the side bar
+    return o.pxv || (o.zoom === 'f' ? Math.max(0.3, Math.min(12, ((main.clientWidth || 1200) / S.panes.length - 430 - 290 - 40) / days)) : SCH_PX[o.zoom || 'm']); };
   const btn = (act, v, label, on) => `<button data-act="${act}" data-v="${v}" class="${on ? 'on' : ''}">${label}</button>`;
   const tools = `<div class="tb">${cmp ? (P.baselines.length ? `<span>Compare with ${btn('schvs', '', 'Working schedule', !o.vsBase)}${btn('schvs', '1', 'Official baseline', o.vsBase)}</span>` : '<span class="lv" style="margin:0">Grey: working schedule · green: what-if</span>')
       : `<button data-act="schadd" data-v="bar">+ Activity</button><button data-act="schadd" data-v="ms">+ Milestone</button>
     <button data-act="schedit" ${p.act ? '' : 'disabled'}>Edit</button><button data-act="schin" title="Indent: put under the row above" ${p.act ? '' : 'disabled'}>→</button><button data-act="schout" title="Outdent" ${p.act ? '' : 'disabled'}>←</button>`}
     <span>${btn('schlv', '1', 'Level 1', o.lv1)}${btn('schlv', '2', 'Level 1 + 2', !o.lv1)}</span>
-    ${cmp ? '' : `<span>${btn('schzoom', 'm', 'Month', (o.zoom || 'm') === 'm')}${btn('schzoom', 'q', 'Quarter', o.zoom === 'q')}</span>`}
+    ${cmp ? '' : `<span title="Mouse wheel over the chart zooms too">${btn('schzoom', 'm', 'Month', !o.pxv && (o.zoom || 'm') === 'm')}${btn('schzoom', 'q', 'Quarter', !o.pxv && o.zoom === 'q')}${btn('schzoom', 'f', 'Fit', !o.pxv && o.zoom === 'f')}</span>`}
     ${openOpps(P).some(x => x.residual && !isClosed(x)) ? `<span title="What switched-on risks do to the schedule">Risks: ${btn('schmit', '', 'Unmitigated', !o.mit)}${btn('schmit', '1', 'After mitigation', o.mit)}</span>` : ''}
     <button data-act="schties">${o.noties ? 'Show ties' : 'Hide ties'}</button><button data-act="schhol">Holidays (${P.holidays.length})</button><button data-act="schpdf">Export PDF</button>
     ${flags ? `<span class="clash" title="Rows marked ⚠ draw no bar">${flags} row(s) need attention</span>` : ''}
@@ -1227,7 +1228,8 @@ function schHTML(p) {
   else {
     const ids = setsOf()[key], set = setFor(o.mit ? asResidual(P) : P, ids, sc), w = whatIf(P, sc, set), on = set.on.length > 0;
     const view = on ? w.view : P, vsc = on ? set.sc : sc, rows = planRows(view, o);
-    const chart = P.acts.length ? ganttHTML(view, vsc, rows, { ...ganttRange(on ? [sc, vsc] : [sc], today), px, ties: !o.noties, today, sel: p.act, closed: o.closed, drag: !on, ...(on ? { base: sc, hi: w.hi, late: w.late, gone: w.gone, cal: planCalendar(P.holidays) } : {}) })
+    const rng = ganttRange(on ? [sc, vsc] : [sc], today), px = o.pxcur = pxOf(rng);
+    const chart = P.acts.length ? ganttHTML(view, vsc, rows, { ...rng, px, ties: !o.noties, today, sel: p.act, closed: o.closed, drag: !on, ...(on ? { base: sc, hi: w.hi, late: w.late, gone: w.gone, cal: planCalendar(P.holidays) } : {}) })
       : '<p class="empty">No schedule yet. Start with “+ Activity” for a plant or system, then add rows under it.</p>';
     const cards = risk => openOpps(P).filter(x => (x.kind === 'risk') === risk).map(x => cardHTML(P, x, sc, ids, today)).join('');
     const files = P.opps.some(x => x.decideSource === 'file') ? '<button data-act="oppfile" title="Load a newer P6 or Project file and update decide-by and expected-by dates">Reload dates file</button>' : '';
@@ -1579,6 +1581,17 @@ document.addEventListener('change', e => { if (e.target.id === 'cop') $('#copfie
 
 // Schedule rows drag on their own (the WBS handlers work on system nodes): top or bottom quarter = before or after, middle = under
 let schDrag = null;
+// Mouse wheel over the chart (not the row list) zooms the time scale; the side bar and row list are outside it
+main.addEventListener('wheel', e => {
+  const c = e.target.closest?.('.schc'), pe = c?.closest('.pane');
+  if (!c || !pe) return;
+  const o = schOpts(S.panes[+pe.dataset.pane]), w = c.closest('.schw'), cur = o.pxv || o.pxcur || SCH_PX[o.zoom || 'm'];
+  e.preventDefault();
+  const px = Math.max(0.3, Math.min(24, cur * (e.deltaY < 0 ? 1.15 : 1 / 1.15))), x = e.clientX - c.getBoundingClientRect().left;
+  o.pxv = px; render();
+  const w2 = main.querySelector(`[data-pane="${pe.dataset.pane}"] .schw`); // keep the date under the pointer where it was
+  if (w2) w2.scrollLeft += x * (px / cur - 1);
+}, { passive: false });
 document.addEventListener('dragstart', e => { const el = e.target.closest?.('.schr[draggable]'); if (el) { schDrag = el.dataset.id; e.dataTransfer.setData('text', 'x'); e.dataTransfer.effectAllowed = 'move'; } });
 const schZone = (e, el) => { const r = el.getBoundingClientRect(), y = (e.clientY - r.top) / r.height; return y < .25 ? 'before' : y > .75 ? 'after' : 'in'; };
 document.addEventListener('dragover', e => { const el = schDrag && e.target.closest?.('.schr'); if (!el) return; e.preventDefault(); clearMarks(); el.classList.add('d-' + schZone(e, el)); });
@@ -1855,7 +1868,7 @@ async function run(act, a) {
     case 'schedit': return p.act && openActCard(p.act);
     case 'schtog': { const c = schOpts(p).closed; c[id] ? delete c[id] : c[id] = 1; break; }
     case 'schlv': schOpts(p).lv1 = a.dataset.v === '1'; break;
-    case 'schzoom': schOpts(p).zoom = a.dataset.v; break;
+    case 'schzoom': schOpts(p).zoom = a.dataset.v; delete schOpts(p).pxv; break;
     case 'schmit': schOpts(p).mit = a.dataset.v === '1'; break;
     case 'schties': schOpts(p).noties = !schOpts(p).noties; break;
     case 'schhol': return openHolCard();
