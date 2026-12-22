@@ -201,7 +201,7 @@ const S = () => ({
     assert.deepEqual(fs.readFileSync(file), before, 'the live db is unchanged');
     assert(!fs.existsSync(path.join(live, 'backups')), 'no backup for a refused migration');
     assert.equal(runCli(['get'], withEnv({ HOME: h, PMCL_ALLOW_MIGRATE: '1' }, ['PMCL_DATA'])).status, 0, 'the flag migrates');
-    assert.equal(schemaOf(file), '7');
+    assert.equal(schemaOf(file), '8');
     fs.rmSync(h, { recursive: true, force: true });
   });
   await run('a copy folder whose pmcl.db links to the live db is refused, and the live db is unchanged (#20)', async () => {
@@ -221,7 +221,7 @@ const S = () => ({
   await run('a dev copy (PMCL_DATA set to another folder) still migrates (#36)', async () => {
     const dir = tmp(); oldDb(path.join(dir, 'pmcl.db'));
     assert.equal(runCli(['get'], withEnv({ PMCL_DATA: dir })).status, 0);
-    assert.equal(schemaOf(path.join(dir, 'pmcl.db')), '7');
+    assert.equal(schemaOf(path.join(dir, 'pmcl.db')), '8');
     fs.rmSync(dir, { recursive: true, force: true });
   });
   await run('set recomputes the pending change log from the data, ignoring the file (#pending-log)', async () => {

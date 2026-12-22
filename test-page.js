@@ -692,5 +692,18 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.equal(p.ev('S.systems[0].nodes.length'), 6);
   });
 
+  await run('schedule data: saved, kept by an outside reload, undone and redone, exported', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.plan = emptyPlan(); S.plan.acts.push({id:'a1', p:'', name:'Unit 1', kind:'bar', level:1, start:'2027-01-04', dur:'5'}); commit()");
+    assert.equal(p.state().plan.acts.length, 1);
+    assert.equal(JSON.parse(p.host.saves.at(-1).json).plan.acts.length, 1, 'saved');
+    p.ev('undo()'); assert.equal(p.state().plan, undefined);
+    p.ev('redo()'); assert.equal(p.state().plan.acts[0].name, 'Unit 1');
+    assert(JSON.parse(p.ev("exportText(S, '2027-01-01T00:00:00Z')")).plan);
+    const j = JSON.parse(sample()); j.plan = { acts: [], ties: [] };
+    p.host.reload(JSON.stringify(j)); assert.deepEqual(p.state().plan.acts, []);
+    p.host.reload(sample()); assert.equal(p.state().plan, undefined);
+  });
+
   finish();
 })();

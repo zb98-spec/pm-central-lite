@@ -20,7 +20,10 @@ else if (process.argv[2] === 'set') {
   // The base check, validation, stamps and write are one guarded transaction (store.commitGuarded, #38); backup only after the check passes.
   let saved;
   try {
-    saved = store.commitGuarded(db, file, _base, cur => (Array.isArray(S.systems) ? keepChanges(S, cur?.systems) : S), 'set'); // keepChanges: a change log the file leaves out is kept (#42)
+    saved = store.commitGuarded(db, file, _base, cur => {
+      if (S.plan === undefined && cur?.plan) S.plan = cur.plan; // a file without the schedule keeps the stored one
+      return Array.isArray(S.systems) ? keepChanges(S, cur?.systems) : S; // keepChanges: a change log the file leaves out is kept (#42)
+    }, 'set');
   } catch (e) {
     if (!(e instanceof store.GuardError)) throw e;
     console.error('Rejected, nothing written:\n' + e.problems.join('\n')); process.exit(1);

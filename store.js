@@ -1,11 +1,13 @@
 // Storage for PM-Central Lite (node only: main.js, cli.js, test.js). The app works on one state object (see CLAUDE.md);
-// this file maps it to SQLite tables and back. Schema 6: one WBS + deliverables list per system. Deliverables carry
+// this file maps it to SQLite tables and back. Schema 8: one WBS + deliverables list per system. Deliverables carry
 // one milestone per deliverable (node.ms = milestone id); milestones are in meta. Any other node field (owner, dates, status...)
 // is kept as JSON in the `props` column, so new fields need no schema change. Older dbs migrate on open, backup first:
 //   schema 4 = no props column; migration 4 -> 5 adds it
 //   schema 5 = no change log; migration 5 -> 6 adds table `changes` and fills it (see migrateV5)
 //   schema 6 = no contracts, critical path or people; migration 6 -> 7 adds columns `contracts` and `cp` (JSON) to systems and baselines,
 //   `people` (JSON) to systems, `handoffs` (JSON, interface dates) to systems and baselines, and turns typed person names into people (logic.namesToPeople); organizations go in meta (`orgs`)
+//   schema 7 = no Level 1 and 2 schedule; migration 7 -> 8 only sets the number (the schedule is `plan`, kept in meta once it exists),
+//   so an older build refuses the file instead of editing around a schedule it does not know about
 // Databases older than schema 4 (the blob, schemas 1-3) are refused, not migrated: none is kept any more.
 // Contracts and the critical path (schema 7) are JSON text per system and per baseline (null when there are none).
 // ponytail: the whole contracts list of a system is one value, rewritten when any contract changes; fine for tens of contracts, use tables for hundreds.
@@ -25,9 +27,9 @@ const canonical = p => {
 };
 // True when a and b are the same file. The live guard (#20) uses this: a copy folder whose pmcl.db links to live data is live data.
 const sameFile = (a, b) => canonical(a) === canonical(b);
-const SCHEMA = '7', TABLES = ['meta', 'systems', 'nodes', 'baselines', 'baseline_nodes', 'changes'];
+const SCHEMA = '8', TABLES = ['meta', 'systems', 'nodes', 'baselines', 'baseline_nodes', 'changes'];
 
-// Current layout (schema 7), used for a new database and by migrateV5 (create-if-not-exists: only the new table is added on an older db).
+// Current layout (schemas 7 and 8), used for a new database and by migrateV5 (create-if-not-exists: only the new table is added on an older db).
 const DDL = `
 create table if not exists meta(key text primary key, value text not null);
 create table if not exists systems(id text primary key, pos integer not null, name text not null, contracts text, cp text, people text, handoffs text);
@@ -48,7 +50,7 @@ const msOf = r => { if (r.ms === null) return {}; const v = JSON.parse(r.ms), id
 
 // opts.allowMigrate: false refuses to migrate an older database (cli.js and the packaged app use this on live data; #20, #36).
 // Nothing is written before the schema is known, and a backup is taken only when a migration is about to run (#32).
-const MIGRATABLE = ['4', '5', '6'];
+const MIGRATABLE = ['4', '5', '6', '7'];
 function open(file, opts = {}) {
   const db = new DatabaseSync(file);
   try {
@@ -65,8 +67,11 @@ function open(file, opts = {}) {
     if (schema === '4') { migrateV4(db); }
     // the schema-7 columns first (migrateV5 writes rows in the current layout). On a 4/5 db the schema number is left to migrateV5,
     // so a failed migrateV5 leaves the db at its old number and the next open retries (the column add is idempotent).
-    migrateV6(db, schema === '6');
-    if (schema !== '6') migrateV5(db);
+    if (schema !== '7') {
+      migrateV6(db, schema === '6');
+      if (schema !== '6') migrateV5(db);
+    }
+    db.exec("update meta set value='8' where key='schema'");
     return db;
   } catch (e) { db.close(); throw e; }
 }

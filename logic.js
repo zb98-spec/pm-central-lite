@@ -213,6 +213,80 @@ function pruneLinks(s, gone) {
     s.cp.crit = (s.cp.crit || []).filter(k => !k.split('>').some(id => gone.has(id)));
   }
 }
+// The Level 1 and 2 schedule (state.plan, schema 8): activities, ties, holidays, opportunity cards, its own baselines.
+const OPP_STATUSES = ['Idea', 'Under review', 'Approved', 'Rejected'], RISK_IMPACTS = ['Low', 'Medium', 'High'];
+const OPP_OPS = ['dur', 'tieAdd', 'tieEdit', 'tieDel', 'actAdd', 'actDel'];
+const emptyPlan = () => ({ holidays: [], acts: [], ties: [], opps: [], changes: [], baselines: [] });
+const PLAN_LISTS = Object.keys(emptyPlan());
+// Problems in one set of activities and ties (the plan itself, or a baseline's copy)
+function checkSchedule(label, plan, bad) {
+  const acts = plan.acts || [], ties = plan.ties || [], byId = new Map(), text = ['name', 'start', 'finish', 'dur', 'systemId', 'nodeId', 'milestoneId'];
+  for (const a of acts) {
+    if (!a || typeof a !== 'object' || typeof a.id !== 'string' || !a.id) { bad.push(`${label}: an activity has no id`); return; }
+    if (byId.has(a.id)) bad.push(`${label}: duplicate activity id ${a.id}`);
+    byId.set(a.id, a);
+  }
+  const parents = planParents(plan), tied = new Set(ties.map(t => t && t.to));
+  for (const a of acts) {
+    const al = `${label}, "${a.name ?? a.id}"`;
+    for (const k of text) if (a[k] !== undefined && typeof a[k] !== 'string') bad.push(`${al}: ${k} is not text`);
+    if (a.kind !== 'bar' && a.kind !== 'ms') bad.push(`${al}: must be a bar or a milestone`);
+    if (a.level !== undefined && a.level !== 1 && a.level !== 2) bad.push(`${al}: level must be 1 or 2`);
+    for (const k of ['start', 'finish']) if (a[k] && !isDate(a[k])) bad.push(`${al}: bad ${k} date (${a[k]})`);
+    if (a.dur && !/^[1-9]\d*$/.test(a.dur)) bad.push(`${al}: bad duration (${a.dur}): whole working days`);
+    if (a.p && !byId.has(a.p)) bad.push(`${al}: has a missing parent (${a.p})`);
+    let q = a, n = 0;
+    while (q && q.p && n <= acts.length) { q = byId.get(q.p); n++; }
+    if (n > acts.length) bad.push(`${al}: is in a cycle`);
+    const over = overConstraint(a, parents.has(a.id), tied.has(a.id));
+    if (over) bad.push(`${al}: ${over}`);
+    if (a.kind === 'ms' && parents.has(a.id)) bad.push(`${al}: a milestone cannot have rows under it`);
+  }
+  const seen = new Set(), pairs = new Set();
+  for (const t of ties) {
+    if (!t || typeof t.id !== 'string' || !t.id) { bad.push(`${label}: a tie has no id`); continue; }
+    if (seen.has(t.id)) bad.push(`${label}: duplicate tie id ${t.id}`);
+    seen.add(t.id);
+    if (!TIE_TYPES.includes(t.type)) bad.push(`${label}: tie ${t.id} has a bad type`);
+    if (t.lag !== undefined && !Number.isInteger(t.lag)) bad.push(`${label}: tie ${t.id} has a lag that is not a whole number`);
+    if (!byId.has(t.from) || !byId.has(t.to)) bad.push(`${label}: tie ${t.id} names an activity that does not exist`);
+    else if (parents.has(t.from) || parents.has(t.to)) bad.push(`${label}: tie ${t.id} is on a row with rows under it`);
+    else if (t.from === t.to || pairs.has(t.from + '>' + t.to)) bad.push(`${label}: tie ${t.id} is doubled or ties an activity to itself`);
+    pairs.add(t.from + '>' + t.to);
+  }
+  const loop = Object.entries(planSchedule({ acts, ties }).issues).find(([, i]) => i.msg.includes('loop'));
+  if (loop) bad.push(`${label}: the ties make a loop (${byId.get(loop[0]).name})`);
+}
+function checkPlan(plan, bad) {
+  if (plan === undefined) return;
+  if (!plan || typeof plan !== 'object' || PLAN_LISTS.some(k => plan[k] !== undefined && !Array.isArray(plan[k]))) return void bad.push('schedule: is malformed');
+  for (const h of plan.holidays || []) if (!h || !(typeof h.date === 'string' && isDate(h.date))) bad.push(`schedule: a holiday has a bad date (${h?.date})`);
+  checkSchedule('schedule', plan, bad);
+  const seen = new Set();
+  for (const o of plan.opps || []) {
+    if (!o || typeof o.id !== 'string' || !o.id) { bad.push('schedule: an opportunity has no id'); continue; }
+    const ol = `opportunity "${o.name ?? o.id}"`;
+    if (seen.has(o.id)) bad.push(`${ol}: duplicate id`);
+    seen.add(o.id);
+    if (!OPP_STATUSES.includes(o.status)) bad.push(`${ol}: bad status "${o.status}"`);
+    if (o.cost !== undefined && !Number.isFinite(o.cost)) bad.push(`${ol}: cost is not a number`);
+    for (const k of ['decideBy', 'decidedOn']) if (o[k] && !isDate(o[k])) bad.push(`${ol}: bad date in ${k} (${o[k]})`);
+    if (o.leadDays !== undefined && !(Number.isInteger(o.leadDays) && o.leadDays >= 0)) bad.push(`${ol}: lead time must be a whole number of working days`);
+    if (!Array.isArray(o.changes ?? []) || (o.changes || []).some(c => !c || !OPP_OPS.includes(c.op))) bad.push(`${ol}: has a schedule change that is not understood`);
+    if (!Array.isArray(o.risks ?? [])) { bad.push(`${ol}: risks is not a list`); continue; }
+    for (const r of o.risks || []) {
+      if (!r || typeof r.id !== 'string') { bad.push(`${ol}: a risk has no id`); continue; }
+      if (r.likelihoodPct !== undefined && !(Number.isFinite(r.likelihoodPct) && r.likelihoodPct >= 0 && r.likelihoodPct <= 100)) bad.push(`${ol}: risk likelihood must be 0 to 100 percent`);
+      if (r.impact && !RISK_IMPACTS.includes(r.impact)) bad.push(`${ol}: bad risk impact "${r.impact}"`);
+      for (const k of ['costLow', 'costHigh']) if (r[k] !== undefined && !Number.isFinite(r[k])) bad.push(`${ol}: risk dollar amount is not a number`);
+      if (r.costLow > r.costHigh) bad.push(`${ol}: risk dollar range is low above high`);
+    }
+  }
+  for (const b of plan.baselines || []) {
+    if (!b || !Array.isArray(b.acts)) bad.push('schedule: a baseline has no activities list');
+    else checkSchedule(`schedule baseline ${b.rev}`, b, bad);
+  }
+}
 // Returns a list of problems (empty = ok). Checks each system's WBS and baselines, and the milestone tags of the WBS.
 function validate(S) {
   const bad = [];
@@ -233,6 +307,7 @@ function validate(S) {
     }
   }
   checkPeople(S, bad);
+  checkPlan(S.plan, bad);
   return bad;
 }
 // cli.js set: a system or baseline whose file has no `changes` list keeps what is stored (approved changes match by rev);
@@ -268,8 +343,8 @@ function toCsv(rows) {
 }
 // Data files (browser mode, export/import). The file is the state plus `schemaVersion`, the same number as SCHEMA in store.js.
 // Additive changes need no migration. A rename or restructure adds MIGRATIONS[n] (turns a version-n state into n+1) and a test.
-const FILE_SCHEMA = 7, MIGRATIONS = { 6: J => J }; // 6 -> 7 added contracts and cp (optional fields): nothing to change
-// Text of a file -> state, migrated up to `to`. Throws a message the page can show. A file with no schemaVersion is read as current (files without it were written at schema 6, and 6 -> 7 changes nothing).
+const FILE_SCHEMA = 8, MIGRATIONS = { 6: J => J, 7: J => J }; // 6 -> 7 added contracts and cp, 7 -> 8 the schedule (all optional): nothing to change
+// Text of a file -> state, migrated up to `to`. Throws a message the page can show. A file with no schemaVersion is read as current (files without it were written at schema 6, and the later steps change nothing).
 function readFile(text, to = FILE_SCHEMA, mig = MIGRATIONS) {
   let J; try { J = JSON.parse(text); } catch { throw new Error('This is not a JSON file.'); }
   if (!J || typeof J !== 'object' || Array.isArray(J)) throw new Error('This file is not PM-Central data.');
@@ -281,17 +356,18 @@ function readFile(text, to = FILE_SCHEMA, mig = MIGRATIONS) {
   return J;
 }
 const writeFile = (state, v = FILE_SCHEMA) => JSON.stringify({ schemaVersion: v, ...state });
-// Export file: the project (systems and milestones, not the screen layout) with schemaVersion and the time it was written.
-const exportText = (S, now) => JSON.stringify({ schemaVersion: FILE_SCHEMA, exportedAt: now, milestones: S.milestones || [], ...(S.orgs ? { orgs: S.orgs } : {}), systems: S.systems }); // orgs: people point at them (#62)
+// Export file: the project (systems, milestones and the Level 1 and 2 schedule, not the screen layout) with schemaVersion and the time it was written.
+const exportText = (S, now) => JSON.stringify({ schemaVersion: FILE_SCHEMA, exportedAt: now, milestones: S.milestones || [], ...(S.orgs ? { orgs: S.orgs } : {}), systems: S.systems, ...(S.plan ? { plan: S.plan } : {}) }); // orgs: people point at them (#62)
 // What an import would replace or bring in, for the preview.
 const countsOf = S => {
   const c = { systems: 0, elements: 0, deliverables: 0, baselines: 0 };
   for (const s of S.systems || []) { c.systems++; c.baselines += (s.baselines || []).length; for (const n of s.nodes || []) c[n.t === 'd' ? 'deliverables' : 'elements']++; }
+  if (S.plan) c.activities = (S.plan.acts || []).length;
   return c;
 };
 // Latest recorded change or baseline time, or '' if none. An import file older than this would overwrite newer work.
 // ponytail: only changes logged after a first baseline are seen; edits before any baseline are not. Add a project-level saved-at if that bites.
-const lastChangeAt = S => (S.systems || []).flatMap(s => [...(s.changes || []), ...(s.baselines || []).flatMap(b => [{ at: b.date }, ...(b.changes || [])])]).reduce((m, c) => (c.at && c.at > m ? c.at : m), '');
+const lastChangeAt = S => [...(S.systems || []), ...(S.plan ? [S.plan] : [])].flatMap(s => [...(s.changes || []), ...(s.baselines || []).flatMap(b => [{ at: b.date }, ...(b.changes || [])])]).reduce((m, c) => (c.at && c.at > m ? c.at : m), '');
 // ---- Overview tab (pure, shared with the tests). Dates are local YYYY-MM-DD strings, so plain string compares order them. ----
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addDays = (day, n) => { const t = new Date(day + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
@@ -691,4 +767,4 @@ function planSchedule(plan) {
 // Working days from date a to date b (negative when b is earlier)
 const planDays = (cal, a, b) => cal.upTo(b) - cal.upTo(a);
 
-if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES };
+if (typeof module !== 'undefined') module.exports = { info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_IMPACTS };

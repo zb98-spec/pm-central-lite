@@ -241,7 +241,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const newSys = name => ({ id: uid(), name, nodes: [], baselines: [] });
 // Whole state is saved: systems (WBS, deliverables with milestone tags, baselines) and milestones.
 // A system list is never empty: a page with no systems gets "System 1" (#48)
-const applyState = j => { const J = JSON.parse(j); S.systems = J.systems?.length ? J.systems : [newSys('System 1')]; S.milestones = J.milestones || []; if (J.orgs) S.orgs = J.orgs; else delete S.orgs; fixFilters(); refreshChanges(); };
+const applyState = j => { const J = JSON.parse(j); S.systems = J.systems?.length ? J.systems : [newSys('System 1')]; S.milestones = J.milestones || []; if (J.orgs) S.orgs = J.orgs; else delete S.orgs; if (J.plan) S.plan = J.plan; else delete S.plan; fixFilters(); refreshChanges(); };
 // A Show filter that names a milestone which no longer exists (after an undo or an outside change) goes back to All (#43)
 const fixFilters = () => S.panes.forEach(p => { if (p.msf && p.msf !== 'none' && !S.milestones.some(m => m.id === p.msf)) p.msf = ''; });
 // One save in flight at a time. A save requested meanwhile runs after it, from the latest state and the base the last reply gave.
@@ -269,7 +269,7 @@ const doSave = () => {
 const hist = { undo: [], redo: [], last: null };
 // After an outside change the page is in step with the data: keep the current state as the comparison point (so new items are still stamped) and drop the old undo steps
 const resetHist = () => Object.assign(hist, { undo: [], redo: [], last: snap() });
-const snap = () => JSON.stringify([S.systems, S.milestones, S.orgs]); // organizations are data too (undo, save)
+const snap = () => JSON.stringify([S.systems, S.milestones, S.orgs, S.plan]); // organizations and the schedule are data too (undo, save)
 // "Last updated" on a deliverable: set when its content changes. Selection and view changes do not count.
 // "Last updated" uses stampChanged() from logic.js (shared with the command-line tool)
 // Pending change log (systems[].changes): the changes since each system's last baseline. Worked out from the data,
@@ -313,7 +313,7 @@ function askHandoffs() {
 function step(from, to) {
   const prev = from.pop();
   if (prev === undefined) return;
-  to.push(snap()); const [sy, ms, og] = JSON.parse(prev); S.systems = sy; S.milestones = ms; if (og) S.orgs = og; else delete S.orgs; fixFilters(); hist.last = prev; save(); render();
+  to.push(snap()); const [sy, ms, og, pl] = JSON.parse(prev); S.systems = sy; S.milestones = ms; if (og) S.orgs = og; else delete S.orgs; if (pl) S.plan = pl; else delete S.plan; fixFilters(); hist.last = prev; save(); render();
 }
 const undo = () => step(hist.undo, hist.redo), redo = () => step(hist.redo, hist.undo);
 const sysOf = p => S.systems.find(s => s.id === p.sys) || S.systems[0];
@@ -1320,12 +1320,13 @@ async function importProject() {
     const bad = validate(J); // refuses newer files and bad data with a message
     if (bad.length) throw new Error('The file has problems:\n' + bad.slice(0, 8).join('\n'));
     const exportedAt = JSON.parse(text).exportedAt || '', now = countsOf(S), inc = countsOf(J), late = lastChangeAt(S);
-    const f = c => `${c.systems} systems, ${c.elements} WBS elements, ${c.deliverables} deliverables, ${c.baselines} baselines`;
+    const f = c => `${c.systems} systems, ${c.elements} WBS elements, ${c.deliverables} deliverables, ${c.baselines} baselines${c.activities === undefined ? '' : `, ${c.activities} schedule activities`}`;
+    if (!J.plan && S.plan) J.plan = S.plan; // a file from before the schedule keeps the current one
     let msg = `Replace ALL current data with this file?\n\nNow: ${f(now)}\nFile: ${f(inc)}${exportedAt ? ' (exported ' + exportedAt.slice(0, 16).replace('T', ' ') + ')' : ''}`;
     if (late && (!exportedAt || late > exportedAt)) msg += `\n\nWARNING: this project has changes (latest ${late.slice(0, 16).replace('T', ' ')}) newer than the file. They will be overwritten.`;
     if (!confirm(msg + '\n\nA backup of the current data is written first.')) return;
     await io.backupNow(exportText(S, new Date().toISOString())); // if this fails, nothing is replaced
-    S.systems = J.systems; S.milestones = J.milestones || []; if (J.orgs) S.orgs = J.orgs;
+    S.systems = J.systems; S.milestones = J.milestones || []; if (J.orgs) S.orgs = J.orgs; if (J.plan) S.plan = J.plan;
     S.panes.forEach(p => { p.sys = S.systems[0].id; p.sel = null; p.collapsed = {}; });
     fixFilters(); refreshChanges(); resetHist(); save(); render();
   } catch (e) { if (e.name !== 'AbortError') alert('Import stopped, nothing was changed:\n' + e.message); }
@@ -1358,7 +1359,7 @@ async function importProject() {
   // Save only when startup changed the data (added System 1, re-worked the change log); opening the app writes nothing otherwise (#61).
   // With problems the data stays as loaded: nothing is written back (#27). Pane defaults are saved with the next data change.
   const L = JSON.parse(loaded || 'null');
-  if (!bad.length && snap() !== JSON.stringify([L?.systems, L?.milestones, L?.orgs])) save();
+  if (!bad.length && snap() !== JSON.stringify([L?.systems, L?.milestones, L?.orgs, L?.plan])) save();
   render();
   io.onReload(j => { // outside edit (Claude or the command-line tool): refresh data, keep UI state
     reloads++;

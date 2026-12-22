@@ -186,7 +186,7 @@ assert.deepEqual(got5.systems[0].baselines[1].changes, [{ at: '2026-02-01T00:00:
 const pend = got5.systems[0].changes;
 assert.deepEqual(pend.map(c => [c.kind, c.item, c.field, c.old, c.new, c.code]), [['changed', 'd1', 'plannedStart', '2027-01-05', '2027-02-01', '1.1']], 'pending log from the current data');
 assert(pend[0].at >= new Date(before).toISOString(), 'pending entry is timestamped on migration');
-assert.equal(db.prepare("select value from meta where key='schema'").get().value, '7', 'schema is now 7');
+assert.equal(db.prepare("select value from meta where key='schema'").get().value, '8', 'schema is now 8');
 assert.deepEqual(store.load(db), got5, 'opening a schema-7 db again changes nothing');
 assert(fs.readdirSync(path.join(dir, 'backups')).some(f => f.endsWith('.db')), 'migration backs up first');
 db.close();
@@ -197,9 +197,9 @@ db.close();
   let o = store.open(v6); store.save(o, got5); // a schema-7 db with got5's data...
   o.exec("alter table systems drop column contracts; alter table systems drop column cp; alter table systems drop column people; alter table systems drop column handoffs; alter table baselines drop column contracts; alter table baselines drop column cp; alter table baselines drop column handoffs; update meta set value='6' where key='schema'");
   o.close(); // ...turned back into the schema-6 layout
-  assert.throws(() => store.open(v6, { allowMigrate: false }), /schema 6; the code expects 7/, 'refused without the flag');
+  assert.throws(() => store.open(v6, { allowMigrate: false }), /schema 6; the code expects 8/, 'refused without the flag');
   o = store.open(v6);
-  assert.equal(o.prepare("select value from meta where key='schema'").get().value, '7');
+  assert.equal(o.prepare("select value from meta where key='schema'").get().value, '8');
   assert.deepEqual(store.load(o), got5, 'schema 6 data reads back the same after the migration');
   const S7 = structuredClone(got5), sy = S7.systems[0];
   sy.contracts = [{ id: 'c1', number: 'C-1', name: 'Build', pm: 'Pat', freq: 'Monthly', lastReport: '2026-01-15', wbs: ['w1'], items: [{ id: 'i1', name: 'Report', due: '2026-03-01', links: ['d1'] }] }];
@@ -718,7 +718,7 @@ assert.equal(path.dirname(store.dataFolder('pm-central-lite')), path.dirname(sto
   assert.deepEqual(readFile(writeFile(st)), st, 'round trip drops schemaVersion');
   assert.equal(JSON.parse(writeFile(st)).schemaVersion, FILE_SCHEMA);
   assert.deepEqual(readFile(JSON.stringify(st)), st, 'a file with no schemaVersion is current');
-  assert.throws(() => readFile(writeFile(st, FILE_SCHEMA + 1)), /schema 8.*up to schema 7/, 'newer file refused, both versions named');
+  assert.throws(() => readFile(writeFile(st, FILE_SCHEMA + 1)), /schema 9.*up to schema 8/, 'newer file refused, both versions named');
   assert.throws(() => readFile('nope'), /not a JSON/);
   assert.throws(() => readFile('[]'), /not PM-Central/);
   assert.throws(() => readFile(writeFile(st, 0)), /bad schemaVersion/);
@@ -905,5 +905,44 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   const many = [A('n0', { start: '2027-01-04', dur: '1' })], link = [];
   for (let i = 1; i < 20000; i++) { many.push(A('n' + i, { dur: '1' })); link.push(T('n' + (i - 1), 'n' + i)); }
   const t0 = Date.now(); r = run(many, link); assert(r.dates.n19999, 'last of the chain is dated'); assert(Date.now() - t0 < 3000, 'chain of 20,000 in under 3 s');
+}
+{ // schedule data (schema 8): migration from 7, round trip, validation, export
+  const fs = require('fs'), os = require('os'), path = require('path'), { DatabaseSync } = require('node:sqlite'), store = require('./store.js');
+  const L = require('./logic.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcl-plan-')), file = path.join(dir, 'pmcl.db');
+  const S = { milestones: [], systems: [{ id: 's1', name: 'S', nodes: [], baselines: [], changes: [] }] };
+  let db = store.open(file); store.save(db, S); db.exec("update meta set value='7' where key='schema'"); db.close();
+  assert.throws(() => store.open(file, { allowMigrate: false }), /schema 7; the code expects 8/);
+  assert(!fs.existsSync(path.join(dir, 'backups')), 'refused: no backup');
+  db = store.open(file);
+  assert.equal(db.prepare("select value from meta where key='schema'").get().value, '8');
+  assert.equal(fs.readdirSync(path.join(dir, 'backups')).length, 1, 'backed up before the migration');
+  assert.deepEqual(store.load(db), S, 'schema 7 data reads back the same, with no schedule yet');
+  const plan = { ...L.emptyPlan(), holidays: [{ date: '2027-01-18', name: 'Holiday' }],
+    acts: [{ id: 'act0001', p: '', name: 'Unit 1', kind: 'bar', level: 1 }, { id: 'act0002', p: 'act0001', name: 'Found', kind: 'bar', level: 2, start: '2027-01-04', dur: '10' }, { id: 'act0003', p: '', name: 'Done', kind: 'ms', level: 1 }],
+    ties: [{ id: 'tie0001', from: 'act0002', to: 'act0003', type: 'FS', lag: 0 }],
+    opps: [{ id: 'opp0001', name: 'Night shift', status: 'Idea', cost: 50000, risks: [{ id: 'rsk0001', desc: 'Fatigue', likelihoodPct: 40, impact: 'Medium', costLow: 10000, costHigh: 50000 }], changes: [{ op: 'dur', act: 'act0002', dur: '8' }] }] };
+  store.save(db, { ...S, plan }); db.close();
+  db = store.open(file); assert.deepEqual(store.load(db).plan, plan, 'the schedule survives a restart'); db.close();
+  assert.deepEqual(L.validate({ ...S, plan }), []);
+  const out = L.readFile(L.exportText({ ...S, plan }, '2027-01-01T00:00:00Z'));
+  assert.deepEqual(out.plan, plan, 'export and import keep the schedule');
+  assert.equal(L.countsOf(out).activities, 3);
+  const bad = change => { const p = JSON.parse(JSON.stringify(plan)); change(p); return L.validate({ ...S, plan: p }).join('\n'); };
+  assert.match(bad(p => { p.acts[1].finish = '2027-01-15'; }), /not all three/);
+  assert.match(bad(p => { p.acts[0].start = '2027-01-04'; }), /rows under/);
+  assert.match(bad(p => { p.acts[2].start = '2027-01-04'; }), /driven/);
+  assert.match(bad(p => { p.acts[1].start = '2027-13-01'; }), /bad start date/);
+  assert.match(bad(p => { p.acts[1].dur = '2.5'; }), /bad duration/);
+  assert.match(bad(p => { p.acts[1].p = 'nope'; }), /missing parent/);
+  assert.match(bad(p => { p.acts[0].p = 'act0002'; }), /cycle/);
+  assert.match(bad(p => { p.ties[0].to = 'gone'; }), /does not exist/);
+  assert.match(bad(p => { p.acts[2].kind = 'bar'; p.acts[2].dur = '1'; p.ties.push({ id: 't2', from: 'act0003', to: 'act0002', type: 'FS', lag: 0 }); delete p.acts[1].start; }), /loop/);
+  assert.match(bad(p => { p.opps[0].risks[0].likelihoodPct = 140; }), /0 to 100/);
+  assert.match(bad(p => { p.opps[0].risks[0].costLow = 90000; }), /low above high/);
+  assert.match(bad(p => { p.opps[0].status = 'Maybe'; }), /bad status/);
+  assert.match(bad(p => { p.holidays[0].date = 'x'; }), /holiday/);
+  assert.match(bad(p => { p.acts = 5; }), /malformed/);
+  fs.rmSync(dir, { recursive: true, force: true });
 }
 console.log('all tests passed');
