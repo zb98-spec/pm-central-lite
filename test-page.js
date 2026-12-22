@@ -880,5 +880,14 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert(!html.includes('undefined') && !html.includes('NaN'));
   });
 
+  await run('guide status date, summary and reasons reach the status report', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.guide = { statusDate: '2020-01-06', summary: 'On track <ok>', summaryDate: '2020-01-06' }; commit(); setGuide(true); setGuideMode('monthly')");
+    const panel = p.ev("checkHTML('monthly')"), html = p.ev('statusHTML(S, localDay())');
+    assert(panel.includes('days old') && panel.includes('Summary for the report') && panel.includes('Changes since baseline'));
+    for (const h of ['status date Jan 6', 'On track &lt;ok&gt;', 'Decisions needed', 'Behind the status date', 'with reasons', 'Critical path']) assert(html.includes(h), h);
+    assert(!html.includes('undefined') && !html.includes('NaN'));
+  });
+
   finish();
 })();

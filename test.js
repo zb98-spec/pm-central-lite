@@ -1088,11 +1088,30 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
     contracts: [{ id: 'c1', freq: 'Monthly', lastReport: '2026-12-30' }, { id: 'c2', freq: 'Quarterly', lastReport: '2026-12-30' }],
     handoffs: [{ id: 'h1', need: '2027-01-20' }, { id: 'h2', need: '2027-02-20', links: ['d2'] }, { id: 'h3', need: '2027-04-20' }] }] };
   const ids = list => Object.fromEntries(list.map(x => [x.id, x.items.map(i => i.id)]));
-  assert.deepStrictEqual(ids(weeklyItems(S, '2027-01-10')), { status: ['d3', 'd1'], handoffs: ['h1', 'h2'], actions: [], cards: [] });
+  assert.deepStrictEqual(ids(weeklyItems(S, '2027-01-10')), { behind: [], status: ['d3', 'd1'], handoffs: ['h1', 'h2'], actions: [], cards: [] });
   assert.deepStrictEqual(ids(monthlyItems(S, '2027-01-10')), { reports: ['c1'], miles: ['m1'], bases: ['s1'] });
   S.guide = { week: { '2027-01-04': { seen: { status: '1' } } }, month: { '2027-01-01': {} } };
   assert(!validate(S).includes('guide data is malformed'));
   S.guide = { month: { jan: {} } };
+  assert(validate(S).includes('guide data is malformed'));
+}
+{ // status date, behind-schedule flags, changes needing a reason, critical path summary
+  const { statusDateOf, behindItems, keyChanges, criticalSummary, validate } = require('./logic.js');
+  assert.strictEqual(statusDateOf({}, '2027-01-10'), '2027-01-10');
+  assert.strictEqual(statusDateOf({ guide: { statusDate: '2027-01-04' } }, '2027-01-10'), '2027-01-04');
+  assert.strictEqual(statusDateOf({ guide: { statusDate: '2027-02-01' } }, '2027-01-10'), '2027-01-10');
+  const d = (id, o) => ({ id, p: '', t: 'd', name: id, ...o });
+  const nodes = [d('late', { plannedStart: '2027-01-01', plannedFinish: '2027-01-08', status: 'In progress' }), d('nostart', { plannedStart: '2027-01-05', plannedFinish: '2027-02-01' }),
+    d('today', { plannedStart: '2027-01-10' }), d('done', { plannedFinish: '2027-01-01', status: 'Complete' }), d('running', { plannedStart: '2027-01-01', status: 'In progress', actualStart: '2027-01-02' })];
+  const s = { id: 's1', name: 'S', nodes, baselines: [{ nodes: [d('late', { plannedFinish: '2027-01-02' }), d('gone', {}), ...nodes.slice(1).map(n => ({ ...n }))] }] };
+  assert.deepStrictEqual(behindItems({ systems: [s] }, '2027-01-10').map(i => [i.id, i.note]), [['nostart', 'Should have started'], ['late', 'Should have finished']]);
+  assert.deepStrictEqual(keyChanges({ systems: [s], milestones: [] }).map(c => [c.key, c.what]), [['d:late', 'Planned finish 2027-01-02 → 2027-01-08'], ['d:gone', 'Removed from scope']]);
+  assert.strictEqual(criticalSummary(s), null);
+  const cs = criticalSummary({ baselines: [], nodes: [d('a', { dur: '10' }), d('b', { dur: '5' }), d('c', { dur: '1' })], cp: { start: '2027-01-04', links: [['a', 'c'], ['b', 'c']] } });
+  assert.deepStrictEqual([cs.crit.map(x => x.n.id), cs.near.map(x => [x.n.id, x.float])], [['a', 'c'], [['b', 5]]]);
+  const S = { milestones: [], systems: [{ id: 's000001', name: 'S', nodes: [], baselines: [] }], guide: { statusDate: '2027-01-04', summary: 'ok', reasons: { 'd:x': { text: 'why', was: 'Added to scope' } } } };
+  assert(!validate(S).includes('guide data is malformed'));
+  S.guide.reasons['d:x'] = 'why';
   assert(validate(S).includes('guide data is malformed'));
 }
 console.log('all tests passed');

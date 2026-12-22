@@ -20,3 +20,4 @@ Pulled forward from release 4 (asked Dec 22):
 - [ ] Weekly and monthly lists and the status report PDF (`weeklyItems`, `monthlyItems` in `logic.js`; `statusHTML` in `index.html`); built, waiting for confirmation.
 
 Imports (steps 3 and 6) are on hold at your request.
+- [ ] From the practice study (Dec 22): "Changes since baseline" wording, a status date with behind-schedule flags, and a status report with summary, reasons for changes, critical path and decisions needed; built, waiting for confirmation.

@@ -41,7 +41,7 @@ Storage (schema 8, `store.js`; `plan` is one JSON value in `meta`, and 7 -> 8 on
 - ids: unique 7-char alphanumeric strings.
 - Snap a baseline in the app (Baseline control, "Approve as baseline"), which also records the approved changes. A baseline written by hand must still carry `changes: []`, or its history shows no changes. Nothing is locked; diffs are computed by id.
 
-`guide?: {skip?: {stepId: '1'}, log?: {YYYY-MM-DD: {seen?: {groupId: '1'}, done?: '1', open?: '5'}}, week?: {...}, month?: {...}}` = the Guide side bar's check history, keyed by day, the week's Monday, or the first of the month (`periodKey`; last 400 of each; `dailyItems`, `weeklyItems`, `monthlyItems` in `logic.js` work out the items) and steps marked not needed (the ticks themselves are worked out by `guideSteps` in `logic.js`, never stored). Kept in `meta`; no schema change.
+`guide?: {statusDate?: YYYY-MM-DD, summary?, summaryDate?, reasons?: {key: {text, was}} (why a key date or scope moved; `keyChanges`), skip?: {stepId: '1'}, log?: {YYYY-MM-DD: {seen?: {groupId: '1'}, done?: '1', open?: '5'}}, week?: {...}, month?: {...}}` = the Guide side bar's check history, keyed by day, the week's Monday, or the first of the month (`periodKey`; last 400 of each; `dailyItems`, `weeklyItems`, `monthlyItems` in `logic.js` work out the items) and steps marked not needed (the ticks themselves are worked out by `guideSteps` in `logic.js`, never stored). Kept in `meta`; no schema change.
 
 ## Backlog
 Software tasks live in `BACKLOG.md` (checkbox list). Add/tick items there when asked; keep entries one line.

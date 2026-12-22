@@ -239,6 +239,8 @@ td input,td select{width:100%}
 #guide .di{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #eceef3}
 #guide .di .t{flex:1;min-width:0;cursor:pointer}#guide .di small{display:block;color:#667}#guide .di small b{color:#b42318;font-weight:600}
 #guide .none{color:#177a37;padding:2px 0}
+#guide .sdate{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid #e3e6ec}#guide .warn{color:#b42318;flex-basis:100%}
+#guide textarea,#guide .why input{width:100%;box-sizing:border-box;font:inherit}#guide .why{padding:5px 0;border-bottom:1px solid #eceef3}#guide .why small{display:block;color:#667;margin-bottom:3px}
 </style>
 <header>
   <b>PM-Central Lite</b>
@@ -1621,17 +1623,29 @@ function checkHTML(mode) {
   const when = d => { const n = Math.round((Date.parse(today) - Date.parse(d)) / 864e5); return n > 0 ? `<b>${n} day${n === 1 ? '' : 's'} late</b>` : n ? `due ${shortDay(d)}` : '<b>due today</b>'; };
   const rows = groups.map(x => {
     const head = `<div class="dh"><h4>${x.title}${x.items.length ? ` (${x.items.length})` : ''}</h4>${x.items.length ? `<button data-act="gseen" data-id="${x.id}">${seen[x.id] ? '✓ Checked' : 'Mark checked'}</button>` : ''}</div>`;
-    return head + (x.items.map(i => {
+    return head + (x.id === 'bases' && x.items.length ? '<div class="lv" style="margin:0 0 4px">The baseline stays your target until you choose to approve a new one.</div>' : '') + (x.items.map(i => {
       const kind = i.kind || x.id, data = `data-kind="${kind}" data-id="${i.id}" data-sys="${i.sys || ''}" data-sub="${i.sub || ''}"`;
       const sub = [i.date ? when(i.date) : '', ...[i.note, i.where, i.who].filter(Boolean).map(esc)].filter(Boolean).join(' · ');
       return `<div class="di"><span class="t" data-act="gopen" ${data} title="Open">${esc(i.name)}<small>${sub}</small></span>${GUIDE_FIX[kind] ? `<button data-act="gfix" ${data}>${GUIDE_FIX[kind]}</button>` : ''}</div>`;
     }).join('') || '<div class="none">✓ Nothing due</div>');
   }).join('');
   const past = Object.keys(log).filter(d => log[d].done).sort().reverse().slice(0, 7);
-  return guideFrame(`Guide: ${M.title}`, `<div class="gsum">${M.label(key)} · ${open} open item${open === 1 ? '' : 's'} · ${checked} of ${groups.length} groups checked<div class="gbar"><i style="width:${Math.round(100 * checked / groups.length)}%"></i></div></div>
-    <div class="gbody">${rows}
+  return guideFrame(`Guide: ${M.title}`, `${mode === 'daily' ? '' : statusDateHTML(today)}<div class="gsum">${M.label(key)} · ${open} open item${open === 1 ? '' : 's'} · ${checked} of ${groups.length} groups checked<div class="gbar"><i style="width:${Math.round(100 * checked / groups.length)}%"></i></div></div>
+    <div class="gbody">${rows}${mode === 'monthly' ? reportNotesHTML() : ''}
     <div class="gbtn"><button data-act="gday" ${checked === groups.length && !t.done ? '' : 'disabled'}>${t.done ? `✓ ${M.done}` : `Finish ${M.finish} check`}</button><button data-act="gpdf">Status report PDF</button></div>
     <h4>History</h4>${past.map(d => `<div class="di"><span>${M.label(d)}</span><span class="lv">${esc(log[d].open || '0')} left open</span></div>`).join('') || '<div class="lv" style="margin:0">No checks finished yet.</div>'}</div>`);
+}
+function statusDateHTML(today) {
+  const set = S.guide?.statusDate, date = statusDateOf(S, today), age = Math.round((Date.parse(today) - Date.parse(date)) / 864e5);
+  return `<div class="sdate"><label>Status date <input type="date" data-gdate value="${date}" max="${today}"></label>${set ? '<button data-act="gtoday">Use today</button>' : ''}${age > 7 ? `<span class="warn">${age} days old: update it when you record progress.</span>` : ''}</div>`;
+}
+// What the status report needs in your words: a summary, and why each key date or piece of scope moved
+function reportNotesHTML() {
+  const g = S.guide || {}, changes = keyChanges(S);
+  return `<div class="dh"><h4>Summary for the report</h4>${g.summaryDate ? `<span class="lv">written ${shortDay(g.summaryDate)}</span>` : ''}</div>
+    <textarea data-gsum rows="4" placeholder="Where the project stands, in a few sentences">${esc(g.summary || '')}</textarea>
+    <div class="dh"><h4>Reasons for changes${changes.length ? ` (${changes.filter(c => g.reasons?.[c.key]?.was === c.what).length} of ${changes.length})` : ''}</h4></div>
+    ${changes.map(c => { const r = g.reasons?.[c.key]; return `<div class="why">${esc(c.name)}<small>${esc(c.where)} · ${esc(c.what)}${r && r.was !== c.what ? ' · <b>moved again</b>' : ''}</small><input data-greason="${c.key}" data-was="${esc(c.what)}" value="${esc(r?.text || '')}" placeholder="Why?"></div>`; }).join('') || '<div class="none">✓ Nothing has moved since the baselines</div>'}`;
 }
 // This period's entry in the check history (kept with the project data); only the last 400 entries of each list are kept
 function periodEntry(mode) {
@@ -1641,12 +1655,21 @@ function periodEntry(mode) {
 }
 // ---- Status report: one document for people outside the app, printed through the same PDF path as the schedule ----
 function statusHTML(S, today) {
+  const g = S.guide || {}; today = statusDateOf(S, today); // the report is as of the status date
   const items = ovItems(S, {}), from = addDays(today, -30), to = addDays(today, 30), P = { ...emptyPlan(), ...(S.plan || {}) };
   const day = d => (d ? schDate(d) : '—'), isDone = x => x.n.status === 'Complete';
   const table = (title, heads, rows, none) => `<h2>${title}</h2>${rows.length ? `<table><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : `<p>${none}</p>`}`;
   const late = items.filter(x => isOverdue(x.n, today)), miles = [...(S.milestones || [])].sort((a, b) => (a.target || '9').localeCompare(b.target || '9')).map(m => ({ m, ...msForecast(S, m) }));
   const sc = P.acts.length ? planSchedule(P) : null, cards = P.opps.filter(o => !o.archivedRev && !isClosed(o)).map(o => ({ o, d: decideInfo(P, o, sc || planSchedule(P), today).date }));
   const risks = cards.filter(c => c.o.kind === 'risk'), opps = cards.filter(c => c.o.kind !== 'risk');
+  const due = ovCards(P, today), decisions = [...due.decisions, ...due.risks.filter(x => x.date < today), ...cards.filter(c => c.o.kind !== 'risk' && !c.d).map(c => ({ o: c.o, date: '' }))];
+  const critical = S.systems.map(s => {
+    const c = criticalSummary(s);
+    if (!c) return `<p><b>${esc(s.name)}:</b> no logic links entered, so there is no critical path.</p>`;
+    const I = info(s.nodes), row = x => [esc(`${I.code[x.n.id]} ${x.n.name}`), day(x.finish), x.float, x.isNew ? 'New since baseline' : x.float ? 'Near-critical' : 'Critical'];
+    return `<p><b>${esc(s.name)}:</b> finishes ${day(c.end)}${c.baseEnd ? `, baseline ${day(c.baseEnd)}` : ''}.${c.left.length ? ` Off the critical path since the baseline: ${c.left.map(n => esc(n.name)).join(', ')}.` : ''}</p>
+      ${[...c.crit, ...c.near].length ? `<table><thead><tr><th>Deliverable</th><th>Finish</th><th>Float (working days)</th><th>Path</th></tr></thead><tbody>${[...c.crit, ...c.near].map(x => `<tr>${row(x).map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p>No unfinished critical or near-critical work.</p>'}`;
+  }).join('') || '<p>No systems.</p>';
   const tiles = [[`${items.filter(isDone).length} of ${items.length}`, 'deliverables complete'], [late.length, 'overdue'], [miles.filter(m => m.late).length, 'milestones forecast late'], [risks.length, 'open risks'], [opps.length, 'open opportunities']];
   const soon = items.filter(x => !isDone(x) && x.n.plannedFinish && x.n.plannedFinish <= to).sort((a, b) => a.n.plannedFinish.localeCompare(b.n.plannedFinish));
   const deliv = x => [esc(`${x.code} ${x.n.name}`), esc(x.s.name), esc(personName(x.s, x.n.manager) || '—'), statusOf(x.n)];
@@ -1658,7 +1681,12 @@ function statusHTML(S, today) {
     h1{font-size:18px;margin:0;border-bottom:3px solid #1f2a44;padding-bottom:4px}h2{font-size:13px;margin:14px 0 4px;break-after:avoid}p{margin:2px 0}
     .tiles{display:flex;gap:8px;margin-top:8px}.tiles div{flex:1;background:#eef1f6;padding:6px 8px}.tiles b{display:block;font-size:17px}
     table{border-collapse:collapse;width:100%}th,td{border:1px solid #d5d8e0;padding:3px 6px;text-align:left;vertical-align:top}th{background:#1f2a44;color:#fff}tr{break-inside:avoid}.late{color:#b42318;font-weight:700}
-  </style><h1>Project status report, ${schDate(today)}</h1><div class="tiles">${tiles.map(([n, t]) => `<div><b>${n}</b>${t}</div>`).join('')}</div>
+  </style><h1>Project status report, status date ${schDate(today)}</h1><div class="tiles">${tiles.map(([n, t]) => `<div><b>${n}</b>${t}</div>`).join('')}</div>
+  <h2>Summary${g.summaryDate ? ` (written ${schDate(g.summaryDate)})` : ''}</h2><p style="white-space:pre-wrap">${g.summary ? esc(g.summary) : 'No summary written.'}</p>
+  ${table('Decisions needed', ['Decision', 'Type', 'Owner', 'Needed by', 'Cost'], decisions.map(({ o, date }) => [esc(o.name), o.kind === 'risk' ? 'Risk past its expected date' : 'Opportunity', esc(o.owner || '—'), date && date < today ? `<span class="late">${day(date)}</span>` : day(date), o.cost === undefined ? '—' : money(o.cost)]), 'None in the next 30 days.')}
+  ${table('Behind the status date', ['Deliverable', 'System', 'Manager', 'Problem', 'Planned date'], behindItems(S, today).map(i => [esc(i.name), esc(i.where), esc(i.who || '—'), i.note, day(i.date)]), 'Nothing should have started or finished without being recorded.')}
+  ${table('Changes to dates and scope, with reasons', ['Item', 'Where', 'Change', 'Reason'], keyChanges(S).map(c => { const r = g.reasons?.[c.key]; return [esc(c.name), esc(c.where), esc(c.what), r?.text ? esc(r.text) + (r.was === c.what ? '' : ' (written before the latest move)') : '<span class="late">No reason given</span>']; }), 'Nothing has moved since the baselines.')}
+  <h2>Critical path (deliverables)</h2>${critical}
   ${table('Milestones', ['Milestone', 'Target', 'Forecast', 'Variance'], miles.map(m => [esc(m.m.name), day(m.m.target), day(m.forecast), m.days === null ? '—' : m.late ? `<span class="late">${m.days} days late</span>` : 'On time']), 'No milestones.')}
   ${table('Systems', ['System', 'Deliverables', ...STATUS_BUCKETS, 'Overdue', 'Changes since baseline'], S.systems.map(s => { const x = items.filter(i => i.s.id === s.id); return [esc(s.name), x.length, ...STATUS_BUCKETS.map(b => x.filter(i => statusOf(i.n) === b).length), x.filter(i => isOverdue(i.n, today)).length, s.baselines.length ? pendingOf(s).length : 'No baseline']; }), 'No systems.')}
   ${sc ? table(`Level 1 schedule (completion ${day(sc.finish)})`, ['Milestone', 'Date', 'Since last baseline'], majorMilestones(P, sc, P.baselines.at(-1)).map(m => [esc(m.name), day(m.date), m.dateChange === undefined ? '—' : m.dateChange ? `${Math.abs(m.dateChange)} working days ${m.dateChange > 0 ? 'later' : 'earlier'}` : 'No change']), 'No Level 1 milestones.') : ''}
@@ -1684,10 +1712,16 @@ function guideHTML() {
   return guideFrame('Guide: new project', `<div class="gsum">${n} of ${steps.length} steps done<div class="gbar"><i style="width:${Math.round(100 * n / steps.length)}%"></i></div></div><div class="gbody">${rows}</div>`);
 }
 const GUIDE_TABS = { sch: 'Schedule', ms: 'Milestones', wbs: 'WBS', del: 'Deliverables', rs: 'Resources', ct: 'Contracts', if: 'Interfaces', base: 'Baseline control' };
+let holdGuide = false;
 function renderGuide() {
   const el = $('#guide');
   el.hidden = !guideOpen;
+  if (holdGuide) return; // a text field was just saved: rebuilding now would swallow the click that left it
+  const at = el.dataset?.mode === guideMode ? el.querySelector('.gbody')?.scrollTop : 0; // a quick update must not jump the list back to the top
   el.innerHTML = guideOpen ? guideHTML() : '';
+  if (el.dataset) el.dataset.mode = guideMode;
+  const body = at && el.querySelector('.gbody');
+  if (body) body.scrollTop = at;
   $('header [data-act=guide]').classList.toggle('on', guideOpen);
 }
 
@@ -1702,7 +1736,7 @@ function render() {
   $('[data-act=split]').classList.toggle('on', S.panes.length > 1);
   const ed = main.querySelector('.ed');
   if (ed) { ed.focus(); ed.select(); }
-  else main.querySelector(`[data-pane="${S.fp || 0}"] .wrap`)?.focus({ preventScroll: true });
+  else if (!holdGuide) main.querySelector(`[data-pane="${S.fp || 0}"] .wrap`)?.focus({ preventScroll: true }); // a Guide field being left keeps the focus where it went
   S.panes.forEach((p, i) => { if (p.sel !== p._seen) { main.querySelector(`[data-pane="${i}"] .sel`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); p._seen = p.sel; } });
 }
 
@@ -1775,6 +1809,7 @@ async function run(act, a) {
       guideSel = skip[id] ? null : id; break;
     }
     case 'gmode': setGuideMode(id); break;
+    case 'gtoday': if (S.guide) delete S.guide.statusDate; break;
     case 'gseen': { const e = periodEntry(guideMode), seen = (e.seen ||= {}); seen[id] ? delete seen[id] : (seen[id] = '1'); break; }
     case 'gday': { const e = periodEntry(guideMode); e.done = '1'; e.open = String(checkItems(guideMode, S, localDay()).reduce((n, x) => n + x.items.length, 0)); break; }
     case 'gpdf': { const today = localDay(); return Promise.resolve(io.exportPdf(`status-${today}.pdf`, statusHTML(S, today), 'letter')).catch(e => alert('The PDF was not made: ' + e.message)); }
@@ -1989,6 +2024,14 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target, pe = t.closest('[data-pane]'), p = pe && S.panes[+pe.dataset.pane];
+  if (t.dataset.gdate !== undefined) { setOpt((S.guide ||= {}), 'statusDate', t.value > localDay() ? localDay() : t.value); return commit(); }
+  if (t.dataset.gsum !== undefined || t.dataset.greason !== undefined) { // the report's summary and reasons; empty clears
+    const g = (S.guide ||= {}), v = t.value.trim();
+    if (t.dataset.gsum !== undefined) { if (v) Object.assign(g, { summary: v, summaryDate: localDay() }); else { delete g.summary; delete g.summaryDate; } }
+    else { const r = (g.reasons ||= {}); if (v) r[t.dataset.greason] = { text: v, was: t.dataset.was }; else delete r[t.dataset.greason]; }
+    holdGuide = true;
+    try { return commit(); } finally { holdGuide = false; }
+  }
   if (t.dataset.act === 'msf') { // a selected item the new filter hides is deselected, so Delete cannot reach it (#40)
     p.msf = t.value;
     const c = cur(p);
