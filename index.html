@@ -200,6 +200,7 @@ td input,td select{width:100%}
 #card label{display:block;margin:8px 0;font-size:13px}
 #card input,#card select,#card textarea{width:100%;margin-top:3px}
 #card .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+#card [hidden]{display:none!important}
 #card fieldset{border:1px solid var(--k8);border-radius:4px;margin:8px 0}
 .cpms{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
 .cpm{border:1px solid var(--k7);border-radius:6px;padding:5px 10px;font-size:12px;background:var(--k4)}.cpm b{display:block;font-size:13px}
@@ -226,6 +227,8 @@ td input,td select{width:100%}
 .schr .nm{overflow:hidden;text-overflow:ellipsis}.schr .nm .code{margin:0 6px 0 2px;min-width:0}
 .schr.sum{font-weight:600}.schr.sel{background:var(--k12)}.schr .ord{display:inline-block;min-width:15px;margin-right:3px;border-radius:8px;background:#3b5998;color:#fff;font-size:10px;text-align:center}
 .schr .flag{color:#b45309;font-weight:400}
+.schr .rpt{margin-right:4px;padding:0 4px;border:1px solid #3b5998;border-radius:8px;color:#3b5998;font-size:10px;font-weight:700}
+#card .units{max-height:220px;overflow:auto}#card .units input{margin:0}#card input[type=checkbox]{width:auto}
 .schr .chev{display:inline-block}
 .schr .calc,#card input[data-calc]{color:#8a93a6;font-weight:400;font-style:italic}
 .schr [data-cell]{align-self:stretch;min-height:20px}#aerr:empty{display:none}
@@ -236,6 +239,7 @@ td input,td select{width:100%}
 .schc g[data-act]{cursor:pointer}
 #card .tierow{display:grid;grid-template-columns:minmax(0,1fr) 70px 70px 28px;gap:6px;align-items:end;margin:4px 0}
 #card .tierow select,#card .tierow input{margin:0}
+#card .tieunit{display:flex;gap:6px;align-items:center;margin:0 0 8px}#card .tieunit select{margin:0;flex:1}#card .tieunit label{margin:0;white-space:nowrap}#card .tieunit input{width:60px;margin:0}
 .schbody>.schcol{flex:1;min-width:0;display:flex;flex-direction:column}
 .schbody>.schcol+.schcol{border-left:4px solid var(--k2)}
 .schcol .schl{width:230px}.schcol .schh,.schcol .schr{grid-template-columns:minmax(0,1fr) 44px}
@@ -1306,7 +1310,7 @@ function ganttSVG(rows, P, sc, o) {
       const b = span(d), w = Math.max(b.x2 - b.x1, 3);
       const hi = o.hi?.has(r.a.id), late = o.late?.has(r.a.id);
       if (d.ms) g += `<path d="M${b.x1} ${top + 6}l7 7l-7 7l-7-7z" fill="${late || o.crit?.acts.has(r.a.id) ? '#b42318' : hi ? '#177a37' : '#1f2a44'}"/><text x="${b.x1 + 10}" y="${top + 17}" font-size="10" fill="#1f2430">${schDate(d.start)}</text>`;
-      else if (d.summary) g += `<path d="M${b.x1} ${top + 8}h${w}v10l-5-4h${-(w - 10)}l-5 4z" fill="${late ? '#8f1c13' : hi ? '#0f5c28' : '#1f2a44'}"/>`;
+      else if (d.summary) g += `<path d="M${b.x1} ${top + 8}h${w}v10l-5-4h${-(w - 10)}l-5 4z" fill="${late ? '#8f1c13' : o.crit?.acts.has(r.a.id) ? '#b42318' : hi ? '#0f5c28' : '#1f2a44'}"/>`;
       else g += `<rect x="${b.x1}" y="${top + 6}" width="${w}" height="14" rx="3" fill="${late || o.crit?.acts.has(r.a.id) ? '#b42318' : hi ? '#177a37' : levelOf(r.a, r.depth) === 1 ? '#3b5998' : '#7f9bd1'}"/>${w > 34 ? `<text x="${b.x1 + 5}" y="${top + 17}" font-size="10" fill="#fff">${d.dur}d</text>` : ''}`;
       body += `<g data-act="schbar" data-id="${esc(r.a.id)}"><title>${esc(actName(r.a))}\n${schDate(d.start)}${d.ms ? '' : ` to ${schDate(d.finish)} · ${d.dur} working days`}</title>${g}</g>`;
     } else body += g;
@@ -1318,7 +1322,10 @@ function ganttSVG(rows, P, sc, o) {
 // Editing in the row list: the open cell {pane, id, k: name|dur|start|finish, orig (what it showed), val?, bad?}
 let schEdit = null;
 const CELLS = ['name', 'dur', 'start', 'finish'];
-const cellLocked = (a, k, kids, tied) => k !== 'name' && dateLocked(a, k, kids, tied);
+// A repeated row shows the roll-up of its units, so its start and finish are typed in its card, not here
+const cellLocked = (a, k, kids, tied, rpt) => k !== 'name' && (dateLocked(a, k, kids, tied) || (!!rpt && k !== 'dur'));
+// Row id -> the marked row it repeats with; empty with one unit
+const repeated = P => (unitCount(P) > 1 ? repeatRoots(P.acts) : new Map());
 // Saves the open cell. next = 1 or -1 then opens the next or previous editable cell (Tab). A refusal is shown and changes nothing.
 function commitCell(next) {
   const c = schEdit; if (!c) return;
@@ -1340,7 +1347,7 @@ function commitCell(next) {
     if (!error) S.plan = { ...P, acts: P.acts.map(x => (x === a ? na : x)) };
   }
   if (!error && next) {
-    const cells = planRows(plan(), schOpts(p)).flatMap(r => CELLS.filter(k => !cellLocked(r.a, k, r.kids, tied(r.a.id))).map(k => ({ pane: c.pane, id: r.a.id, k })));
+    const reps = repeated(plan()), cells = planRows(plan(), schOpts(p)).flatMap(r => CELLS.filter(k => !cellLocked(r.a, k, r.kids, tied(r.a.id), reps.has(r.a.id))).map(k => ({ pane: c.pane, id: r.a.id, k })));
     const to = cells[cells.findIndex(x => x.id === c.id && x.k === c.k) + next];
     if (to) { schEdit = to; p.act = to.id; }
   }
@@ -1349,10 +1356,10 @@ function commitCell(next) {
 }
 // The rows list and the chart side by side. o: see ganttSVG; plus sels (selected ids in click order), closed, edit (cells open to a double-click), pane.
 function ganttHTML(P, sc, rows, o) {
-  const g = ganttSVG(rows, P, sc, o), tied = new Set((P.ties || []).map(t => t.to));
+  const g = ganttSVG(rows, P, sc, o), tied = new Set((P.ties || []).map(t => t.to)), reps = repeated(P), units = unitCount(P);
   // one cell of a row: the editor when it is open, else the text, marked as editable and grey when worked out
   const cell = (r, k, text, value, calc, title = '') => {
-    const can = o.edit && !cellLocked(r.a, k, r.kids, tied.has(r.a.id)), c = schEdit;
+    const can = o.edit && !cellLocked(r.a, k, r.kids, tied.has(r.a.id), reps.has(r.a.id)), c = schEdit;
     if (can && c && c.pane === o.pane && c.id === r.a.id && c.k === k) {
       c.orig ??= value;
       return `<input class="sed" data-sed="${k}" aria-label="${k === 'dur' ? 'Working days' : k}" type="${k === 'name' ? 'text' : k === 'dur' ? 'number' : 'date'}" ${k === 'dur' ? 'min="1" step="1"' : ''} value="${esc(c.val ?? value)}">`;
@@ -1364,12 +1371,17 @@ function ganttHTML(P, sc, rows, o) {
     const moved = o.base && d && was ? planDays(o.cal, was.finish, d.finish) : 0;
     const open = o.edit && schEdit?.pane === o.pane && schEdit.id === r.a.id;
     const day = (k, hide) => { const v = hide ? '' : (d ? d[k] : r.a[k]) || ''; return cell(r, k, schDate(v), v, v && !r.a[k], was && d && was[k] !== d[k] ? 'Was ' + schDate(was[k]) : ''); };
-    const days = () => { const v = r.a.kind === 'ms' ? '' : String((d ? d.dur : r.a.dur) ?? ''); return cell(r, 'dur', v && esc(v) + 'd', v, v && !r.a.dur); };
+    const days = () => {
+      const each = reps.has(r.a.id) && !r.kids; // a repeated row: the days of one unit (start and finish cover all of them)
+      const own = () => (r.a.start && r.a.finish ? planSchedule({ acts: [{ id: 'x', start: r.a.start, finish: r.a.finish }], holidays: P.holidays }).dates.x?.dur : '');
+      const v = r.a.kind === 'ms' ? '' : String((each ? r.a.dur || own() : d ? d.dur : r.a.dur) ?? '');
+      return cell(r, 'dur', v && esc(v) + 'd', v, v && !r.a.dur, each && v ? 'Working days for each unit' : '');
+    };
     const cells = o.compact ? `<span class="${moved < 0 ? 'good' : moved > 0 ? 'badc' : ''}" title="Working days the finish moves">${moved ? (moved > 0 ? '+' : '') + moved + 'd' : ''}</span>`
       : days() + day('start') + day('finish', r.a.kind === 'ms');
     const n = o.sels?.indexOf(r.a.id) ?? -1;
     return `<div class="schr ${r.kids ? 'sum' : ''} ${n >= 0 ? 'sel' : ''}" ${o.compact || gone ? '' : `data-act="schsel" data-id="${esc(r.a.id)}"`} ${o.drag && !gone && !open ? 'draggable="true"' : ''} style="${o.late?.has(r.a.id) ? 'background:#fdecea' : hi ? 'background:#e6f4ea' : ''}">
-      <span class="nm" style="padding-left:${(r.depth - 1) * (o.compact ? 9 : 14)}px" title="${esc(bad ? bad.msg : actName(r.a))}">${r.kids ? `<span class="chev" data-act="schtog" data-id="${esc(r.a.id)}">${o.closed?.[r.a.id] ? '▸' : '▾'}</span>` : '<span class="chev"></span>'}${n >= 0 && o.sels.length > 1 ? `<b class="ord">${n + 1}</b>` : ''}<span class="code">${r.code}</span>${r.a.kind === 'ms' ? '◆ ' : ''}${gone ? `<s>${esc(actName(r.a))}</s> (removed)` : cell(r, 'name', esc(actName(r.a)), r.a.name || '', false)}${bad && !gone ? ` <span class="flag">⚠ ${esc(bad.msg)}</span>` : ''}</span>${cells}</div>`;
+      <span class="nm" style="padding-left:${(r.depth - 1) * (o.compact ? 9 : 14)}px" title="${esc(bad ? bad.msg : actName(r.a))}">${r.kids ? `<span class="chev" data-act="schtog" data-id="${esc(r.a.id)}">${o.closed?.[r.a.id] ? '▸' : '▾'}</span>` : '<span class="chev"></span>'}${n >= 0 && o.sels.length > 1 ? `<b class="ord">${n + 1}</b>` : ''}<span class="code">${r.code}</span>${reps.has(r.a.id) ? `<span class="rpt" title="Repeats per unit (${units} units)">×${units}</span>` : ''}${r.a.kind === 'ms' ? '◆ ' : ''}${gone ? `<s>${esc(actName(r.a))}</s> (removed)` : cell(r, 'name', esc(actName(r.a)), r.a.name || '', false)}${bad && !gone ? ` <span class="flag">⚠ ${esc(bad.msg)}</span>` : ''}</span>${cells}</div>`;
   }).join('');
   return `<div class="schw"><div class="schl"><div class="schh">${o.compact ? '<span>Activity</span><span>Moved</span>' : '<span>Activity</span><span>Days</span><span>Start</span><span>Finish</span>'}</div>${list}</div>
     <div class="schc"><svg class="hd" width="${g.width}" height="${SCH_HDR}">${g.head}</svg><svg width="${g.width}" height="${g.height}">${g.body}</svg></div></div>`;
@@ -1397,7 +1409,7 @@ const openOpps = P => P.opps.filter(o => !o.archivedRev);
 // Each card and set costs a full reschedule, so results are kept until the schedule or a card changes (a click then redraws quickly)
 const setCache = new Map(); // plan text -> results; two kept, for before and after mitigation
 function setFor(P, ids, sc) {
-  const key = JSON.stringify([P.acts, P.ties, P.holidays, P.opps]);
+  const key = JSON.stringify([P.acts, P.ties, P.holidays, P.opps, P.units]);
   if (!setCache.has(key)) { if (setCache.size > 1) setCache.delete(setCache.keys().next().value); setCache.set(key, new Map()); }
   const m = setCache.get(key), k = ids.join();
   if (!m.has(k)) m.set(k, oppSet(P, ids, sc));
@@ -1464,7 +1476,7 @@ function cardHTML(P, o, sc, onIds, today) {
 // The schedule a what-if is compared with: the working one, or the last official baseline
 function compareBase(P, o) {
   const b = o.vsBase && P.baselines.at(-1);
-  return b ? { ...P, acts: b.acts, ties: b.ties || [] } : P;
+  return b ? { ...P, acts: b.acts, ties: b.ties || [], units: b.units } : P;
 }
 function compareCol(p, key, P, sc, today) {
   const o = schOpts(p), ids = setsOf()[key], base = compareBase(P, o), baseSc = base === P ? sc : planSchedule(base);
@@ -1477,10 +1489,10 @@ function compareCol(p, key, P, sc, today) {
     <div class="schbody">${ganttHTML(w.view, set.sc, rows, { ...range, px, ties: !o.noties, today, closed: o.closed, base: baseSc, hi: w.hi, late: w.late, gone: w.gone, compact: true, cal: planCalendar(P.holidays) })}</div></div>`;
 }
 // ---- Schedule baseline control ----
-const PLAN_FIELDS = { residual: 'after-mitigation impact', realizeAs: 'impact applied when realized', actions: 'mitigating actions', likelihoodPct: 'likelihood', costLow: 'cost low', costHigh: 'cost high', p: 'parent row', dur: 'duration', start: 'start', finish: 'finish', kind: 'type', level: 'level', name: 'name', lag: 'lag', type: 'tie type', status: 'status', cost: 'cost', changes: 'schedule changes', risks: 'risks', archivedRev: 'moved to History' };
+const PLAN_FIELDS = { residual: 'after-mitigation impact', realizeAs: 'impact applied when realized', actions: 'mitigating actions', likelihoodPct: 'likelihood', costLow: 'cost low', costHigh: 'cost high', p: 'parent row', dur: 'duration', start: 'start', finish: 'finish', kind: 'type', level: 'level', name: 'name', lag: 'lag', type: 'tie type', status: 'status', cost: 'cost', changes: 'schedule changes', risks: 'risks', archivedRev: 'moved to History', repeat: 'repeat per unit', unit: 'changes for single units', units: 'which unit', offset: 'unit offset', count: 'number of units', names: 'unit names' };
 function planChangeTable(list) {
   if (!list.length) return '<p class="empty">No changes.</p>';
-  const val = (c, v) => (v === null || v === undefined ? '—' : c.field === 'changes' || c.field === 'risks' || c.field === 'actions' || c.field === 'residual' || c.field === 'decideRef' ? 'edited' : esc(clip(String(v), 60)));
+  const val = (c, v) => (v === null || v === undefined ? '—' : c.field === 'changes' || c.field === 'risks' || c.field === 'actions' || c.field === 'residual' || c.field === 'decideRef' || c.field === 'repeat' || c.field === 'unit' || c.field === 'names' ? 'edited' : esc(clip(String(v), 60)));
   return `<table><tr><th>When</th><th>Code</th><th>Item</th><th>Change</th></tr>${list.map(c => `<tr><td>${esc(fmtStamp(c.at))}</td><td>${esc(c.code || '')}</td><td>${esc(c.name)}</td><td>${c.kind === 'changed' ? `${esc(PLAN_FIELDS[c.field] || c.field)}: ${val(c, c.old)} → ${val(c, c.new)}` : c.kind === 'moved' ? `moved: ${esc(c.old)} → ${esc(c.new)}` : esc(c.kind)}</td></tr>`).join('')}</table>`;
 }
 const signed = n => (n === undefined ? '—' : n > 0 ? '+' + n + 'd' : n + 'd');
@@ -1511,7 +1523,7 @@ function schBaseHTML(p, P) {
 function schHTML(p) {
   const P = { ...emptyPlan(), ...plan() }, o = schOpts(p), sc = planSchedule(P), today = localDay(), cmp = o.view === 'cmp', baseView = o.view === 'base', msView = o.view === 'ms', key = o.set || 'a';
   if (p.act && !P.acts.some(a => a.id === p.act)) p.act = null;
-  const zo = zoomOpts(p), flags = Object.keys(sc.issues).length, pxOf = () => zoomOpts(p).pxv || SCH_PX.m;
+  const zo = zoomOpts(p), flags = Object.keys(sc.issues).filter(id => !id.includes('~')).length, pxOf = () => zoomOpts(p).pxv || SCH_PX.m;
   const btn = (act, v, label, on) => `<button data-act="${act}" data-v="${v}" class="${on ? 'on' : ''}">${label}</button>`;
   let tools = `<div class="tb">${cmp ? (P.baselines.length ? `<span>Compare with ${btn('schvs', '', 'Working schedule', !o.vsBase)}${btn('schvs', '1', 'Official baseline', o.vsBase)}</span>` : '<span class="lv" style="margin:0">Grey: working schedule · green: what-if</span>')
       : `<button data-act="schadd" data-v="bar">+ Activity</button><button data-act="schadd" data-v="ms">+ Milestone</button>
@@ -1532,7 +1544,7 @@ function schHTML(p) {
     const view = on ? w.view : P, vsc = on ? set.sc : sc, rows = planRows(view, o);
     const rng = ganttRange(on ? [sc, vsc] : [sc], today), px = o.pxcur = pxOf(rng);
     const crit = o.cpto && vsc.dates[o.cpto] ? criticalTo(view, vsc, o.cpto) : null;
-    if (crit) tools = tools.replace('<!--cp-->', `<span class="clash" style="background:#fdecea;color:#b42318" title="Red bars and ties">${crit.acts.size} rows, ${crit.days} working days from the first start to ${esc(actName(view.acts.find(a => a.id === o.cpto)))}</span>`);
+    if (crit) tools = tools.replace('<!--cp-->', `<span class="clash" style="background:#fdecea;color:#b42318" title="Red bars and ties">${[...crit.acts].filter(id => !id.includes('~')).length} rows, ${crit.days} working days from the first start to ${esc(actName(view.acts.find(a => a.id === o.cpto)))}</span>`);
     const chart = P.acts.length ? ganttHTML(view, vsc, rows, { ...rng, px, crit, ties: !o.noties, today, sels: schSel(p), closed: o.closed, drag: !on, edit: !on, pane: S.panes.indexOf(p), ...(on ? { base: sc, hi: w.hi, late: w.late, gone: w.gone, cal: planCalendar(P.holidays) } : {}) })
       : '<p class="empty">No schedule yet. Start with “+ Activity” for a plant or system, then add rows under it.</p>';
     const cards = risk => openOpps(P).filter(x => (x.kind === 'risk') === risk).map(x => cardHTML(P, x, sc, ids, today)).join('');
@@ -1545,22 +1557,100 @@ function schHTML(p) {
 }
 // ---- activity card and holiday card ----
 let actDraft = null; // {id, ties: [{from, type, lag}]} of the open activity card
+// ---- repeat per unit: the unit rule's boxes (activity card, and a card's "unit rule" change) ----
+const ruleFields = (id, r) => `<label>Units<select id="${id}rtype">${[['', 'Side by side'], ['FS', 'Each follows the one before (finish to start)'], ['SS', 'Each follows the one before (start to start)']].map(([v, l]) => `<option value="${v}" ${v === (r?.chain?.type || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+  <label>Lag after the one before (working days)<input type="number" step="1" id="${id}rlag" value="${esc(r?.chain?.lag || 0)}"></label>
+  <label>Lines or crews (blank = no limit)<input type="number" min="1" step="1" id="${id}rlines" value="${esc(r?.lines)}"></label>`;
+function readRule(id) {
+  const type = $(`#${id}rtype`).value, lag = Number($(`#${id}rlag`).value || 0), lines = $(`#${id}rlines`).value;
+  return { ...(type ? { chain: { type, ...(lag !== 0 ? { lag } : {}) } } : {}), ...(lines ? { lines: Number(lines) } : {}) };
+}
+// Which units a tie reaches, shown when either end repeats. '' is the default for that pair of rows.
+function tieUnits(P, t, i, here, there) {
+  t.shown = unitCount(P) > 1 && (here || there); t.both = here && there;
+  if (!t.shown) return '';
+  const each = Array.from({ length: unitCount(P) }, (_, n) => [n + 1, unitName(P, n + 1)]);
+  const list = here && there ? [['', 'Same unit'], ['all', 'After all units'], ['first', 'The first unit'], ...each]
+    : here ? [['', 'To every unit'], ['first', 'To the first unit'], ['last', 'To the last unit'], ...each.map(([v, l]) => [v, 'To ' + l])]
+    : [['', 'After the last unit'], ['first', 'After the first unit'], ...each.map(([v, l]) => [v, 'After ' + l])];
+  let v = t.units ?? '';
+  if (v === 'same' || (!here && (v === 'last' || v === 'all')) || (!there && v === 'all')) v = '';
+  else if (there && here && v === 'last') v = 'all';
+  return `<div class="tieunit"><select id="tunit${i}" aria-label="Which units">${list.map(([k, l]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>${here && there ? `<label>Units back <input id="toff${i}" type="number" step="1" value="${esc(t.offset || 0)}" ${v === '' ? '' : 'disabled'} title="Unit n follows unit n minus this"></label>` : ''}</div>`;
+}
 function tieRows() {
-  const P = plan(), I = info(P.acts), parents = planParents(P);
+  const P = plan(), I = info(P.acts), parents = planParents(P), reps = repeated(P);
   const opts = v => '<option value="">(pick a predecessor)</option>' + dfs(I).filter(a => a.id !== actDraft.id && !parents.has(a.id) && (a.id === v || !tieProblem({ ...P, ties: P.ties.filter(t => t.to !== actDraft.id) }, a.id, actDraft.id || '', 'FS')?.includes('loop')))
     .map(a => `<option value="${a.id}" ${a.id === v ? 'selected' : ''}>${I.code[a.id]} ${esc(actName(a))}</option>`).join('');
   return actDraft.ties.map((t, i) => `<div class="tierow"><select id="tfrom${i}">${opts(t.from)}</select><select id="ttype${i}">${TIE_TYPES.map(x => `<option ${x === t.type ? 'selected' : ''}>${x}</option>`).join('')}</select>
-    <input id="tlag${i}" type="number" step="1" value="${esc(t.lag || 0)}" title="Lag in working days (negative to overlap)"><button type="button" data-tie="rm" data-i="${i}" title="Remove this tie">✕</button></div>`).join('');
+    <input id="tlag${i}" type="number" step="1" value="${esc(t.lag || 0)}" title="Lag in working days (negative to overlap)"><button type="button" data-tie="rm" data-i="${i}" title="Remove this tie">✕</button></div>${tieUnits(P, t, i, actDraft.here, reps.has(t.from))}`).join('');
 }
-const readTies = () => actDraft.ties.map((t, i) => ({ from: $('#tfrom' + i).value, type: $('#ttype' + i).value || 'FS', lag: $('#tlag' + i).value }));
+const readTies = () => actDraft.ties.map((t, i) => {
+  const out = { from: $('#tfrom' + i).value, type: $('#ttype' + i).value || 'FS', lag: $('#tlag' + i).value };
+  if (!t.shown) return { ...out, ...(t.units !== undefined ? { units: t.units } : {}), ...(t.offset !== undefined ? { offset: t.offset } : {}) };
+  const u = $('#tunit' + i).value, off = t.both && !u ? Number($('#toff' + i).value || 0) : 0;
+  return { ...out, units: /^\d+$/.test(u) ? +u : u, offset: off === 0 ? '' : off };
+});
+// The "Repeat per unit" part of the activity card: the mark and its unit rule, and one line of changes per unit
+function repeatPart(P, a, k, kids) {
+  const N = unitCount(P);
+  if (N < 2) return '';
+  const days = !kids && k !== 'ms';
+  const rows = Array.from({ length: N }, (_, i) => {
+    const n = i + 1, u = a?.unit?.[n] || {};
+    return `<tr><td>${esc(unitName(P, n))}</td>${days ? `<td><input type="number" min="1" step="1" id="udur${n}" value="${esc(u.dur)}" placeholder="${esc(a?.dur)}"></td>` : ''}<td><input type="number" step="1" id="ulag${n}" value="${esc(u.lag)}"></td><td><input type="date" id="unb${n}" value="${esc(u.notBefore)}"></td><td><input type="checkbox" id="uoff${n}" ${u.off ? 'checked' : ''}></td></tr>`;
+  }).join('');
+  return `<fieldset id="arep"><legend>Units</legend><p class="lv" id="arepgroup">Repeats with the group above it.</p>
+    <label id="arepmark"><input type="checkbox" id="arepeat" ${a?.repeat ? 'checked' : ''}> Repeat per unit (${N} units)</label>
+    <div id="arule" class="cgrid">${ruleFields('a', a?.repeat)}</div>
+    <details id="aunits"><summary>Changes for single units${Object.keys(a?.unit || {}).length ? ` (${Object.keys(a.unit).length})` : ''}</summary>
+    <div class="units"><table><tr><th>Unit</th>${days ? '<th>Days</th>' : ''}<th>Lag</th><th>Not before</th><th>Removed</th></tr>${rows}</table></div>
+    <p class="lv">Blank = as the row. A lag replaces the lag of what that unit follows.</p></details></fieldset>`;
+}
+// Shows what applies: the mark (not inside a repeating group, not on a milestone), its rule, the per-unit lines. first: the card just opened.
+function paintRepeat(first) {
+  const P = plan(), a = P.acts.find(x => x.id === actDraft.id);
+  if (unitCount(P) < 2) return void (actDraft.here = false);
+  const parent = first ? a?.p || actDraft.parent : $('#apar').value, above = !!parent && repeatRoots(P.acts).has(parent);
+  const ms = (first ? actDraft.kind : $('#akind').value) === 'ms', on = first ? !!a?.repeat : !!$('#arepeat').checked, here = above || on;
+  actDraft.mark = !above && !ms;
+  $('#arepgroup').hidden = !above; $('#arepmark').hidden = !actDraft.mark;
+  $('#arule').hidden = !(actDraft.mark && on); $('#aunits').hidden = !here; $('#arep').hidden = !here && !actDraft.mark;
+  const changed = here !== actDraft.here;
+  actDraft.here = here;
+  if (changed && !first && !actDraft.kids) { actDraft.ties = readTies(); $('#ties').innerHTML = tieRows(); }
+}
+// The card's unit settings put into the plan editAct made. was: the row before. Returns {plan, clears} or {error}.
+function saveRepeat(next, was, id, kids) {
+  let P = next; const clears = [], N = unitCount(P);
+  if (N < 2) return { plan: P, clears };
+  if (actDraft.mark) {
+    const on = !!$('#arepeat').checked, rule = on ? readRule('a') : null;
+    if (on !== !!was?.repeat || (on && ruleText(rule) !== ruleText(was.repeat))) {
+      const r = setRepeat(P, id, rule);
+      if (r.error) return r;
+      P = r.plan; clears.push(...r.clears);
+    }
+  }
+  if (actDraft.here) for (let n = 1; n <= N; n++) {
+    const u = P.acts.find(x => x.id === id).unit?.[n] || {}, lag = $('#ulag' + n).value;
+    const patch = { lag: lag === '' ? '' : Number(lag), notBefore: $('#unb' + n).value, off: $('#uoff' + n).checked ? '1' : '' };
+    if (!kids && $('#akind').value !== 'ms') patch.dur = $('#udur' + n).value.trim();
+    if (Object.entries(patch).every(([k, v]) => String(v) === String(u[k] ?? ''))) continue;
+    const r = setUnit(P, id, n, patch);
+    if (r.error) return { error: `${unitName(P, n)}: ${r.error}` };
+    P = r.plan;
+  }
+  return { plan: P, clears };
+}
 function openActCard(id, kind = 'bar', parent = '') {
   const P = plan(), a = P.acts.find(x => x.id === id), I = info(P.acts), sc = planSchedule(P), d = a && sc.dates[a.id];
   const k = a?.kind || kind, kids = a && P.acts.some(x => x.p === a.id), par = a ? a.p : parent, under = a ? new Set(planUnder(P, a.id)) : new Set();
-  actDraft = { id: a?.id || uid(), isNew: !a, ties: P.ties.filter(t => a && t.to === a.id).map(t => ({ from: t.from, type: t.type, lag: t.lag })) };
+  actDraft = { id: a?.id || uid(), isNew: !a, parent: par, kind: k, here: unitCount(P) > 1 && (!!a?.repeat || repeatRoots(P.acts).has(a?.p || par)), ties: P.ties.filter(t => a && t.to === a.id).map(t => ({ from: t.from, type: t.type, lag: t.lag, units: t.units, offset: t.offset })) };
   const parents = `<option value="">(top level)</option>` + dfs(I).filter(x => x.id !== a?.id && !under.has(x.id) && x.kind !== 'ms').map(x => `<option value="${x.id}" ${x.id === par ? 'selected' : ''}>${I.code[x.id]} ${esc(actName(x))}</option>`).join('');
   const succ = a ? P.ties.filter(t => t.from === a.id).map(t => `${actName(P.acts.find(x => x.id === t.to))} (${t.type})`) : [];
   $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">${a ? esc(actName(a)) : k === 'ms' ? 'New milestone' : 'New activity'}</h3>
-    ${d ? `<p class="lv" style="margin:0">${d.ms ? schDate(d.start) : `${schDate(d.start)} to ${schDate(d.finish)} · ${d.dur} working days`}</p>` : ''}
+    ${d ? `<p class="lv" style="margin:0">${d.ms ? schDate(d.start) : `${schDate(d.start)} to ${schDate(d.finish)} · ${d.dur} working days`}${repeated(P).has(a.id) ? ' · all units' : ''}</p>` : ''}
     ${a && sc.issues[a.id] ? `<p class="clash">${esc(sc.issues[a.id].msg)}</p>` : ''}
     <label>Name<input id="aname" value="${esc(a?.name)}"></label>
     <div class="cgrid"><label>Under<select id="apar">${parents}</select></label><label>Level<select id="alevel"><option value="">By position</option>${[1, 2].map(n => `<option value="${n}" ${a?.level === n ? 'selected' : ''}>Level ${n}</option>`).join('')}</select></label>
@@ -1571,9 +1661,11 @@ function openActCard(id, kind = 'bar', parent = '') {
     <label ${k === 'ms' ? 'hidden' : ''}>Duration (working days)<input type="number" min="1" step="1" id="adur" value="${esc(a?.dur)}"></label></div>
     <p class="lv" style="margin:0">Enter any two of start, finish and duration; the third is shown in grey. With a predecessor, enter the duration only.</p><p class="clash" id="aerr"></p>
     <fieldset><legend>Comes after</legend><div id="ties">${tieRows()}</div><button type="button" data-tie="add">+ Tie</button></fieldset>`}
+    ${repeatPart(P, a, k, kids)}
     ${succ.length ? `<p class="lv">Drives: ${esc(succ.join(', '))}</p>` : ''}
     ${a ? `<p><button type="button" data-tie="del">Delete this row</button></p>` : ''}`;
   actDraft.typed = { start: a?.start || '', finish: a?.finish || '', dur: a?.dur || '' }; actDraft.kids = !!kids; actDraft.err = '';
+  paintRepeat(true);
   if (!kids) paintActDates();
   card.dataset.kind = 'act'; card.returnValue = '';
   card.showModal(); $('#aname').select();
@@ -1614,19 +1706,28 @@ function actDateChange(field) {
 $('#card').addEventListener('change', e => {
   if ($('#card').dataset.kind !== 'act') return;
   const id = e.target.id || '', field = ACT_DATES.find(k => id === 'a' + k);
-  const tie = /^t(from|type|lag)\d/.test(id);
+  if (id === 'arepeat' || id === 'apar' || id === 'akind') paintRepeat();
+  const tie = /^t(from|type|lag|unit|off)\d/.test(id);
   if (tie) actDraft.ties = readTies();
+  if (/^t(from|unit)\d/.test(id)) $('#ties').innerHTML = tieRows(); // what can be picked depends on the predecessor
   if (field || tie || id === 'akind') actDateChange(field);
 });
 function saveActCard() {
   if (actDraft.err) { alert(actDraft.err); card.returnValue = ''; return card.showModal(); }
   const typed = k => ($('#a' + k).dataset.calc ? actDraft.typed[k] : $('#a' + k).value); // a grey box is not typed
   const P = plan(), kids = P.acts.some(x => x.p === actDraft.id);
-  const r = editAct(P, { id: actDraft.id, name: $('#aname').value, kind: $('#akind').value || 'bar', p: $('#apar').value, level: +$('#alevel').value,
+  const was = P.acts.find(x => x.id === actDraft.id), again = msg => { if (msg) alert(msg); card.returnValue = ''; card.showModal(); }; // nothing lost: the card opens again as typed
+  // the mark goes on first, so a tie that only works between units (unit n after unit n-1) is judged with it
+  const P0 = was && actDraft.mark && unitCount(P) > 1 ? { ...P, acts: P.acts.map(x => (x === was ? { ...x, repeat: $('#arepeat').checked ? readRule('a') : undefined } : x)) } : P;
+  const r = editAct(P0, { id: actDraft.id, name: $('#aname').value, kind: $('#akind').value || 'bar', p: $('#apar').value, level: +$('#alevel').value,
     start: typed('start'), finish: typed('finish'), dur: typed('dur'), ties: kids ? [] : readTies() }, uid);
-  if (r.error) { alert(r.error); card.returnValue = ''; return card.showModal(); } // nothing lost: the card opens again as typed
-  if (r.clears.length && !confirm(`This clears ${r.clears.join(' and ')}. Continue?`)) { card.returnValue = ''; return card.showModal(); }
-  S.plan = r.plan;
+  if (r.error) return again(r.error);
+  const u = saveRepeat(r.plan, was, r.id, kids), bad = [];
+  if (!u.error && unitCount(P) > 1) checkPlan(u.plan, bad);
+  if (u.error || bad.length) return again(u.error || bad.slice(0, 6).join('\n'));
+  const clears = [...r.clears, ...u.clears];
+  if (clears.length && !confirm(`This clears ${clears.join(' and ')}. Continue?`)) return again();
+  S.plan = u.plan;
   if (S.panes[S.fp || 0]) S.panes[S.fp || 0].act = r.id;
   commit();
 }
@@ -1721,6 +1822,9 @@ function openSettings() {
     <div data-setpanel="project">
     <table class="mstable"><tr><th>System<th>Project start<th>Finish (worked out)</tr>${S.systems.map(x => `<tr><td>${esc(x.name)}<td><input type="date" data-setstart="${x.id}" value="${esc(x.cp?.start)}"><td>${fin(x) ? esc(fin(x)) : '<span class="lv">no dates yet</span>'}`).join('')}</table>
     <label>Status date <input type="date" id="setstatus" value="${esc(S.guide?.statusDate)}" max="${localDay()}"></label>
+    <label>Number of units (Level 2)<input type="number" min="1" max="${UNIT_MAX}" step="1" id="setunits" value="${unitCount(plan())}"></label>
+    <label>Unit names (one per line, optional; blank = Unit 1, Unit 2, ...)<textarea id="setunames" rows="3">
+${esc((plan().units?.names || []).join('\n'))}</textarea></label>
     <p class="lv" style="margin:6px 0 0">Schedule logic: working days are Monday to Friday, less the holidays below. A deliverable with a duration gets its dates from the project start and its links; a Complete one keeps its dates.</p>
     <label>Holidays (one per line: date, then a name)<textarea id="hols" rows="7" placeholder="2027-01-01 New Year">${esc(plan().holidays.map(x => `${x.date} ${x.name || ''}`.trim()).join('\n'))}</textarea></label></div>
     <div data-setpanel="system" hidden><p class="lv" style="margin:0 0 6px">This computer.</p><button type="button" id="dk" title="Toggle dark mode">Dark mode</button></div>
@@ -1730,9 +1834,23 @@ function openSettings() {
 function saveSettings() {
   const r = parseHolidays($('#hols').value);
   if (r.error) { alert(r.error); card.returnValue = ''; return card.showModal(); }
+  // units first: nothing else is saved if the drop is not confirmed
+  let u = null, next = null;
+  const count = $('#setunits').value, names = count && $('#setunames').value.replace(/\s+$/, '').split('\n').map(x => x.trim());
+  if (count && (+count !== unitCount(plan()) || names.join('\n') !== (plan().units?.names || []).join('\n'))) {
+    const again = msg => { if (msg) alert(msg); card.returnValue = ''; card.showModal(); };
+    u = setUnits(plan(), S.milestones, Number(count), names);
+    if (u.error) return again(u.error);
+    if (u.dropped.length && !confirm(`With ${count} unit${+count === 1 ? '' : 's'} these are dropped:\n\n${u.dropped.slice(0, 15).join('\n')}${u.dropped.length > 15 ? `\n… and ${u.dropped.length - 15} more` : ''}\n\nContinue?`)) return again();
+    next = +count > 1 ? syncUnitRows(u.plan, u.milestones) : u.plan;
+    const bad = [];
+    checkPlan(next, bad);
+    if (bad.length) return again(bad.slice(0, 6).join('\n'));
+  }
   document.querySelectorAll('[data-setstart]').forEach(i => { const x = S.systems.find(y => y.id === i.dataset.setstart); if (x && (x.cp?.start || '') !== i.value) { x.cp = { ...(x.cp || {}) }; setOpt(x.cp, 'start', i.value); } });
   const st = $('#setstatus').value; if ((S.guide?.statusDate || '') !== st) setOpt((S.guide ||= {}), 'statusDate', st > localDay() ? localDay() : st);
-  if (S.plan || r.holidays.length) S.plan = { ...emptyPlan(), ...plan(), holidays: r.holidays };
+  if (u) S.milestones = u.milestones;
+  if (next || S.plan || r.holidays.length) S.plan = { ...emptyPlan(), ...(next || plan()), holidays: r.holidays };
   commit();
 }
 function openHolCard() {
@@ -1847,12 +1965,18 @@ async function savePdfCard() {
 
 // ---- opportunity card dialog. oppDraft holds what is typed, so lists can be redrawn without losing it ----
 let oppDraft = null, schFile = null; // schFile: {name, activities} of the P6/Project file loaded this session
-const OPS = { dur: 'Change a duration', tieAdd: 'Add a tie', tieEdit: 'Change a tie', tieDel: 'Remove a tie', actAdd: 'Add an activity', actDel: 'Remove an activity' };
+const OPS = { dur: 'Change a duration', tieAdd: 'Add a tie', tieEdit: 'Change a tie', tieDel: 'Remove a tie', actAdd: 'Add an activity', actDel: 'Remove an activity', chain: 'Change the unit rule (series or parallel)' };
 const draftList = () => ($('#copto')?.value === 'residual' ? oppDraft.resChanges : oppDraft.changes); // which impact the change editor adds to
 const draftPlan = (list = draftList()) => { const P = { ...emptyPlan(), ...plan() }; return oppDraft.locked ? P : applyOpps(P, [{ changes: list }]).plan; };
 const actOptions = (P, keep, first) => { const I = info(P.acts); return (first === undefined ? '' : `<option value="">${first}</option>`) + dfs(I).filter(keep).map(a => `<option value="${a.id}">${I.code[a.id]} ${esc(actName(a))}</option>`).join(''); };
 function changeFields(op) {
-  const P = draftPlan(), parents = planParents(P), leaf = a => !parents.has(a.id), ties = `<select id="ctie">${P.ties.map(t => `<option value="${t.id}">${esc(tieText(P, t))}</option>`).join('')}</select>`;
+  const P = draftPlan(), N = unitCount(P);
+  if (N < 2) return opFields(op, P);
+  return opFields(op, P) + `<label>Units (none picked = all; Ctrl/Cmd+click for several)<select id="cunits" multiple>${Array.from({ length: N }, (_, i) => `<option value="${i + 1}">${esc(unitName(P, i + 1))}</option>`).join('')}</select></label>`;
+}
+function opFields(op, P) {
+  if (op === 'chain') return `<label>Repeated row<select id="cact">${actOptions(P, a => !!a.repeat)}</select></label>${ruleFields('c')}`;
+  const parents = planParents(P), leaf = a => !parents.has(a.id), ties = `<select id="ctie">${P.ties.map(t => `<option value="${t.id}">${esc(tieText(P, t))}</option>`).join('')}</select>`;
   const type = `<select id="ctype">${TIE_TYPES.map(x => `<option>${x}</option>`).join('')}</select><input id="clag" type="number" step="1" value="0" title="Lag in working days">`;
   if (op === 'dur') return `<label>Activity<select id="cact">${actOptions(P, a => leaf(a) && a.kind !== 'ms')}</select></label><label>New duration (working days)<input id="cdur" type="number" min="1" step="1"></label>`;
   if (op === 'tieAdd') return `<label>From<select id="cfrom">${actOptions(P, leaf)}</select></label><label>To<select id="cto">${actOptions(P, leaf)}</select></label><label>Type and lag<span style="display:flex;gap:6px">${type}</span></label>`;
@@ -1865,6 +1989,15 @@ function changeFields(op) {
 }
 // The change built from the fields, or a message saying what is missing
 function readChange(op) {
+  const c = readOp(op), P = draftPlan(), N = unitCount(P);
+  if (typeof c === 'string' || N < 2) return c;
+  const units = Array.from($('#cunits')?.selectedOptions || [], o => +o.value);
+  if (units.length && units.length < N) c.units = units;
+  if (badOp(c)) return 'The unit rule needs FS or SS with a whole-number lag, and 1 or more lines.';
+  if (!c.units && op !== 'chain') return c;
+  return applyOpps(P, [{ name: 'x', changes: [c] }]).problems[0]?.replace(/^x: /, '') || c;
+}
+function readOp(op) {
   const v = id => $('#' + id)?.value ?? '', lag = Number(v('clag') || 0), type = v('ctype') || 'FS', P = draftPlan();
   if ((op === 'tieAdd' || op === 'tieEdit' || (op === 'actAdd' && (v('cfrom') || v('cto')))) && !Number.isInteger(lag)) return 'Lag is a whole number of working days.';
   if (op === 'dur') return v('cact') && /^[1-9]\d*$/.test(v('cdur')) ? { op, act: v('cact'), dur: v('cdur') } : 'Pick an activity and a duration of 1 day or more.';
@@ -1872,6 +2005,7 @@ function readChange(op) {
   if (op === 'tieEdit') return v('ctie') ? { op, tie: v('ctie'), type, lag } : 'There is no tie to change.';
   if (op === 'tieDel') return v('ctie') ? { op, tie: v('ctie') } : 'There is no tie to remove.';
   if (op === 'actDel') return v('cact') ? { op, act: v('cact') } : 'Pick an activity.';
+  if (op === 'chain') return v('cact') ? { op, act: v('cact'), ...readRule('c') } : 'Pick a row that repeats per unit.';
   const name = v('cname2').trim(), dur = v('cdur'), from = v('cfrom'), to = v('cto'), start = v('cstart');
   if (!name || !/^[1-9]\d*$/.test(dur)) return 'Give the new activity a name and a duration.';
   if (!from && !start) return 'Pick what it comes after, or give it a start date.';
@@ -1917,7 +2051,7 @@ function openOppCard(id, kind) {
       <button type="button" data-opp="load">Load a P6 XER, P6 XML or Project XML file</button></fieldset>
     <fieldset><legend>${risk ? 'Schedule impact if realized' : 'Schedule changes'}</legend><div id="chgs">${changeList()}</div>${locked ? `<p class="lv">${o.status}: these are in the working schedule. Set the status back to change them.</p>` : `
       ${risk ? '<label>Add the change to<select id="copto"><option value="main">If realized (unmitigated)</option><option value="residual">After mitigation</option></select></label>' : ''}
-      <label>New change<select id="cop"><option value="">(pick one)</option>${Object.entries(OPS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label><div id="copfields" class="cgrid"></div><button type="button" data-opp="chgadd">+ Add this change</button>`}</fieldset>
+      <label>New change<select id="cop"><option value="">(pick one)</option>${Object.entries(OPS).filter(([k]) => k !== 'chain' || repeated(P).size).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label><div id="copfields" class="cgrid"></div><button type="button" data-opp="chgadd">+ Add this change</button>`}</fieldset>
     ${risk ? `<fieldset><legend>Mitigating actions</legend><div id="mits">${actionRows()}</div><button type="button" data-opp="mitadd">+ Action</button></fieldset>
     <fieldset><legend>After mitigation (leave blank if not estimated)</legend>
       <div class="cgrid"><label>Likelihood %<input type="number" min="0" max="100" id="orpct" value="${esc(o?.residual?.likelihoodPct)}"></label><label>Schedule impact<select id="orsched">${[['same', 'Same delay as unmitigated'], ['none', 'No delay'], ['changes', 'The changes listed below']].map(([k, t]) => `<option value="${k}" ${sel(k, o?.residual?.schedule || 'same')}>${t}</option>`).join('')}</select></label>
@@ -2384,9 +2518,10 @@ function actDetail(id, pane, col) { // col: the Compare column that was clicked
   if (!a) return '';
   const removed = on && !P.acts.includes(a), d = (removed ? null : (on ? set.sc : sc).dates[id]) || {}, was = (on && sc.dates[id]) || {};
   const sy = S.systems.find(x => x.id === a.systemId), pa = P.acts.find(x => x.id === a.p);
-  const differs = k => on && own && String(was[k] ?? '') !== String(d[k] ?? '');
+  const differs = k => on && own && String(was[k] ?? '') !== String(d[k] ?? ''), rpt = repeated(P).has(a.id), leaf = !P.acts.some(x => x.p === a.id);
   return `<div class="gh"><span>${esc(a.name)}</span><span>${own ? '<button data-act="detedit">Edit</button>' : ''} <button data-act="detclose" title="Close" aria-label="Close the details">×</button></span></div><div class="dbody">
     <h4>${a.kind === 'ms' ? 'Milestone' : 'Schedule bar'}</h4>${dl2([kv('Part of', pa && esc(pa.name)), kv('System', sy && esc(sy.name)), kv('What-if', removed ? 'Removed by the set' : on && !own ? 'Added by the set' : ''), kv('Start', d.start && esc(d.start)), kv('Finish', d.finish && esc(d.finish)), kv('Duration', !d.ms && (d.dur || a.dur) ? esc(d.dur || a.dur) + ' working days' : ''),
+      kv('Repeats', rpt ? `${unitCount(P)} units, ${a.repeat ? esc(ruleText(a.repeat)) : 'with its group'}` : ''), kv('Days per unit', rpt && leaf && a.kind !== 'ms' && a.dur ? esc(a.dur) : ''),
       kv('Base start', differs('start') ? esc(was.start || 'none') : ''), kv('Base finish', differs('finish') ? esc(was.finish || 'none') : ''), kv('Base duration', !was.ms && differs('dur') ? esc(was.dur ?? 'none') + ' working days' : ''), kv('Typed start', a.start && esc(a.start)), kv('Typed finish', a.finish && esc(a.finish)),
       kv('Ahead of it', P.ties.filter(t => t.to === a.id).map(t => esc(P.acts.find(x => x.id === t.from)?.name || '') + ` (${t.type}${t.lag ? ' ' + (t.lag > 0 ? '+' : '') + t.lag : ''})`).join('<br>')), kv('After it', P.ties.filter(t => t.from === a.id).map(t => esc(P.acts.find(x => x.id === t.to)?.name || '')).join('<br>'))])}</div>`;
 }

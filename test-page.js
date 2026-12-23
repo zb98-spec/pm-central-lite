@@ -1376,5 +1376,48 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.equal(s.plan.acts[0].repeat, undefined); assert.equal(s.milestones[0].target, '2027-02-15');
   });
 
+  await run('units: Settings sets the count and names, warns before dropping, and Cancel on the warning saves nothing', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const settings = (count, names) => { p.ev('openSettings()'); p.setVal('setunits', count); p.setVal('setunames', names); p.setVal('hols', ''); p.setVal('setstatus', ''); p.closeCard('save'); };
+    settings('4', 'North\nSouth\n\n');
+    assert.deepEqual(p.state().plan.units, { count: 4, names: ['North', 'South'] });
+    p.ev(`S.plan = { ...S.plan, acts: [{ id: 'a', p: '', name: 'Fab', kind: 'bar', start: '2027-01-04', dur: '5', repeat: {}, unit: { 3: { dur: '9' } } }] }; commit()`);
+    p.host.confirmAnswer = false; settings('2', 'North\nSouth');
+    assert(p.host.confirms.at(-1).includes('Unit 3') && p.state().plan.units.count === 4 && p.state().plan.acts[0].unit, 'declined: nothing changes');
+    p.host.confirmAnswer = true; settings('2', 'North\nSouth');
+    assert.equal(p.state().plan.units.count, 2); assert(!p.state().plan.acts[0].unit, 'the removed unit went');
+  });
+
+  await run('units: the activity card marks a row, edits one unit and picks the units of a tie; the row list shows it', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), units: { count: 3 }, acts: [{ id: 'a', p: '', name: 'Fab', kind: 'bar', start: '2027-01-04', dur: '5' }, { id: 'b', p: '', name: 'Install', kind: 'bar', dur: '2' }], ties: [{ id: 't', from: 'a', to: 'b', type: 'FS', lag: 0 }] }; commit()`);
+    const open = id => { p.ev(`openActCard('${id}')`); for (const [k, v] of [['aname', id === 'a' ? 'Fab' : 'Install'], ['akind', 'bar'], ['apar', ''], ['alevel', '']]) p.setVal(k, v);
+      for (let n = 1; n <= 3; n++) { for (const k of ['udur', 'ulag', 'unb']) p.setVal(k + n, ''); p.ev(`$('#uoff${n}').checked = false`); } };
+    assert(p.ev(`openActCard('a'); $('#cardbody').innerHTML`).includes('Repeat per unit (3 units)'));
+    open('a'); p.ev(`$('#arepeat').checked = true; actDraft.here = true`); p.setVal('artype', 'FS'); p.setVal('arlag', '0'); p.setVal('arlines', ''); p.setVal('udur2', '8'); p.closeCard('save');
+    const a = () => p.state().plan.acts[0];
+    assert.deepEqual([a().repeat, a().unit], [{ chain: { type: 'FS' } }, { 2: { dur: '8' } }]);
+    // the successor happens once: its tie can wait for one unit
+    assert(p.ev(`openActCard('b'); $('#cardbody').innerHTML`).includes('After the last unit'));
+    open('b'); p.ev(`$('#arepeat').checked = false`); p.setVal('tfrom0', 'a'); p.setVal('ttype0', 'FS'); p.setVal('tlag0', '0'); p.setVal('tunit0', '2'); p.closeCard('save');
+    assert.equal(p.state().plan.ties[0].units, 2);
+    const h = p.ev('schHTML(S.panes[0])');
+    assert(h.includes('class="rpt"') && h.includes('×3') && !h.includes('a~1'), 'marked, and no unit ids on screen');
+    assert(!/data-cell="start"[^>]*>Jan 4/.test(h), 'start of a repeated row is typed in the card');
+    p.ev(`S.plan.acts[0].dur = ''; commit()`);
+    assert(p.ev('schHTML(S.panes[0])').includes('1 row(s) need attention') || p.ev('schHTML(S.panes[0])').includes('2 row(s) need attention'), 'rows are counted, not units');
+  });
+
+  await run('units: comparing with a baseline uses its units; a card can reach chosen units and change the unit rule', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.plan = { ...emptyPlan(), units: { count: 3 }, acts: [{ id: 'a', p: '', name: 'Fab', kind: 'bar', start: '2027-01-04', dur: '5', repeat: { chain: { type: 'FS' } } }] }; S.plan = approveBaseline(S.plan, '', '2027-01-01T00:00:00Z', '2027-01-01'); S.plan.units = { count: 1 }`);
+    assert.equal(p.ev(`planSchedule(compareBase(S.plan, { vsBase: true })).finish`), '2027-01-22');
+    p.ev(`S.plan.units = { count: 3 }; openOppCard(null); $('#copto').value = ''; $('#cact').value = 'a'; for (const k of ['rtype', 'rlag', 'rlines']) $('#c' + k).value = ''; $('#cunits').selectedOptions = []`);
+    assert(p.ev(`changeFields('chain')`).includes('id="cunits" multiple'));
+    assert.deepEqual(JSON.parse(p.ev(`JSON.stringify(readChange('chain'))`)), { op: 'chain', act: 'a' }, 'series to parallel');
+    p.ev(`$('#cunits').selectedOptions = [{ value: '2' }]; $('#cdur').value = '9'`);
+    assert.deepEqual(JSON.parse(p.ev(`JSON.stringify(readChange('dur'))`)), { op: 'dur', act: 'a', dur: '9', units: [2] });
+  });
+
   finish();
 })();
