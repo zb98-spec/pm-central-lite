@@ -828,6 +828,30 @@ assert.equal(path.dirname(store.dataFolder('pm-central-lite')), path.dirname(sto
   assert.equal(schedule(s).es.c, '2027-01-12', 'successors chain off the actual finish');
   s = mk(); s.cp.links.push(['c', 'a']); schedule(s); // a loop does not hang
   s = mk(); delete s.cp.start; assert.equal(schedule(s).ef.a, null, 'no project start and no typed start: not scheduled');
+  { // #68: a deliverable with no duration and no links (level of effort) neither sets the finish nor is critical
+    s = mk(); Object.assign(s.nodes[4], { plannedStart: '2027-01-04', plannedFinish: '2027-06-30' }); sc = schedule(s);
+    assert.equal(sc.end, '2027-01-12', 'the finish ignores the level-of-effort item');
+    assert.deepEqual([...sc.crit].sort(), ['a', 'c'], 'it is not critical, and the real chain still is');
+    assert.deepEqual([sc.es.x, sc.ef.x, sc.fl.x], ['2027-01-04', '2027-06-30', undefined], 'still drawn from its typed dates, no float');
+    assert.equal(sc.fl.b, 2, 'others keep their float');
+  }
+  { // #65: a chain of more than MAX_CHAIN linked deliverables is refused (validate, linkProblem); chainLen never recurses
+    const { MAX_CHAIN, chainLen, chainProblem, linkProblem } = require('./logic.js');
+    const chain = n => Array.from({ length: n - 1 }, (_, i) => ['n' + i, 'n' + (i + 1)]);
+    assert.equal(MAX_CHAIN, 250);
+    assert.equal(chainLen(chain(250)), 250); assert.equal(chainLen(chain(251)), 251); assert.equal(chainLen(chain(100000)), 100000, 'no stack overflow');
+    assert.equal(chainLen([]), 0); assert.equal(chainLen([['a', 'b'], ['a', 'c'], ['b', 'd'], ['c', 'd']]), 3, 'branches count the longest way');
+    assert.equal(chainLen([['a', 'b'], ['b', 'a']]), 0, 'a loop is not a chain');
+    assert.equal(chainProblem(chain(250)), ''); assert(chainProblem(chain(251)));
+    const sys = n => ({ id: 's', name: 'S', baselines: [], cp: { start: '2027-01-04', links: chain(n) }, nodes: Array.from({ length: n }, (_, i) => d('n' + i, { dur: '1' })) });
+    assert.deepEqual(validate({ systems: [sys(250)] }), [], '250 linked is allowed');
+    assert(validate({ systems: [sys(251)] }).some(m => /chain of more than 250/.test(m)), '251 is refused');
+    assert.equal(schedule(sys(250)).ef.n249, addWork('2027-01-04', 249), 'a 250 chain schedules');
+    const L = chain(250);
+    assert(/own predecessor/.test(linkProblem(L, 'n3', 'n3')) && /already/.test(linkProblem(L, 'n0', 'n1')) && /loop/.test(linkProblem(L, 'n249', 'n0')));
+    assert(/more than 250/.test(linkProblem(L, 'new', 'n0')), 'adding one in front makes 251');
+    assert.equal(linkProblem(L, 'n0', 'n2'), '', 'a shortcut inside the chain is fine');
+  }
   const prev = [mk()], next = [mk()];
   next[0].nodes[0].status = 'In progress'; Object.assign(next[0].nodes[1], { status: 'Complete', plannedStart: '2026-12-01' }); next[0].nodes[3].status = 'Complete';
   stampActuals(prev, next, '2027-01-05');
@@ -1273,4 +1297,58 @@ console.log('all tests passed');
   assert.equal(r.rows[2].cells[0].n, 0, 'a system with nothing tagged has no date');
   assert.deepEqual([r.project[0].forecast, r.project[0].by, r.project[0].days, r.project[0].done], ['2027-03-10', 'B', 9, false], 'the project meets it when the last system does');
   assert.equal(r.project[1].days, null, 'no target: no variance');
+}
+
+{ // projects: the list in the data folder, new projects in projects/<name>, the main project is the data already there
+  const fs = require('fs'), os = require('os'), path = require('path'), pr = require('./projects.js');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcl-proj-'));
+  let l = pr.list(root);
+  assert.deepEqual(l.map(p => [p.id, p.dir]), [['main', '.']], 'a folder with no list has the main project alone');
+  assert.equal(pr.fileOf(root, l[0]), path.join(root, 'pmcl.db'), 'the main project is the file already there');
+  assert(!fs.existsSync(path.join(root, 'projects.json')), 'listing writes nothing');
+  const a = pr.add(root, 'Reactor / Unit 1');
+  assert.equal(a.id, 'reactor-unit-1'); assert(fs.existsSync(path.join(root, 'projects', 'reactor-unit-1')), 'its folder exists'); assert.equal(pr.fileOf(root, a), path.join(root, 'projects', 'reactor-unit-1', 'pmcl.db'));
+  assert.equal(pr.add(root, '  Second ').name, 'Second', 'names are trimmed');
+  assert.throws(() => pr.add(root, 'reactor / unit 1'), /already a project/, 'no two names alike (case aside)'); assert.throws(() => pr.add(root, '   '), /needs a name/);
+  assert.equal(pr.add(root, 'Reactor - Unit 1!').id, 'reactor-unit-1-2', 'two names that make the same folder name still get their own folder');
+  assert.equal(pr.slug('???'), 'project'); assert(!/[<>:"|?*\\/]/.test(pr.slug('a<b>:c|d?e*f/g\\h')), 'folder names are legal on Windows');
+  assert.equal(pr.update(root, 'second', { name: 'Third' }).name, 'Third'); assert.throws(() => pr.update(root, 'second', { name: 'Main project' }), /already a project/);
+  assert(pr.touch(root, 'main').lastOpened, 'opening stamps the time'); assert.equal(pr.list(root).length, 4);
+  fs.writeFileSync(path.join(root, 'projects.json'), '{ not json'); assert.deepEqual(pr.list(root).map(p => p.id), ['main'], 'an unreadable list falls back to the main project');
+  fs.writeFileSync(path.join(root, 'projects.json'), JSON.stringify({ projects: [{ id: 'x', name: 'X', dir: '../outside' }] }));
+  assert.throws(() => pr.fileOf(root, pr.get(root, 'x')), /outside the data folder/, 'a project cannot point out of the data folder'); assert.equal(pr.list(root)[0].id, 'main', 'main is always listed');
+  fs.rmSync(root, { recursive: true, force: true });
+  // describe: counts from a real database, and a project with no file yet
+  const root2 = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcl-proj-')), store = require('./store.js'), db = store.open(path.join(root2, 'pmcl.db'));
+  store.save(db, { milestones: [], systems: [{ id: 's1', name: 'S', nodes: [{ id: 'w1', p: '', t: 'w', name: 'W' }, { id: 'd1', p: 'w1', t: 'd', name: 'D' }], baselines: [] }], panes: [{ sys: 's1' }], tab: 'wbs', fp: 0 }); db.close();
+  const d = pr.describe(root2, pr.list(root2)[0]); assert.deepEqual([d.exists, d.systems, d.items], [true, 1, 2]);
+  assert.deepEqual([pr.describe(root2, pr.add(root2, 'New one')).exists], [false], 'a new project has no file until it is opened');
+  fs.rmSync(root2, { recursive: true, force: true });
+}
+
+{ // the reactor sample: the project is the Reactor System (RX); its four sub-systems are four systems, valid, importable
+  const { readFile, validate, schedule, chainLen } = require('./logic.js'), J = readFile(require('fs').readFileSync(require('path').join(__dirname, 'samples', 'reactor-project.json'), 'utf8'));
+  assert.deepEqual(validate(J), []);
+  assert.deepEqual(J.systems.map(s => s.name), ['Reactor Pressure Vessel', 'Reactor Internals - Metallics', 'Reactor Internals - Graphite', 'Reactor Cavity Cooling System (RCCS)']);
+  const d = J.systems.flatMap(s => s.nodes.filter(n => n.t === 'd')); assert(d.length >= 50 && d.every(n => n.p6id && n.dur), 'every deliverable has a P6 ID and a duration'); assert.equal(new Set(d.map(n => n.p6id)).size, d.length, 'P6 IDs are unique');
+  assert(d.some(n => n.status === 'Complete') && d.some(n => n.status === 'In progress') && d.some(n => !n.status), 'a mix of finished, running and not started');
+  for (const s of J.systems) assert(chainLen(s.cp.links) < 250 && schedule(s).crit.size > 0 && s.contracts.length && s.handoffs.length && s.baselines.length === 1, s.name);
+  assert(J.plan.acts.length && J.plan.opps.some(o => o.kind === 'risk') && J.plan.acts[0].name === 'Reactor System (RX)');
+}
+
+{ // later migrations (schema 8 and up): every step runs in order, each in its own transaction; a missing or failing step changes nothing; the file migrations cover every version
+  const os = require('os'), fs2 = require('fs'), path2 = require('path'), st = require('./store.js'), L = require('./logic.js');
+  const dir = fs2.mkdtempSync(path2.join(os.tmpdir(), 'pmcl-mig-')), f = path2.join(dir, 'pmcl.db');
+  const d0 = st.open(f); st.save(d0, { milestones: [], systems: [], panes: [], tab: 'wbs' }); d0.close();
+  const ver = () => { const d = st.open(f, { to: '8' }); const v = d.prepare("select value from meta where key='schema'").get().value; d.close(); return v; };
+  assert.throws(() => st.open(f, { to: '10', steps: { 8: () => {} } }), /No migration from schema 9 to 10/); assert.equal(ver(), '8', 'a missing step changes nothing');
+  assert.throws(() => st.open(f, { to: '10', steps: { 8: db => db.exec('create table x9(a)'), 9: () => { throw new Error('boom'); } } }), /boom/);
+  const raw = new (require('node:sqlite').DatabaseSync)(f); assert.equal(raw.prepare("select value from meta where key='schema'").get().value, '9', 'step 8 is kept, step 9 failed and stays at 9');
+  assert.equal(raw.prepare("select count(*) c from sqlite_master where name='x9'").get().c, 1); raw.close();
+  const d1 = st.open(f, { to: '11', steps: { 9: db => db.exec('create table x10(a)'), 10: db => db.exec('create table x11(a)') } });
+  assert.equal(d1.prepare("select value from meta where key='schema'").get().value, '11'); assert(fs2.readdirSync(path2.join(dir, 'backups')).some(n => n.endsWith('.db')), 'a backup is taken first'); d1.close();
+  assert.throws(() => st.open(f), /Unknown database schema 11/, 'a database newer than the build is refused');
+  fs2.rmSync(dir, { recursive: true, force: true });
+  for (let v = 6; v < L.FILE_SCHEMA; v++) assert(L.MIGRATIONS[v], `file migration ${v} -> ${v + 1} exists`);
+  assert.equal(String(L.FILE_SCHEMA), require('fs').readFileSync(path2.join(__dirname, 'store.js'), 'utf8').match(/const SCHEMA = '(\d+)'/)[1], 'file and database schema numbers agree');
 }

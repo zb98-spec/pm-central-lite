@@ -218,6 +218,7 @@ function checkExtras(label, x, nodes, bad) {
       for (const l of cp.links || []) if (!Array.isArray(l) || l.length !== 2 || l.some(d => type.get(d) !== 'd')) bad.push(`${label}: critical path link ${JSON.stringify(l)} names a missing deliverable`);
       for (const c of cp.crit || []) if (typeof c !== 'string') bad.push(`${label}: critical path has an entry that is not text`);
       if (cp.start && !(typeof cp.start === 'string' && isDate(cp.start))) bad.push(`${label}: critical path has a bad project start (${cp.start})`);
+      if (!bad.length && chainProblem(cp.links)) bad.push(`${label}: critical path has ${chainProblem(cp.links)}`);
     }
   }
 }
@@ -257,6 +258,12 @@ const OPP_OPS = ['dur', 'tieAdd', 'tieEdit', 'tieDel', 'actAdd', 'actDel'];
 const emptyPlan = () => ({ holidays: [], acts: [], ties: [], opps: [], changes: [], baselines: [] });
 const PLAN_LISTS = Object.keys(emptyPlan());
 // Problems in one set of activities and ties (the plan itself, or a baseline's copy)
+// Rows may nest MAX_DEPTH deep: the Schedule tab walks them recursively, and thousands deep overflows the stack (#73). 
+const MAX_DEPTH = 12, DEEP = `Rows can be nested at most ${MAX_DEPTH} deep.`;
+const tooDeep = acts => {
+  const up = new Map(acts.map(a => [a?.id, a?.p]));
+  return acts.some(a => { let p = a?.p, d = 1; while (p && p !== a.id && d <= MAX_DEPTH) { p = up.get(p); d++; } return p !== a?.id && d > MAX_DEPTH; }); // a loop is left to the cycle check
+};
 function checkSchedule(label, plan, bad) {
   const acts = plan.acts || [], ties = plan.ties || [], byId = new Map(), text = ['name', 'start', 'finish', 'dur', 'systemId', 'nodeId', 'milestoneId'];
   for (const a of acts) {
@@ -264,6 +271,7 @@ function checkSchedule(label, plan, bad) {
     if (byId.has(a.id)) bad.push(`${label}: duplicate activity id ${a.id}`);
     byId.set(a.id, a);
   }
+  if (tooDeep(acts)) { bad.push(`${label}: ${DEEP}`); return; } // before anything that recurses
   const parents = planParents(plan), tied = new Set(ties.map(t => t && t.to));
   for (const a of acts) {
     const al = `${label}, "${a.name ?? a.id}"`;
@@ -650,6 +658,32 @@ const onWork = (d, step = 1) => { while (!isWork(d)) d = addDays(d, step); retur
 const addWork = (d, n) => { const k = n < 0 ? -1 : 1, m = Math.abs(n); d = addDays(onWork(d, k), k * 7 * Math.floor(m / 5)); for (let i = 0; i < m % 5; i++) d = onWork(addDays(d, k), k); return d; };
 const workBetween = (a, b) => { if (b <= a) return 0; const n = Math.round((Date.parse(b) - Date.parse(a)) / 864e5), w = Math.floor(n / 7); let c = 5 * w; for (let d = addDays(a, 7 * w); d < b; d = addDays(d, 1)) if (isWork(addDays(d, 1))) c++; return c; }; // after a, up to b
 const durOf = n => (/^[1-9]\d*$/.test(n.dur || '') ? +n.dur : 0);
+// The longest unbroken chain of links (deliverables from the first to the last), worked out without recursion. Links in a loop are not counted.
+// A system may not have a chain longer than MAX_CHAIN: schedule() and flowOf() walk a chain by recursion, and 250 is far below the stack limit.
+const MAX_CHAIN = 250;
+function chainLen(links) {
+  const out = new Map(), indeg = new Map(), len = new Map();
+  for (const [f, t] of links || []) { (out.get(f) || out.set(f, []).get(f)).push(t); indeg.set(t, (indeg.get(t) || 0) + 1); if (!indeg.has(f)) indeg.set(f, 0); }
+  const todo = [...indeg].filter(([, n]) => !n).map(([id]) => id);
+  let best = 0;
+  for (let i = 0; i < todo.length; i++) {
+    const id = todo[i], l = (len.get(id) || 0) + 1;
+    if (l > best) best = l;
+    for (const t of out.get(id) || []) { if (l > (len.get(t) || 0)) len.set(t, l); indeg.set(t, indeg.get(t) - 1); if (!indeg.get(t)) todo.push(t); }
+  }
+  return best;
+}
+// Why a new link from -> to cannot be added to a system's links, or '' when it can (one search, no recursion)
+function linkProblem(links, from, to) {
+  if (from === to) return 'A deliverable cannot be its own predecessor.';
+  if ((links || []).some(l => l[0] === from && l[1] === to)) return 'That link is already there.';
+  const out = {}; for (const [f, t] of links || []) (out[f] ||= []).push(t);
+  const st = [to], seen = new Set();
+  while (st.length) { const x = st.pop(); if (x === from) return 'That link would make a loop.'; if (!seen.has(x)) { seen.add(x); st.push(...(out[x] || [])); } }
+  const p = chainProblem([...(links || []), [from, to]]);
+  return p ? `That link would make ${p}.` : '';
+}
+const chainProblem = links => (chainLen(links) > MAX_CHAIN ? `a chain of more than ${MAX_CHAIN} linked deliverables (the limit)` : '');
 function schedule(s) {
   const D = new Map(s.nodes.filter(n => n.t === 'd').map(n => [n.id, n])), start = s.cp?.start;
   const links = (s.cp?.links || []).filter(([f, t]) => D.has(f) && D.has(t)), pre = {}, suc = {};
@@ -671,7 +705,10 @@ function schedule(s) {
     es[id] = a; ef[id] = b; return b;
   };
   for (const id of D.keys()) F(id);
-  const end = Object.values(ef).filter(Boolean).sort().at(-1) || '', lf = {}, ls = {}, fl = {};
+  // A deliverable with no duration and no links (level of effort, e.g. monthly reports) is drawn from its typed dates but does not set the
+  // project finish and is never critical: otherwise it finishes last and every real chain looks like it has float.
+  const counts = id => durOf(D.get(id)) || id in pre || id in suc;
+  const end = [...D.keys()].filter(id => ef[id] && counts(id)).map(id => ef[id]).sort().at(-1) || '', lf = {}, ls = {}, fl = {};
   const L = id => {
     if (id in ls) return ls[id];
     if (busy.has(id)) return null;
@@ -681,7 +718,7 @@ function schedule(s) {
     busy.delete(id);
     return (ls[id] = held[id] ? es[id] : addWork(lf[id], 1 - durOf(D.get(id))));
   };
-  for (const id of D.keys()) if (ef[id]) { L(id); fl[id] = workBetween(ef[id], lf[id]); }
+  for (const id of D.keys()) if (ef[id] && counts(id)) { L(id); fl[id] = workBetween(ef[id], lf[id]); }
   const crit = new Set(Object.keys(fl).filter(id => fl[id] === 0 && D.get(id).status !== 'Complete'));
   return { es, ef, lf, fl, end, crit, pre, links };
 }
@@ -919,6 +956,7 @@ function editAct(plan, edit, mkId) {
   a.name = name; a.kind = edit.kind === 'ms' ? 'ms' : 'bar';
   if (edit.p === a.id || planUnder(P, a.id).includes(edit.p)) return { error: 'That would put a row under itself.' };
   a.p = edit.p || '';
+  if (tooDeep(P.acts)) return { error: DEEP };
   if (edit.level === 1 || edit.level === 2) a.level = edit.level; else delete a.level;
   for (const k of ['start', 'finish', 'dur']) { const v = String(edit[k] ?? '').trim(); if (v) a[k] = v; else delete a[k]; }
   if (a.kind === 'ms') { delete a.finish; delete a.dur; }
@@ -950,6 +988,7 @@ function moveAct(plan, id, pid, before = null, dropTies = false) {
   if (pid === id || planUnder(P, id).includes(pid)) return { error: 'That would put a row under itself.' };
   if (pid && pid !== a.p) { const e = clearParent(P, pid, clears, dropTies); if (e) return { error: e }; }
   a.p = pid || '';
+  if (tooDeep(P.acts)) return { error: DEEP };
   P.acts.splice(P.acts.indexOf(a), 1);
   const at = before ? P.acts.findIndex(x => x.id === before) : -1;
   P.acts.splice(at < 0 ? P.acts.length : at, 0, a);
@@ -1018,6 +1057,7 @@ function pasteActs(plan, clip, afterId, mkId) {
   P.acts.splice(i, 0, ...made);
   const ties = clip.ties.filter(t => map.has(t.from) || keep.has(t.from)).map(t => ({ ...copy(t), id: mkId(), from: map.get(t.from) || t.from, to: map.get(t.to) }));
   P.ties.push(...ties);
+  if (tooDeep(P.acts)) return { error: DEEP };
   return { plan: P, id: map.get(clip.root) };
 }
 // Holiday list typed as lines "YYYY-MM-DD name". Returns {holidays} or {error}.
@@ -1463,4 +1503,4 @@ function monthlyItems(S, today) {
   return grouped({ reports: 'Contract reports this month', miles: 'Milestones late or due in 30 days', bases: 'Changes since baseline' }, g);
 }
 const checkItems = (mode, S, today) => ({ daily: dailyItems, weekly: weeklyItems, monthly: monthlyItems }[mode])(S, today);
-if (typeof module !== 'undefined') module.exports = { statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan , flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom};
+if (typeof module !== 'undefined') module.exports = { MIGRATIONS, MAX_CHAIN, chainLen, chainProblem, linkProblem, statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan , flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom};

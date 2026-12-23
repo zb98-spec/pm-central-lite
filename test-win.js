@@ -141,5 +141,18 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'pmcl-win-'));
     await p.ev("fileApi.exportCsv('b.csv', 'data:text/csv,q')");
     assert.deepEqual(made, [['blob:x,y', 'a.csv'], ['data:text/csv,q', 'b.csv']]);
   });
+  await run('fileApi.load: an older file is migrated and saved back before the page starts, with the old text offered as a copy; a current file is not rewritten', async () => {
+    const old = JSON.stringify({ schemaVersion: FILE_SCHEMA - 1, ...doc }), h = fake(old), made = [], p = await browser(h, {
+      Blob: class { constructor(parts) { this.parts = parts; } }, URL: { createObjectURL: b => 'blob:' + b.parts[0] },
+    });
+    p.ctx.document.createElement = () => { const a = { click() { made.push([a.href, a.download]); } }; return a; };
+    await p.ev('fileApi.pick(false)');
+    assert.deepEqual(JSON.parse(await p.ev('fileApi.load()')), doc);
+    assert.equal(JSON.parse(h.content).schemaVersion, FILE_SCHEMA, 'the file now holds the current schema'); assert.equal(h.writes.length, 1);
+    assert.equal(made.length, 1); assert.equal(made[0][0], 'blob:' + old); assert(/^pmcl-before-schema-7-/.test(made[0][1]), 'the old text was downloaded first');
+    await p.ev('fileApi.load()'); assert.equal(h.writes.length, 1, 'a current file is left alone'); assert.equal(made.length, 1);
+    const newer = fake(JSON.stringify({ schemaVersion: FILE_SCHEMA + 1, ...doc })), q = await browser(newer); await q.ev('fileApi.pick(false)');
+    await assert.rejects(q.ev('fileApi.load()'), /newer/i); assert.equal(newer.writes.length, 0, 'a newer file is refused and untouched');
+  });
   finish();
 })();

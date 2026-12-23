@@ -46,7 +46,8 @@ const S = () => ({
     const d1 = { ...g.systems[0].nodes[1] };
     assert(d1.updated, 'set stamps a deliverable it changes (Last updated)');
     delete d1.updated;
-    assert.deepEqual(d1, { id: 'd1', p: 'w1', t: 'd', name: 'Deliv', ms: 'm1', status: 'Complete' });
+    const today = require('./logic.js').localDay();
+    assert.deepEqual(d1, { id: 'd1', p: 'w1', t: 'd', name: 'Deliv', ms: 'm1', status: 'Complete', actualStart: today, actualFinish: today }, 'a new Complete deliverable gets its actual dates (#67)');
     assert.deepEqual(g.milestones, [{ id: 'm1', name: 'Design freeze' }]);
     fs.rmSync(dir, { recursive: true, force: true });
   });
@@ -240,6 +241,45 @@ const S = () => ({
     assert.equal(pending.length, 1, 'one pending change, from the data');
     assert.equal(pending[0].item, 'w1', 'the rename, not the bogus entry from the file');
     assert.equal(pending[0].kind, 'changed');
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  await run('set stamps actual dates and works out planned dates, as the app does (#67)', async () => {
+    const dir = tmp(), seeded = S();
+    seeded.systems[0].cp = { start: '2027-01-04', links: [] };
+    seeded.systems[0].nodes.push({ id: 'd2', p: 'w1', t: 'd', name: 'Timed', status: 'Not started' }, { id: 'd3', p: 'w1', t: 'd', name: 'Done soon', status: 'Not started' });
+    const db = store.open(path.join(dir, 'pmcl.db')); store.save(db, seeded); db.close();
+    const got = JSON.parse(cli(['get'], dir).stdout), n = id => got.systems[0].nodes.find(x => x.id === id);
+    n('d2').dur = '4'; n('d3').status = 'Complete';
+    const r = cli(['set'], dir, JSON.stringify(got));
+    assert.equal(r.status, 0, r.stderr);
+    const after = store.open(path.join(dir, 'pmcl.db')), st = store.load(after); after.close();
+    const m = id => st.systems[0].nodes.find(x => x.id === id);
+    assert.deepEqual([m('d2').plannedStart, m('d2').plannedFinish], ['2027-01-04', '2027-01-07'], 'a new duration sets the planned dates');
+    assert.equal(m('d3').actualFinish, require('./logic.js').localDay(), 'Complete stamps the actual finish');
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  await run('set refuses a critical path chain of more than 250 linked deliverables (#65)', async () => {
+    const dir = tmp(), seeded = S(), sys = seeded.systems[0];
+    for (let i = 0; i < 251; i++) sys.nodes.push({ id: 'x' + i, p: 'w1', t: 'd', name: 'x' + i, dur: '1' });
+    sys.cp = { start: '2027-01-04', links: Array.from({ length: 250 }, (_, i) => ['x' + i, 'x' + (i + 1)]) };
+    const db = store.open(path.join(dir, 'pmcl.db')); store.save(db, S()); db.close();
+    const got = JSON.parse(cli(['get'], dir).stdout); Object.assign(got, { systems: seeded.systems });
+    const r = cli(['set'], dir, JSON.stringify(got));
+    assert.notEqual(r.status, 0); assert(/chain of more than 250/.test(r.stderr + r.stdout), r.stderr);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  await run('projects: the list, and PMCL_PROJECT picks a project other than the main one', async () => {
+    const dir = tmp(), pr = require('./projects.js');
+    const main = store.open(path.join(dir, 'pmcl.db')); store.save(main, S()); main.close();
+    const other = pr.add(dir, 'Second job'), env = { ...process.env, PMCL_DATA: dir, PMCL_PROJECT: other.id };
+    const list = JSON.parse(cli(['projects'], dir).stdout); assert.deepEqual(list.map(p => p.id), ['main', 'second-job']); assert.equal(list[1].file, path.join(dir, 'projects', 'second-job', 'pmcl.db'));
+    assert(!fs.existsSync(list[1].file), 'listing creates no database');
+    const get = (e, args = ['get'], input = '') => spawnSync(process.execPath, [CLI, ...args], { env: e, input, encoding: 'utf8' });
+    const empty = JSON.parse(get(env).stdout); assert(!empty.systems, 'the other project is empty: it is not the main one'); assert(fs.existsSync(list[1].file));
+    const next = { ...S(), _base: empty._base }; next.systems[0].name = 'Other'; assert.equal(get(env, ['set'], JSON.stringify(next)).status, 0);
+    assert.equal(JSON.parse(get({ ...process.env, PMCL_DATA: dir }).stdout).systems[0].name, 'Sys', 'the main project is untouched by that write');
+    assert.equal(JSON.parse(get(env).stdout).systems[0].name, 'Other', 'the project has what was set');
+    const bad = get({ ...env, PMCL_PROJECT: 'nope' }); assert.equal(bad.status, 1); assert(/No project "nope"/.test(bad.stderr));
     fs.rmSync(dir, { recursive: true, force: true });
   });
   finish();

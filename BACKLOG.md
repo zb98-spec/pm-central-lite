@@ -10,6 +10,16 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 3. [ ] Windows installer: `npm run dist:win` on a Windows machine or GitHub Actions; check `node:sqlite` works in that build
 4. [ ] Add the Level 1 and 2 schedule calculation to bench.js, then time it and the Schedule tab redraw on Mac and Windows
 
+### Windows test list for v0.13.0 (run on a Windows machine, Electron app and Chrome package; tick when done)
+Automated and OS-independent already: `test-win.js` (paths, backup names, CRLF/BOM, dates in other time zones, the browser file API with fake pickers). Still to do by hand:
+- [ ] Electron: first launch shows the home screen; Open, + New project (folder `projects\<name>` appears under `%APPDATA%\pm-central-lite`), Rename, the Projects button, switching back and forth with no data crossing over.
+- [ ] Electron: an older-schema database refuses on open with a message on the home screen (migration only with `PMCL_ALLOW_MIGRATE=1`), and migrates with a backup when allowed.
+- [ ] Electron: open `samples\reactor-project.json` through File > Import JSON; check four systems, the Schedule tab, Critical path and the Details side bar.
+- [ ] Electron: system bar on every tab, Details side bar (WBS, Deliverables cards, Critical path, Flow, Schedule rows and cards), Settings tabs and click-outside save, P6 ID column, Guide folding.
+- [ ] Electron: `npm run bench` against the Mac numbers; startup, save and redraw on the reactor and a large system; `node cli.js projects` and `PMCL_PROJECT` in PowerShell.
+- [ ] Chrome package (`dist-browser`): pick a data file, save, edit the file outside and see the reload, open an older `schemaVersion` file (migrates), Export/Import JSON, dark mode and Guide state kept per browser profile.
+- [ ] Windows installer (`npm run dist:win`): `node:sqlite` works in the packaged app.
+
 ### Checks to do after v0.12.0 (from the 2026-12-22 session)
 - [ ] Settings button: project start per system, status date, holidays (bad line keeps the pop-up open), dark mode inside it, Cancel changes nothing.
 - [ ] Milestones tab: Edit milestones pop-up (rename, target, description, goal, add, delete); the matrix is current after closing; the Schedule tab's Milestones view has the same button.
@@ -19,10 +29,33 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 - [ ] Decide: milestone dates from tagged deliverables (built) or a milestone row per system lane on the Schedule tab.
 - [ ] Decide: more in Settings (a stored project finish, schedule logic options); today finish is worked out and working days are fixed Mon-Fri.
 - [ ] Guide steps 3-7 (P6 and Project import, system suggestions, templates, CSV/Excel import, autofill) are not built.
-- [ ] Open bugs ERROR_LOG #65-#68: accept or fix.
+- [ ] fix/critical-path-limits: in the app, check the Critical path tab's type-ahead (add, refuse a loop), the WBS parent list on the Deliverables sheet, Reports to on Resources and + link on Contracts (open each with the mouse and the keyboard).
 - [ ] Windows: Schedule tab, both PDFs, drop card, Settings, Milestones views, header never run on Windows; run `npm run bench` there.
-- [ ] ERROR_LOG #24: start the app on a copy with schema 99; expect a readable error and a clean quit.
-- [ ] Clean up: delete the old DEV_PLAN_2026-12-22*.md files if not wanted, and the stale remote feature/* branches.
+- [ ] ERROR_LOG #24: start the app on a copy with schema 99 and open it from the home screen; expect the readable error on the home screen and nothing opened (since projects, the error no longer quits the app).
+- [ ] Clean up: delete the old DEV_PLAN_2026-12-22*.md files if not wanted.
+
+### Asked 2026-12-22 (feature/ui-changes)
+- [ ] Check in the app after v0.13.0: home screen shows "Main project" with your data; Details bar starts at the top for a new item and keeps its place on a redraw
+- [ ] Decide: was #73 (deep Schedule nesting) the bug meant by "fix this first" on 2026-12-22? If not, describe the other one
+- [ ] Clean up: delete `~/Documents/PM-Central-backups/dev-before-refresh-2026-12-22-1909` when the old dev data is not wanted
+- [ ] Clean up: delete the merged local branches `feature/ui-changes` and `fix/critical-path-limits` (needs your yes)
+- [ ] Resources: make the organization breakdown reflect the Level 1 breakdown, so it is clear which resources can be pulled from for a task (design to settle first; see the question under Resources in the session notes)
+- [ ] Clean up the Baselines page
+- [ ] Clean up the Interfaces page; it can probably be combined with other information if packaged properly
+- [ ] Review the Critical path, Schedule and Flow views; they can probably be combined into one if packaged properly
+- [ ] Schedule tab: show risks unmitigated or after mitigation (the toolbar switch was removed on 2026-12-22 so nothing in the chart depends on it; the cards still show their after-mitigation lines and the data is kept)
+- [ ] Check in the app: Focus follows a click; a Schedule card clicked once switches, double-clicked opens (also closed cards); the system bar on every tab and with two views; Flow inside Deliverables; row lines, month lines and row highlight on Critical path, Schedule and Flow
+
+- [ ] Projects: in the installed app, an "Upgrade this project? A backup is made first" button on the home screen for an older database (today it refuses without `PMCL_ALLOW_MIGRATE`)
+- [ ] Projects: the browser version remembers recent data files and offers them on a start screen
+- [ ] Projects: automated test for the open, new and switch code in `main.js`
+- [ ] Test: the Schedule nesting limit of 12 (`validate`, edit, move, paste; a parent loop still reports as a cycle) (ERROR_LOG #73)
+- [ ] Projects: a template for new projects (a new project starts empty for now)
+- [ ] Projects: delete or archive a project from the home screen (needs a confirm; nothing deletes data today)
+- [ ] Projects: the MCP server picks a project (today it uses the main project)
+- [ ] Check in the app: the home screen on launch, Open, + New project, Rename, the Projects button, a new project's own backups; open the Reactor sample (samples/reactor-project.json, File > Import JSON) 
+- [ ] P6 ID: use `p6id` as the key when the P6 schedule import is built (Guide step 3); decide whether a repeat should be refused
+- [ ] Check in the app: Settings tabs, click outside saves, Cancel discards (dark mode too); P6 ID column and card field; Guide Daily/Weekly/Monthly sections fold (Minimize all, Show all)
 
 ### Priority 1: baseline change tracking
 1. [ ] Performance: store baselines as changes from the previous baseline, not full copies. Schema change (ERROR_LOG #59): approve?
@@ -73,6 +106,7 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 
 
 ## Done
+- [x] v0.13.0 (feature/ui-changes, fix/critical-path-limits, 2026-12-22): Projects (one database each, home screen on every launch, `cli.js projects`, `PMCL_PROJECT`), Details side bar, Settings in Project and System tabs saved on close, P6 ID column, system bar on every tab, Flow inside Deliverables, gridlines and row highlight, Guide section folding, Reactor sample, browser data files upgraded on load, critical path limits and large-list speed (ERROR_LOG #65-68, #70-72)
 - [x] v0.12.0 (feature/guide-sidebar, 2026-12-22): Settings button, Milestones by system (matrix, swimlane, dot plot) with an Edit milestones pop-up, WBS level stepper and Focus, Overview minimize, Baselines filters and Revert, stacked layout with linked zoom, copy/paste and drop-into on the Schedule tab
 - [x] Schedule tab: Level 1 and 2 bars, ties, milestones, opportunities with what-if sets, PDF export, own baselines, risk cards with Overview flags, Guide side bar, status report (feature/guide-sidebar, DEV_PLAN_2026-12-22)
 1. [x] Contracts tab (shipped in v0.10.0, feature/contracts-tab): per-system contracts, contract deliverables with contracted dates, reporting frequency and next report due, links to WBS elements and deliverables

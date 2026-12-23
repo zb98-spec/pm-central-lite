@@ -22,6 +22,13 @@ header .menu summary::-webkit-details-marker{display:none}header .menu[open] sum
 header .menu>div{position:absolute;right:0;top:100%;margin-top:4px;z-index:20;background:var(--k2);border:1px solid var(--k6);border-radius:6px;padding:4px;display:flex;flex-direction:column;gap:2px;min-width:150px}
 header .menu>div button{text-align:left;border:0}
 main{flex:1;display:flex;gap:8px;padding:8px;min-height:0;min-width:0}
+#home{position:fixed;inset:0;z-index:50;background:var(--k1);overflow:auto;display:flex;justify-content:center;padding:48px 16px}
+#home .hm{width:min(720px,100%)}#home h1{margin:0 0 4px;font-size:26px}#home .hmerr{color:var(--k25);font-weight:600}
+#home .hmp{display:flex;gap:8px;align-items:center;padding:10px 12px;margin-bottom:8px;background:var(--k4);border:1px solid var(--k7);border-radius:8px}
+#home .hmi{flex:1;min-width:0}#home .hmi small{display:block;color:var(--k9);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#home .hmpath{font-size:10px}
+#home button.hmgo{background:var(--k2);color:var(--onnavy);border-color:var(--k2);padding:5px 16px}
+footer#sysbar{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;padding:6px 12px;background:var(--k4);border-top:1px solid var(--k7)}
+footer#sysbar .sb{display:flex;gap:6px;align-items:center}footer#sysbar .sb b{color:var(--k9);font-weight:600}
 main.col{flex-direction:column}main.col .pane{min-height:0}
 .pane{flex:1;min-width:0;background:var(--k4);border:1px solid var(--k7);border-radius:6px;display:flex;flex-direction:column}
 .ph,.tb{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--k8);flex-wrap:wrap}
@@ -49,6 +56,7 @@ main.col{flex-direction:column}main.col .pane{min-height:0}
 .nd.del{border-color:var(--k22);background:var(--k23)}
 .nd.sel{border-color:var(--k13);box-shadow:0 0 0 2px var(--k13)}
 .nd .nm{overflow:hidden;text-overflow:ellipsis;flex:1}
+.fb.fsel{outline:3px solid var(--k13);outline-offset:1px;background:var(--k12)}
 .fb{height:78px;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;white-space:normal;cursor:pointer}.fb small{color:var(--k24);font-size:10px;line-height:1.25}.fb.cr{border-color:var(--k25);border-width:2px}.nd i{font-style:normal;cursor:pointer;color:var(--k9);font-size:11px;padding:0 3px;border:1px solid var(--k26);border-radius:3px;background:var(--k4)}
 .pb{padding:10px 14px;overflow:auto;flex:1}
 .pb h3{margin:12px 0 4px}
@@ -198,7 +206,8 @@ td input,td select{width:100%}
 .cpr{color:var(--k25);font-weight:600}
 .cpg{background:var(--k4);border:1px solid var(--k7);border-radius:6px;overflow:auto;margin-bottom:10px}
 .cpg svg{display:block}
-.cpt td{white-space:nowrap}.cpt td.nm{cursor:pointer;color:var(--k0)}.cpt td.nm:hover{color:var(--k13);text-decoration:underline}
+.settabs{display:flex;gap:4px;margin:0 0 8px}.settabs button.on{background:var(--k2);color:var(--onnavy);border-color:var(--k2)}
+.cpt td{white-space:nowrap;border-bottom:1px solid var(--k7);border-right:1px solid var(--k8)}.cpt tr{cursor:pointer}.cpt tr.sel td{background:var(--k12)!important}
 .cpt input[type=number]{width:60px;text-align:right}
 .cpt td.pre{white-space:normal;min-width:180px}
 .cpchip{display:inline-flex;align-items:center;border:1px solid var(--k43);color:var(--k44);background:var(--k45);border-radius:10px;padding:0 0 0 7px;margin:1px 3px 1px 0;font-size:11px}
@@ -212,7 +221,7 @@ td input,td select{width:100%}
 .schl{flex:none;width:430px;position:sticky;left:0;z-index:2;background:#fff;border-right:1px solid var(--k29)}
 .schh,.schr{display:grid;grid-template-columns:minmax(0,1fr) 40px 74px 74px;gap:4px;align-items:center;padding:0 6px;white-space:nowrap}
 .schh{height:34px;font-size:11px;font-weight:600;color:#667;background:var(--k31);border-bottom:1px solid var(--k29);position:sticky;top:0;z-index:3}
-.schr{height:26px;border-bottom:1px solid #eef0f4;font-size:12px;cursor:pointer}
+.schr{height:26px;border-bottom:1px solid #d3d8e1;font-size:12px;cursor:pointer}
 .schr .nm{overflow:hidden;text-overflow:ellipsis}.schr .nm .code{margin:0 6px 0 2px;min-width:0}
 .schr.sum{font-weight:600}.schr.sel{background:var(--k12)}
 .schr .flag{color:#b45309;font-weight:400}
@@ -244,6 +253,11 @@ td input,td select{width:100%}
 #guide{width:320px;flex:none;margin:8px 8px 8px 0;background:#fff;border:1px solid var(--k7);border-radius:6px;display:flex;flex-direction:column;min-height:0}
 #guide{transition:width .2s,margin .2s,visibility 0s}
 #guide.closed{width:0;margin-left:0;margin-right:0;border-width:0;overflow:hidden;visibility:hidden;transition:width .2s,margin .2s,visibility 0s .2s}
+#detail{width:300px;flex:none;margin:8px 0 8px 0;background:#fff;border:1px solid var(--k7);border-radius:6px;display:flex;flex-direction:column;min-height:0;transition:width .2s,margin .2s,visibility 0s}
+#detail.closed{width:0;margin-left:0;margin-right:0;border-width:0;overflow:hidden;visibility:hidden;transition:width .2s,margin .2s,visibility 0s .2s}
+#detail .gh{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--k8);font-weight:700;font-size:14px}
+#detail .dbody{flex:1;min-height:0;overflow:auto;padding:6px 12px 12px}#detail h4{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#778;margin:12px 0 2px;font-weight:600}
+#detail dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px}#detail dt{color:#667}#detail dd{margin:0;overflow-wrap:anywhere}
 #gtab{position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:30;width:20px;height:56px;padding:0;border-radius:6px 0 0 6px;border-right:0;background:var(--k2);color:#fff;border-color:var(--k2);font-size:14px;line-height:1;transition:right .2s}
 #gtab.open{right:329px;border-radius:6px 0 0 6px}
 #guide .gh{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--k8);font-weight:700;font-size:14px}
@@ -258,6 +272,7 @@ td input,td select{width:100%}
 #guide .st.now{background:#eaf1ff;border-color:var(--k13)}#guide .st small{display:block;color:var(--k18)}
 #guide .gbtn{display:flex;gap:6px;margin:6px 0 2px;flex-wrap:wrap}
 #guide .gmode{display:flex;flex-wrap:wrap;gap:4px;padding:6px 12px;border-bottom:1px solid var(--k8)}#guide .gmode button.on{background:var(--k2);color:#fff}
+#guide .dh h4.fold{cursor:pointer;user-select:none}#guide .gmm{display:flex;gap:4px;margin-top:6px}#guide .gmm button{font-size:11px;padding:1px 7px}
 #guide .dh{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:12px 0 2px}#guide .dh h4{margin:0}#guide .dh button,#guide .di button{white-space:nowrap;flex:none}
 #guide .di{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--k27)}
 #guide .di .t{flex:1;min-width:0;cursor:pointer}#guide .di small{display:block;color:#667}#guide .di small b{color:var(--k25);font-weight:600}
@@ -276,7 +291,6 @@ td input,td select{width:100%}
   <button data-act="tab" data-v="if">Interfaces</button>
   <button data-act="tab" data-v="cp">Critical path</button>
   <button data-act="tab" data-v="sch">Schedule</button>
-  <button data-act="tab" data-v="fv">Flow</button>
   <span class="sp"></span>
   <button data-act="split">Side by side</button><button data-act="stackv" title="Two views, one above the other (good for the Schedule chart)">Stacked</button>
   <details class="menu"><summary>File ▾</summary><div>
@@ -284,9 +298,11 @@ td input,td select{width:100%}
   <button data-act="export" title="Save the whole project as a JSON file">Export JSON…</button>
   <button data-act="import" title="Replace the whole project with a JSON file (a backup is written first)">Import JSON…</button>
 </div></details>
+  <button data-act="home" id="pbtn" title="Switch project, or start a new one" hidden>Projects</button>
   <button data-act="settings" title="Project and system settings">Settings</button>
 </header>
-<div class="mid"><main id="main"></main><aside id="guide" aria-label="Guide" class="closed"></aside></div>
+<div class="mid"><main id="main"></main><aside id="detail" aria-label="Details" class="closed"></aside><aside id="guide" aria-label="Guide" class="closed"></aside></div>
+<footer id="sysbar" aria-label="Systems"></footer>
 <button id="gtab" data-act="guide" title="Open the Guide" aria-label="Open or close the Guide">«</button>
 <dialog id="dlg"><form method="dialog"><p id="dl"></p><input id="di"> <button value="ok">OK</button> <button value="" formnovalidate>Cancel</button></form></dialog>
 <dialog id="pdlg"><form method="dialog"><h3 id="pdh" style="margin:0 0 8px"></h3><div id="pdb"></div><p><button value="save">Add person</button> <button value="" formnovalidate>Cancel</button></p></form></dialog>
@@ -302,7 +318,18 @@ const fileApi = (() => {
       const types = [{ description: 'PM-Central data', accept: { 'application/json': ['.json'] } }];
       fh = create ? await showSaveFilePicker({ suggestedName: 'pmcl.json', types }) : (await showOpenFilePicker({ types }))[0];
     },
-    load: async () => (known = await text()),
+    load: async () => { // an older file is migrated and saved back first (the old text is downloaded as a copy), then the page starts on it
+      const raw = (await (await fh.getFile()).text()).trim();
+      try {
+        const v = raw && JSON.parse(raw).schemaVersion;
+        if (Number.isInteger(v) && v < FILE_SCHEMA) {
+          const up = writeFile(readFile(raw)); // refuses (throws) before anything is written if the file cannot be migrated
+          Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([raw], { type: 'application/json' })), download: `pmcl-before-schema-${v}-${new Date().toISOString().replace(/[:.]/g, '-')}.json` }).click();
+          const w = await fh.createWritable(); await w.write(up); await w.close();
+        }
+      } catch (e) { console.error('the file was not upgraded on load:', e && e.message); } // the page still reads it migrated, in memory
+      return (known = await text());
+    },
     save: async ({ json, base }) => {
       const cur = await text();
       if (cur !== base) return { ok: false, json: cur }; // changed outside the page: caller resyncs, as with Electron
@@ -329,7 +356,7 @@ const io = globalThis.api || fileApi; // Electron's preload sets window.api; the
 const $ = s => document.querySelector(s), main = $('#main');
 let S; // loaded from SQLite via Electron (main.js) at startup, see init at bottom
 let synced; // raw json string we believe is on disk; sent with each save as its conflict-check base
-let lastTog = null; // the last card switched by a click: a double-click puts it back, then opens it
+let cardWait = null; // a Schedule card clicked once: it switches after a moment unless a second click comes (then it opens instead)
 const uid = () => Math.random().toString(36).slice(2, 9);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const newSys = name => ({ id: uid(), name, nodes: [], baselines: [] });
@@ -495,7 +522,7 @@ const addPerson = (s, name) => new Promise(res => {
 // ---- baseline changes: the change log (logic.js changesOf / pendingOf) ----
 const sum = L => { const c = k => L.filter(e => e.kind === k).length; return `+${c('added')} −${c('removed')} ~${c('changed')} ↦${c('moved')} ⇅${c('reordered')}`; };
 const KIND_LABEL = { added: 'Added', removed: 'Removed', moved: 'Moved', reordered: 'Reordered' };
-const FIELD_NAME = k => ({ name: 'Name', note: 'Notes', ms: 'Milestone', t: 'Type', cam: 'CAM', status: 'Status', number: 'Number', vendor: 'Vendor', pm: 'PM', value: 'Value', start: 'Start', end: 'End', freq: 'Reporting frequency', lastReport: 'Last report', notes: 'Notes', wbs: 'WBS elements', due: 'Contracted date', done: 'Delivered on', links: 'Linked deliverables', need: 'Need date', fromOrg: 'From organization', toOrg: 'To organization', fromPerson: 'From person', toPerson: 'To person', keptOpen: 'Kept open', crit: 'Critical items', dur: 'Duration (working days)', ...Object.fromEntries([...CARD_TEXT, ...CARD_DATES]) })[k] ?? k;
+const FIELD_NAME = k => ({ name: 'Name', note: 'Notes', ms: 'Milestone', t: 'Type', cam: 'CAM', status: 'Status', number: 'Number', vendor: 'Vendor', pm: 'PM', value: 'Value', start: 'Start', end: 'End', freq: 'Reporting frequency', lastReport: 'Last report', notes: 'Notes', wbs: 'WBS elements', due: 'Contracted date', done: 'Delivered on', links: 'Linked deliverables', need: 'Need date', fromOrg: 'From organization', toOrg: 'To organization', fromPerson: 'From person', toPerson: 'To person', keptOpen: 'Kept open', p6id: 'P6 ID', crit: 'Critical items', dur: 'Duration (working days)', ...Object.fromEntries([...CARD_TEXT, ...CARD_DATES]) })[k] ?? k;
 const chgVal = (e, v) => (v === null ? '<i>(empty)</i>' : e.field === 'ms' ? esc(msName(v)) : PERSON_KEYS.includes(e.field) || ['pm', 'fromPerson', 'toPerson'].includes(e.field) ? esc(anyName(v)) : ['fromOrg', 'toOrg'].includes(e.field) ? esc(orgName(v) || v) : esc(v));
 // One row per change: when, item (code and name), what changed, old and new value
 let chgOff = {}; // change types the Baselines tab is hiding (set by baseHTML)
@@ -659,7 +686,8 @@ const personCol = (label, k) => ({ label, w: 140, get: (n, c) => personName(c.s,
 const COLUMNS = [
   { label: "Code", w: 70, get: (n, c) => c.I.code[n.id], cell: (n, c) => `<td class="cc">${c.I.code[n.id]}</td>` },
   { label: "Deliverable", w: 220, get: n => n.name, cell: n => `<td><input data-f="name" data-id="${n.id}" value="${esc(n.name)}"></td>` },
-  { label: "WBS parent", w: 170, get: (n, c) => (n.p ? `${c.I.code[n.p]} ${c.byId[n.p].name}` : "(system root)"), cell: (n, c) => `<td><select data-f="p" data-id="${n.id}">${c.parents(n.p)}</select></td>` },
+  { label: "WBS parent", w: 170, get: (n, c) => (n.p ? `${c.I.code[n.p]} ${c.byId[n.p].name}` : "(system root)"), cell: (n, c) => `<td>${lazySel("parent", `data-f="p" data-id="${n.id}" data-ls="${c.s.id}"`, n.p, n.p ? `${c.I.code[n.p]} ${c.byId.get(n.p)?.name || ""}` : "(system root)")}</td>` },
+  { label: "P6 ID", w: 110, get: n => n.p6id, cell: (n, c) => { const dup = n.p6id && c.p6dup.has(n.p6id); return `<td class="${dup ? "clashc" : ""}"${dup ? ' title="Another deliverable in this system has the same P6 ID"' : ""}><input data-k="p6id" data-id="${n.id}" value="${esc(n.p6id)}" placeholder="P6 activity ID"></td>`; } }, // the key that maps the imported P6 schedule to this deliverable
   { label: "Milestone", w: 130, get: n => (n.ms ? msName(n.ms) : ""), cell: (n, c) => `<td><select data-k="ms" data-id="${n.id}">${c.msOpts(n.ms)}</select></td>` },
   personCol("Manager", "manager"), personCol("Preparer", "preparer"), personCol("Reviewer", "reviewer"), personCol("Approver", "approver"),
   textCol("EVM start", "evmStart", 120, "date"), textCol("EVM finish", "evmFinish", 120, "date"), textCol("Days", "dur", 70, "number"),
@@ -683,23 +711,43 @@ const listed = (p, n, I) => showN(p, n) && (!p.dst || statusOf(n) === p.dst) && 
 // Search box on the Deliverables tab: matches the code, name, any card field, and the milestone name (case-insensitive)
 function matchQ(q, n, I, s) {
   if (!q) return true;
-  const text = [I.code[n.id], n.name, ...SIGN_KEYS.concat("manager").map(k => personName(s, n[k])), n.status, n.note, n.ms ? msName(n.ms) : "", n.evmStart, n.evmFinish, n.plannedStart, n.plannedFinish].filter(Boolean).join(" ").toLowerCase();
+  const text = [I.code[n.id], n.name, ...SIGN_KEYS.concat("manager").map(k => personName(s, n[k])), n.status, n.note, n.p6id, n.ms ? msName(n.ms) : "", n.evmStart, n.evmFinish, n.plannedStart, n.plannedFinish].filter(Boolean).join(" ").toLowerCase();
   return text.includes(q.toLowerCase());
 }
 function delHTML(p, s) {
   const I = info(s.nodes), W = dfs(I).filter(n => n.t === "w"), ds = dfs(I).filter(n => n.t === "d" && listed(p, n, I));
-  const view = p.dview || "sheet";
-  const bar = `<div class="tb" style="border:0;padding:0 0 8px">${showSelect(p)}<label>Status <select data-ov="dst"><option value="">All</option>${STATUS_BUCKETS.map(b => `<option ${p.dst === b ? "selected" : ""}>${b}</option>`).join("")}</select></label><label>Search <input type="search" data-dq placeholder="name, person, status, date…" value="${esc(p.dq || "")}" style="width:220px"></label><span>|</span><button data-act="dview" data-v="sheet" style="${view === "sheet" ? "background:var(--k12)" : ""}">Spreadsheet</button><button data-act="dview" data-v="list" style="${view === "list" ? "background:var(--k12)" : ""}">Cards by level 2</button><button data-act="csv" title="Exports the deliverables listed here, with the Show filter and search applied">Export CSV</button></div>`;
+  const view = p.dview || "sheet", vb = (v, label) => `<button data-act="dview" data-v="${v}" style="${view === v ? "background:var(--k12)" : ""}">${label}</button>`;
+  if (view === "flow") return fvHTML(p, s, `${vb("sheet", "Spreadsheet")}${vb("list", "Cards by level 2")}${vb("flow", "Flow")}<span>|</span>`); // everything that feeds a milestone or deliverable
+  const bar = `<div class="tb" style="border:0;padding:0 0 8px">${showSelect(p)}<label>Status <select data-ov="dst"><option value="">All</option>${STATUS_BUCKETS.map(b => `<option ${p.dst === b ? "selected" : ""}>${b}</option>`).join("")}</select></label><label>Search <input type="search" data-dq placeholder="name, person, status, date…" value="${esc(p.dq || "")}" style="width:220px"></label><span>|</span>${vb("sheet", "Spreadsheet")}${vb("list", "Cards by level 2")}${vb("flow", "Flow")}<button data-act="csv" title="Exports the deliverables listed here, with the Show filter and search applied">Export CSV</button></div>`;
   return `<div class="pb">${bar}${view === "list" ? listHTML(s, I, ds) : sheetHTML(I, W, ds, p, s)}</div>${pdl(s)}`;
 }
-// Default column widths in px (17 columns: row number, 15 fields, actions). Saved per pane when you drag a header edge.
+// Big dropdowns are filled when first used (mouse down or focus), not once per row: a list of every WBS element, person or deliverable in every row
+// made the page grow with rows x options (47 MB of HTML for 3,000 deliverables). A lazy select carries only its current choice; data-ls = its system.
+const lazySel = (kind, attrs, cur, label) => `<select data-lazy="${kind}" ${attrs}><option value="${esc(cur)}" selected>${esc(label)}</option></select>`;
+const parentOpts = (I, sel) => `<option value="">(system root)</option>` + dfs(I).filter(w => w.t === "w").map(w => `<option value="${w.id}" ${w.id === sel ? "selected" : ""}>${I.code[w.id]} ${esc(w.name)}</option>`).join("");
+const peopleOpts = (list, sel, none) => `<option value="">${none}</option>` + list.map(q => `<option value="${q.id}" ${q.id === sel ? "selected" : ""}>${esc(q.name)}</option>`).join("");
+const linkOpts = (I, ds, have) => `<option value="">+ link…</option>` + ds.filter(n => !have.includes(n.id)).map(n => `<option value="${n.id}">${I.code[n.id]} ${esc(n.name)}</option>`).join("");
+function fillLazy(el) {
+  const k = el?.dataset?.lazy, s = k && S.systems.find(x => x.id === el.dataset.ls);
+  if (!s) return;
+  const I = info(s.nodes), cur = el.value;
+  if (k === "parent") el.innerHTML = parentOpts(I, cur);
+  else if (k === "rep") el.innerHTML = peopleOpts(activeOf(s).filter(q => q.id !== el.dataset.pid), cur, "(nobody)");
+  else if (k === "reassign") el.innerHTML = peopleOpts(activeOf(s).filter(q => q.id !== el.dataset.ex), "", "reassign to…");
+  else if (k === "clink") { const it = (s.contracts || []).flatMap(c => c.items || []).find(q => q.id === el.dataset.clink); el.innerHTML = linkOpts(I, dfs(I).filter(n => n.t === "d"), it?.links || []); }
+  el.value = cur; delete el.dataset.lazy;
+}
+for (const t of ["mousedown", "focusin"]) document.addEventListener(t, e => fillLazy(e.target));
+// Default column widths in px (row number, one per field, actions). Saved per pane when you drag a header edge.
 const SHEET_W = [40, ...COLUMNS.map(c => c.w), 40];
 function sheetHTML(I, W, ds, p, s) {
+  if (p.colw && p.colw.length === SHEET_W.length - 1) p.colw.splice(4, 0, 110); // widths saved before the P6 ID column existed
   const colw = i => (p.colw && p.colw[i]) || SHEET_W[i];
-  const parents = sel => `<option value="">(system root)</option>` + W.map(w => `<option value="${w.id}" ${w.id === sel ? "selected" : ""}>${I.code[w.id]} ${esc(w.name)}</option>`).join("");
+  const parents = sel => parentOpts(I, sel), byId = new Map(s.nodes.map(n => [n.id, n]));
   const msOpts = sel => `<option value="">(none)</option>` + S.milestones.map(m => `<option value="${m.id}" ${m.id === sel ? "selected" : ""}>${esc(m.name)}</option>`).join("");
   const stOpts = sel => DELIV_STATUSES.map(x => `<option ${x === (sel || "Not started") ? "selected" : ""}>${x}</option>`).join("");
-  const ctx = { I, parents, msOpts, stOpts, s };
+  const seen = new Set(), p6dup = new Set(); for (const n of s.nodes) if (n.p6id) (seen.has(n.p6id) ? p6dup : seen).add(n.p6id); // a P6 ID typed on two deliverables is flagged red
+  const ctx = { I, parents, msOpts, stOpts, s, byId, p6dup };
   const head = `<tr><th class="rn"></th>${COLUMNS.map((c, i) => `<th><span class="ci">${String.fromCharCode(65 + i)}</span>${c.label}<span class="grip" data-grip="${i + 1}" title="Drag to resize"></span></th>`).join("")}<th></th></tr>`;
   const colgroup = `<colgroup>${SHEET_W.map((_, i) => `<col style="width:${colw(i)}px">`).join("")}</colgroup>`;
   const rows = ds.map((n, i) => `<tr><td class="rn">${i + 1}</td>${COLUMNS.map(c => c.cell(n, ctx)).join("")}
@@ -943,7 +991,7 @@ function ctHTML(p, s) {
     <h3>Contract deliverables</h3>
     <table><tr><th>Name</th><th>Contracted date</th><th>Delivered on</th><th>Linked WBS deliverables</th><th>Flag</th><th></th></tr>
     ${(c.items || []).map(it => { const after = contractAfterWbs(it, byId); return `<tr><td><input data-if="name" data-iid="${it.id}" value="${esc(it.name)}"></td><td><input type="date" data-if="due" data-iid="${it.id}" value="${esc(it.due)}"></td><td><input type="date" data-if="done" data-iid="${it.id}" value="${esc(it.done)}"></td>
-      <td>${(it.links || []).map(id => chip(id, 'clinkrm', ` data-iid="${it.id}"`)).join('')}<select data-clink="${it.id}"><option value="">+ link…</option>${D.filter(n => !(it.links || []).includes(n.id)).map(n => `<option value="${n.id}">${I.code[n.id]} ${esc(n.name)}</option>`).join('')}</select></td>
+      <td>${(it.links || []).map(id => chip(id, 'clinkrm', ` data-iid="${it.id}"`)).join('')}${lazySel('clink', `data-clink="${it.id}" data-ls="${s.id}"`, '', '+ link…')}</td>
       <td>${after.length ? `<span class="bd af" title="The contracted date is after the planned finish of: ${esc(after.map(n => `${I.code[n.id]} ${n.name} (${n.plannedFinish})`).join(', '))}">after WBS finish</span>` : ''}${it.due && !it.done && it.due < today ? ' <span class="bd od">overdue</span>' : ''}</td>
       <td><button data-act="delci" data-id="${it.id}">✕</button></td></tr>`; }).join('')}
     <tr><td><input class="newci" placeholder="New contract deliverable"></td><td><input type="date" class="newcidue"></td><td></td><td></td><td></td><td><button data-act="addci" data-id="${c.id}">Add</button></td></tr></table></div>`;
@@ -1023,14 +1071,13 @@ function rsHTML(p, s) {
   const orgsUsed = [...(S.orgs || []), ...(act.some(x => !x.org || !orgName(x.org)) ? [{ id: '', name: 'No organization' }] : [])];
   const chart = act.length ? `<div class="orgs">${orgsUsed.map(o => { const t = tree('top:' + o.id); return `<div class="orgc"><h4>${esc(o.name)} <small class="lv">${act.filter(x => (x.org || '') === o.id).length}</small></h4><ul>${t || '<li class="lv">Nobody yet</li>'}</ul></div>`; }).join('')}</div>` : '<p class="empty">No people in this system yet. Add one below, or type a new name in any person field.</p>';
   const orgOpts = v => `<option value="">(none)</option>${(S.orgs || []).map(o => `<option value="${o.id}" ${o.id === v ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}`;
-  const repOpts = x => `<option value="">(nobody)</option>${act.filter(q => q.id !== x.id).map(q => `<option value="${q.id}" ${q.id === x.reportsTo ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}`;
   const f = (x, k, type = 'text') => `<input type="${type}" data-pf="${k}" data-pid="${x.id}" value="${esc(x[k])}">`;
   const table = people.length ? `<table><tr><th>Name</th><th>Organization</th><th>Title</th><th>Email</th><th>Reports to</th><th>Items</th><th></th></tr>${people.map(x => `<tr class="${x.id === p.psel ? 'sel' : ''}">
     <td>${f(x, 'name')}</td><td><select data-pf="org" data-pid="${x.id}">${orgOpts(x.org)}</select></td><td>${f(x, 'title')}</td><td>${f(x, 'email', 'email')}</td>
-    <td><select data-pf="reportsTo" data-pid="${x.id}">${repOpts(x)}</select></td><td>${personItems(s, x.id).length}</td>
+    <td>${lazySel('rep', `data-pf="reportsTo" data-pid="${x.id}" data-ls="${s.id}"`, x.reportsTo || '', x.reportsTo ? personName(s, x.reportsTo) : '(nobody)')}</td><td>${personItems(s, x.id).length}</td>
     <td><button data-act="psel" data-id="${x.id}">Items</button>${x.left ? ` <span class="lv">left ${esc(x.left)}</span>` : ''}${x.imported ? ' <span class="lv">from typed names</span>' : ''}</td></tr>`).join('')}</table>` : '';
   const ROLE = { manager: 'Manager', preparer: 'Preparer', reviewer: 'Reviewer', approver: 'Approver', cam: 'CAM', pm: 'Contract PM', fromPerson: 'Interface: gives', toPerson: 'Interface: receives' };
-  const others = act.filter(q => q.id !== p.psel), pick = attr => `<select ${attr}><option value="">reassign to…</option>${others.map(q => `<option value="${q.id}">${esc(q.name)}</option>`).join('')}</select>`;
+  const pick = attr => lazySel('reassign', `${attr} data-ex="${esc(p.psel || '')}" data-ls="${s.id}"`, '', 'reassign to…');
   const its = sel ? personItems(s, sel.id) : [];
   const detail = !sel ? '' : `<h3>${esc(sel.name)} <small class="lv">${esc([orgName(sel.org), sel.title, sel.email].filter(Boolean).join(' · '))}</small></h3>
     <p>${its.length} item(s). ${its.length ? `Reassign all to ${pick('data-reall')}` : ''} ${sel.left ? `<button data-act="pback" data-id="${sel.id}">Mark as active</button>` : `<button data-act="pleft" data-id="${sel.id}" title="Hidden from type-ahead and the org chart; kept in history">Mark as left</button>`}</p>
@@ -1047,7 +1094,8 @@ function rsHTML(p, s) {
 // scale; milestones show the target (outline diamond) and the forecast (filled; red when late). Click a name or bar to open its card.
 function cpHTML(p, s) {
   const I = info(s.nodes), D = dfs(I).filter(n => n.t === 'd'), sc = schedule(s), links = s.cp?.links || [];
-  const reach = (a, b) => { const st = [a], seen = new Set(); while (st.length) { const x = st.pop(); if (x === b) return true; if (seen.has(x)) continue; seen.add(x); links.forEach(([f, t]) => f === x && st.push(t)); } return false; };
+  if (p.cpsel && !D.some(n => n.id === p.cpsel)) p.cpsel = null;
+  const byId = new Map(D.map(n => [n.id, n])), preOf = {}; for (const [f, t] of links) (preOf[t] ||= []).push(f); // predecessors by deliverable, built once (not a search per row)
   const MS = S.milestones.filter(m => D.some(n => n.ms === m.id)).map(m => ({ m, ...msForecast(S, m) }));
   const msBox = MS.map(x => `<div class="cpm ${x.late ? 'late' : x.forecast && x.m.target ? 'ok' : ''}"><b>${esc(x.m.name)}</b>Target ${esc(x.m.target || '— (set it on the Milestones tab)')} · forecast ${esc(x.forecast || '—')}${x.days != null ? ` · ${x.late ? `<span class="cpr">${x.days} days late</span>` : `${-x.days} days to spare`}` : ''}</div>`).join('');
   const rows = D.filter(n => sc.ef[n.id]).sort((a, b) => (sc.es[a.id] < sc.es[b.id] ? -1 : sc.es[a.id] > sc.es[b.id] ? 1 : 0));
@@ -1058,9 +1106,10 @@ function cpHTML(p, s) {
     const t0 = ds[0], span = days(t0, ds.at(-1)) + 21, LW = 270, RH = 24, TOP = 30, H = TOP + rows.length * RH + 34;
     const px = Math.max(1.5, (Math.max((main.clientWidth || 1200) / cols(), 700) - LW - 50) / span), X = d => LW + days(t0, d) * px, W = LW + span * px;
     const y = {}; rows.forEach((n, i) => (y[n.id] = TOP + i * RH));
-    let g = '';
+    let g = p.cpsel && y[p.cpsel] != null ? `<rect x="0" y="${y[p.cpsel]}" width="${W}" height="${RH}" fill="var(--k12)"/>` : ''; // the selected row
+    rows.forEach((n, i) => { g += `<line x1="0" y1="${TOP + (i + 1) * RH}" x2="${W}" y2="${TOP + (i + 1) * RH}" stroke="var(--k7)"/>`; }); // a line under every row
     for (let d = t0.slice(0, 8) + '01'; d <= ds.at(-1); d = addDays(d, 32).slice(0, 8) + '01') if (d >= t0)
-      g += `<line x1="${X(d)}" y1="${TOP - 14}" x2="${X(d)}" y2="${H - 26}" stroke="var(--k51)"/>` + (px * 30 > 40 ? `<text x="${X(d) + 3}" y="${TOP - 4}" font-size="10" fill="var(--k24)">${d.slice(0, 7)}</text>` : '');
+      g += `<line x1="${X(d)}" y1="${TOP - 14}" x2="${X(d)}" y2="${H - 26}" stroke="var(--k3)"/>` + (px * 30 > 40 ? `<text x="${X(d) + 3}" y="${TOP - 4}" font-size="10" fill="var(--k24)">${d.slice(0, 7)}</text>` : '');
     for (const [f, t] of links) if (y[f] != null && y[t] != null) {
       const c = sc.crit.has(f) && sc.crit.has(t), x1 = X(sc.ef[f]) + px, x2 = X(sc.es[t]), mx = Math.max(x1 + 5, x2 - 6);
       g += `<path d="M${x1} ${y[f] + RH / 2}H${mx}V${y[t] + RH / 2}H${x2 - 1}" fill="none" stroke="${c ? 'var(--k25)' : 'var(--k52)'}" stroke-width="${c ? 1.8 : 1}" marker-end="url(#cpa${c ? 'r' : 'g'})"/>`;
@@ -1075,7 +1124,7 @@ function cpHTML(p, s) {
     for (const n of rows) {
       const cr = sc.crit.has(n.id), done = n.status === 'Complete', fl = sc.fl[n.id] || 0, yy = y[n.id], nm = n.name.length > 30 ? n.name.slice(0, 29) + '…' : n.name;
       const fill = done ? 'var(--k53)' : cr ? 'var(--k25)' : 'var(--k54)', w = Math.max((days(sc.es[n.id], sc.ef[n.id]) + 1) * px, 3);
-      g += `<g data-act="ovcard" data-kind="node" data-sys="${s.id}" data-id="${n.id}" style="cursor:pointer"><title>${esc(I.code[n.id] + ' ' + n.name)}\n${esc(sc.es[n.id])} to ${esc(sc.ef[n.id])}${n.dur ? ` · ${n.dur} working days` : ''}${done ? ' · Complete' : ` · float ${fl} working days`}</title>
+      g += `<g data-act="cpsel" data-sys="${s.id}" data-id="${n.id}" style="cursor:pointer"><rect x="0" y="${yy}" width="${W}" height="${RH}" fill="transparent"/><title>${esc(I.code[n.id] + ' ' + n.name)}\n${esc(sc.es[n.id])} to ${esc(sc.ef[n.id])}${n.dur ? ` · ${n.dur} working days` : ''}${done ? ' · Complete' : ` · float ${fl} working days`}</title>
         <text x="6" y="${yy + RH / 2 + 4}" font-size="11" fill="${cr ? 'var(--k25)' : 'var(--k0)'}" font-weight="${cr ? 700 : 400}">${esc(I.code[n.id])}  ${esc(nm)}</text>
         ${fl && !done ? `<rect x="${X(sc.ef[n.id]) + px}" y="${yy + 9}" width="${days(sc.ef[n.id], sc.lf[n.id]) * px}" height="6" fill="url(#cph)" stroke="var(--k55)"/>` : ''}
         <rect x="${X(sc.es[n.id])}" y="${yy + 5}" width="${w}" height="${RH - 10}" rx="3" fill="${fill}"/>${w > 30 && n.dur ? `<text x="${X(sc.es[n.id]) + 4}" y="${yy + RH / 2 + 4}" font-size="10" fill="var(--k4)">${esc(n.dur)}d</text>` : ''}</g>`;
@@ -1085,13 +1134,14 @@ function cpHTML(p, s) {
       <p class="lv" style="margin:-4px 0 8px">Red: critical (no float) · blue: has float (hatched = how far it can slip) · green: Complete · ◇ target · ◆ forecast</p>`;
   }
   const nc = rows.filter(n => sc.crit.has(n.id)).length;
-  const table = `<table class="ctl cpt"><tr><th>Code</th><th>Deliverable</th><th>Milestone</th><th>Status</th><th>Days</th><th>Predecessor</th><th>Start</th><th>Finish</th><th>Float</th></tr>
+  const table = `<datalist id="cpd-${s.id}">${D.map(o => `<option value="${esc(I.code[o.id] + ' ' + o.name)}"></option>`).join('')}</datalist>
+    <table class="ctl cpt"><tr><th>Code</th><th>Deliverable</th><th>Milestone</th><th>Status</th><th>Days</th><th>Predecessor</th><th>Start</th><th>Finish</th><th>Float</th></tr>
     ${D.map(n => {
-      const pre = links.filter(l => l[1] === n.id).map(l => l[0]), opts = D.filter(o => o.id !== n.id && !pre.includes(o.id) && !reach(n.id, o.id));
+      const pre = preOf[n.id] || [];
       const done = n.status === 'Complete', fl = sc.fl[n.id], cr = sc.crit.has(n.id);
-      return `<tr><td class="${cr ? 'cpr' : ''}">${I.code[n.id]}</td><td class="nm" data-act="ovcard" data-kind="node" data-sys="${s.id}" data-id="${n.id}" title="Open the card">${esc(n.name)}</td><td>${n.ms ? esc(msName(n.ms)) : ''}</td><td>${esc(statusOf(n))}</td>
+      return `<tr class="${n.id === p.cpsel ? 'sel' : ''}" data-act="cpsel" data-sys="${s.id}" data-id="${n.id}" title="Click to highlight, double-click to open the card"><td class="${cr ? 'cpr' : ''}">${I.code[n.id]}</td><td class="nm">${esc(n.name)}</td><td>${n.ms ? esc(msName(n.ms)) : ''}</td><td>${esc(statusOf(n))}</td>
         <td><input type="number" min="1" step="1" data-k="dur" data-id="${n.id}" value="${esc(n.dur)}" aria-label="Duration in working days"></td>
-        <td class="pre">${pre.map(f => `<span class="cpchip">${I.code[f]}<button data-act="cpdel" data-l="${f}>${n.id}" title="Remove the link from ${esc(I.code[f] + ' ' + byIdName(s, f))}">✕</button></span>`).join('')}<select data-cpadd="${n.id}" aria-label="Add a predecessor"><option value="">+ add</option>${opts.map(o => `<option value="${o.id}">${I.code[o.id]} ${esc(o.name)}</option>`).join('')}</select></td>
+        <td class="pre">${pre.map(f => `<span class="cpchip">${I.code[f]}<button data-act="cpdel" data-l="${f}>${n.id}" title="Remove the link from ${esc(I.code[f] + ' ' + (byId.get(f)?.name || ''))}">✕</button></span>`).join('')}<input list="cpd-${s.id}" autocomplete="off" data-cpadd="${n.id}" placeholder="+ add (type a code or name)" aria-label="Add a predecessor"></td>
         <td>${esc(sc.es[n.id] || '—')}</td><td>${esc(sc.ef[n.id] || '—')}${done ? ' <span class="lv" style="margin:0">actual</span>' : ''}</td>
         <td class="${cr ? 'cpr' : ''}">${done || fl == null ? '' : fl === 0 ? '0 · critical' : fl + ' d'}</td></tr>`;
     }).join('')}</table>`;
@@ -1123,15 +1173,18 @@ function ganttSVG(rows, P, sc, o) {
   let months = '', grid = '';
   for (let d = o.t0; d < o.t1; d = addDays(d, 32).slice(0, 8) + '01') {
     const m = +d.slice(5, 7), q = m % 3 === 1, x = X(d);
-    grid += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${q ? '#d5d9e2' : '#eceef2'}"/>`;
+    grid += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${q ? '#c3c9d6' : '#dfe3ea'}"/>`;
     months += `<line x1="${x}" y1="${m === 1 ? 0 : 17}" x2="${x}" y2="${SCH_HDR}" stroke="#c5c9d3"/>`;
     if (o.px * 30 >= 36) months += `<text x="${x + 3}" y="29" font-size="10" fill="#475467">${new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })}</text>`;
     else if (q) months += `<text x="${x + 3}" y="29" font-size="10" fill="#475467">Q${(m + 2) / 3}</text>`;
     if (m === 1 || d === o.t0) months += `<text x="${x + 3}" y="13" font-size="11" font-weight="700" fill="#1f2a44">${d.slice(0, 4)}</text>`;
   }
-  let body = grid;
+  let body = '';
+  const si = o.sel ? rows.findIndex(r => r.a.id === o.sel) : -1;
+  if (si >= 0) body += `<rect x="0" y="${si * SCH_ROW}" width="${W}" height="${SCH_ROW}" fill="#dbe7ff"/>`; // the selected row, across the chart
+  body += grid;
   rows.forEach((r, i) => {
-    body += `<line x1="0" y1="${(i + 1) * SCH_ROW}" x2="${W}" y2="${(i + 1) * SCH_ROW}" stroke="#eef0f4"/>`;
+    body += `<line x1="0" y1="${(i + 1) * SCH_ROW}" x2="${W}" y2="${(i + 1) * SCH_ROW}" stroke="#d3d8e1"/>`;
   });
   if (o.today && o.today >= o.t0 && o.today < o.t1) body += `<line x1="${X(o.today)}" y1="0" x2="${X(o.today)}" y2="${H}" stroke="#e11d48" stroke-width="1.5"><title>Today</title></line>`;
   const span = d => ({ x1: X(d.start), x2: X(d.finish) + (d.ms ? 0 : o.px) });
@@ -1253,8 +1306,8 @@ function cardHTML(P, o, sc, onIds, today) {
   const on = onIds.includes(o.id), d = decideInfo(P, o, sc, today), t = riskTotals(o.risks), locked = isClosed(o), risk = o.kind === 'risk';
   const when = `<dd title="${esc(d.from)}" class="${d.flag === 'past' ? 'badc' : ''}" style="${d.flag === 'soon' ? 'color:#b45309;font-weight:600' : ''}">${d.date ? schDate(d.date) : '—'}${d.flag === 'past' ? (risk ? ' (passed: mitigated or realized?)' : ' (missed: check the days still count)') : d.flag === 'soon' ? ' (within 30 days)' : ''}${d.warn ? `<br><span class="badc">${esc(d.warn)}</span>` : ''}</dd>`;
   const clash = P.opps.filter(x => x !== o && onIds.includes(x.id) && oppConflict(P, x, o)).map(x => x.name);
-  return `<div class="opc ${risk ? 'risk' : ''} ${on ? 'on' : ''} ${o.status.replace(' ', '')}" data-act="${locked ? 'oppedit' : 'opptog'}" data-id="${esc(o.id)}" title="${locked ? 'Click to open' : 'Click to switch on or off, double-click to edit'}">
-    <div class="oph"><b>${risk ? '⚠ ' : ''}${esc(o.name)}</b>${locked ? `<span class="pill ${o.status === 'Approved' ? 'ac' : 'cl'}">${o.status}</span>` : `<button class="tog ${on ? 'on' : ''}" data-act="opptog" data-id="${esc(o.id)}">${on ? 'ON' : 'OFF'}</button>`}</div>
+  return `<div class="opc ${risk ? 'risk' : ''} ${on ? 'on' : ''} ${o.status.replace(' ', '')}" data-act="oppcard" data-id="${esc(o.id)}" title="${locked ? 'Double-click to open' : 'Click to switch on or off, double-click to open'}">
+    <div class="oph"><b>${risk ? '⚠ ' : ''}${esc(o.name)}</b>${locked ? `<span class="pill ${o.status === 'Approved' ? 'ac' : 'cl'}">${o.status}</span>` : `<button class="tog ${on ? 'on' : ''}">${on ? 'ON' : 'OFF'}</button>`}</div>
     <dl><dt>Status</dt><dd>${esc(o.status)}${o.decidedOn ? ` · ${schDate(o.decidedOn)}${o.decidedBy ? ' by ' + esc(o.decidedBy) : ''}` : ''}</dd>
     <dt>Owner</dt><dd>${esc(o.owner || '—')}</dd>
     <dt>${risk ? 'Expected by' : 'Decide by'}</dt>${when}
@@ -1271,7 +1324,7 @@ function compareBase(P, o) {
 }
 function compareCol(p, key, P, sc, today) {
   const o = schOpts(p), ids = setsOf()[key], base = compareBase(P, o), baseSc = base === P ? sc : planSchedule(base);
-  let set = setFor(o.mit ? asResidual(P) : P, ids, sc);
+  let set = setFor(P, ids, sc);
   if (base !== P) set = { ...set, gain: planGain(planCalendar(P.holidays), baseSc, set.sc, set.plan) }; // the figures are against what the chart shows
   const w = whatIf(base, baseSc, set), rows = planRows(w.view, o), range = ganttRange([baseSc, set.sc], today);
   const avail = (main.clientWidth || 1200) / cols() / 2 - 250, px = Math.max(1, Math.min(6, avail / ((Date.parse(range.t1) - Date.parse(range.t0)) / 864e5)));
@@ -1314,18 +1367,15 @@ function schBaseHTML(p, P) {
 function schHTML(p) {
   const P = { ...emptyPlan(), ...plan() }, o = schOpts(p), sc = planSchedule(P), today = localDay(), cmp = o.view === 'cmp', baseView = o.view === 'base', msView = o.view === 'ms', key = o.set || 'a';
   if (p.act && !P.acts.some(a => a.id === p.act)) p.act = null;
-  const zo = zoomOpts(p), flags = Object.keys(sc.issues).length, pxOf = r => { const days = (Date.parse(r.t1) - Date.parse(r.t0)) / 864e5; // fit: the whole range in the width left after the row list and the side bar
-    const z = zoomOpts(p);
-    return z.pxv || (z.zoom === 'f' ? Math.max(0.3, Math.min(12, ((main.clientWidth || 1200) / cols() - 430 - 290 - 40) / days)) : SCH_PX[z.zoom || 'm']); };
+  const zo = zoomOpts(p), flags = Object.keys(sc.issues).length, pxOf = () => zoomOpts(p).pxv || SCH_PX.m;
   const btn = (act, v, label, on) => `<button data-act="${act}" data-v="${v}" class="${on ? 'on' : ''}">${label}</button>`;
   let tools = `<div class="tb">${cmp ? (P.baselines.length ? `<span>Compare with ${btn('schvs', '', 'Working schedule', !o.vsBase)}${btn('schvs', '1', 'Official baseline', o.vsBase)}</span>` : '<span class="lv" style="margin:0">Grey: working schedule · green: what-if</span>')
       : `<button data-act="schadd" data-v="bar">+ Activity</button><button data-act="schadd" data-v="ms">+ Milestone</button>
     <button data-act="schedit" ${p.act ? '' : 'disabled'}>Edit</button><button data-act="schcopy" title="Copy the selected row and the rows under it (Ctrl/Cmd+C)" ${p.act ? '' : 'disabled'}>Copy</button><button data-act="schpaste" title="Paste after the selected row (Ctrl/Cmd+V)" ${schClip ? '' : 'disabled'}>Paste</button><button data-act="schin" title="Indent: put under the row above" ${p.act ? '' : 'disabled'}>→</button><button data-act="schout" title="Outdent" ${p.act ? '' : 'disabled'}>←</button>`}
     <span>${btn('schlv', '1', 'Level 1', o.lv1)}${btn('schlv', '2', 'Level 1 + 2', !o.lv1)}</span>
-    ${cmp ? '' : `<span title="Mouse wheel over the chart zooms too">${btn('schzoom', 'm', 'Month', !zo.pxv && (zo.zoom || 'm') === 'm')}${btn('schzoom', 'q', 'Quarter', !zo.pxv && zo.zoom === 'q')}${btn('schzoom', 'f', 'Fit', !zo.pxv && zo.zoom === 'f')}</span>${S.panes[1] === p ? btn('schlink', '', 'Match zoom', o.linked).replace('<button', '<button title="Use the first view\'s zoom and move both views together"') : ''}`}
-    ${openOpps(P).some(x => x.residual && !isClosed(x)) ? `<span title="What switched-on risks do to the schedule">Risks: ${btn('schmit', '', 'Unmitigated', !o.mit)}${btn('schmit', '1', 'After mitigation', o.mit)}</span>` : ''}
+    ${cmp ? '' : `<span title="Mouse wheel over the chart zooms too">${zo.pxv ? btn('schzoom', 'm', 'Reset zoom', false) : ''}</span>${S.panes[1] === p ? btn('schlink', '', 'Match zoom', o.linked).replace('<button', '<button title="Use the first view\'s zoom and move both views together"') : ''}`}
     ${cmp ? '' : `<select data-sch="cpto" title="Highlight in red the rows and ties that decide this milestone's date">${[['', 'Critical path to…'], ...P.acts.filter(a => a.kind === 'ms').map(a => [a.id, a.name || '(unnamed)'])].map(([v, l]) => `<option value="${esc(v)}" ${v === (o.cpto || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><!--cp-->`}
-    <button data-act="schties">${o.noties ? 'Show ties' : 'Hide ties'}</button><button data-act="schhol">Holidays (${P.holidays.length})</button>
+    <button data-act="schties">${o.noties ? 'Show ties' : 'Hide ties'}</button>
     ${flags ? `<span class="clash" title="Rows marked ⚠ draw no bar">${flags} row(s) need attention</span>` : ''}
     <span class="fin">${sc.finish ? 'Completion: ' + schDate(sc.finish) : ''}</span></div>`;
   const foot = `<div class="schfoot">${btn('schview', 'tl', 'Timeline', !cmp && !baseView && !msView)}${btn('schview', 'ms', 'Milestones', msView)}${btn('schview', 'cmp', 'Compare', cmp)}${btn('schview', 'base', `Baseline${planPending(P).length ? ` (${planPending(P).length})` : ''}`, baseView)}</div>`;
@@ -1334,7 +1384,7 @@ function schHTML(p) {
   let body;
   if (cmp) body = compareCol(p, 'a', P, sc, today) + compareCol(p, 'b', P, sc, today);
   else {
-    const ids = setsOf()[key], set = setFor(o.mit ? asResidual(P) : P, ids, sc), w = whatIf(P, sc, set), on = set.on.length > 0;
+    const ids = setsOf()[key], set = setFor(P, ids, sc), w = whatIf(P, sc, set), on = set.on.length > 0;
     const view = on ? w.view : P, vsc = on ? set.sc : sc, rows = planRows(view, o);
     const rng = ganttRange(on ? [sc, vsc] : [sc], today), px = o.pxcur = pxOf(rng);
     const crit = o.cpto && vsc.dates[o.cpto] ? criticalTo(view, vsc, o.cpto) : null;
@@ -1474,15 +1524,19 @@ function saveDropCard() {
   dropDraft = null; commit();
 }
 // ---- Settings: project (holidays, project start per system, status date) and system (dark mode) ----
+let setDark0 = false; // dark mode when Settings opened: Cancel puts it back
 function openSettings() {
   const fin = x => x.nodes.filter(n => n.t === 'd').map(finishOf).filter(Boolean).sort().at(-1) || '';
+  setDark0 = !!document.documentElement?.classList.contains('dark');
   $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">Settings</h3>
-    <h4 style="margin:8px 0 4px">Project</h4>
+    <div class="seg settabs"><button type="button" data-act="settab" data-v="project" class="on">Project</button><button type="button" data-act="settab" data-v="system">System</button></div>
+    <div data-setpanel="project">
     <table class="mstable"><tr><th>System<th>Project start<th>Finish (worked out)</tr>${S.systems.map(x => `<tr><td>${esc(x.name)}<td><input type="date" data-setstart="${x.id}" value="${esc(x.cp?.start)}"><td>${fin(x) ? esc(fin(x)) : '<span class="lv">no dates yet</span>'}`).join('')}</table>
     <label>Status date <input type="date" id="setstatus" value="${esc(S.guide?.statusDate)}" max="${localDay()}"></label>
     <p class="lv" style="margin:6px 0 0">Schedule logic: working days are Monday to Friday, less the holidays below. A deliverable with a duration gets its dates from the project start and its links; a Complete one keeps its dates.</p>
-    <label>Holidays (one per line: date, then a name)<textarea id="hols" rows="7" placeholder="2027-01-01 New Year">${esc(plan().holidays.map(x => `${x.date} ${x.name || ''}`.trim()).join('\n'))}</textarea></label>
-    <h4 style="margin:8px 0 4px">System</h4><button type="button" id="dk" title="Toggle dark mode">Dark mode</button>`;
+    <label>Holidays (one per line: date, then a name)<textarea id="hols" rows="7" placeholder="2027-01-01 New Year">${esc(plan().holidays.map(x => `${x.date} ${x.name || ''}`.trim()).join('\n'))}</textarea></label></div>
+    <div data-setpanel="system" hidden><p class="lv" style="margin:0 0 6px">This computer.</p><button type="button" id="dk" title="Toggle dark mode">Dark mode</button></div>
+    <p class="lv" style="margin:8px 0 0">Changes save when you close this window (click outside it, or Save). Cancel throws them away.</p>`;
   card.dataset.kind = 'set'; card.returnValue = ''; card.showModal();
 }
 function saveSettings() {
@@ -1519,10 +1573,10 @@ document.addEventListener('click', e => { // buttons inside the activity card
 const PAPER = { letter: { w: 11, h: 8.5, name: '8.5 x 11' }, tabloid: { w: 17, h: 11, name: '11 x 17' } };
 function pdfHTML(P, o, today) {
   const paper = PAPER[o.paper] || PAPER.letter, W = Math.floor((paper.w - .8) * 96), H = Math.floor((paper.h - .8) * 96);
-  const sc = planSchedule(P), sets = { a: [], b: [], ...(P.sets || {}) }, Q = o.mit ? asResidual(P) : P, card = q => P.opps.find(x => x.id === q.id);
+  const sc = planSchedule(P), sets = { a: [], b: [], ...(P.sets || {}) }, Q = P, card = q => P.opps.find(x => x.id === q.id);
   const picks = [...(o.base ? [{ key: 'base', title: 'Base schedule', plan: P, sc, on: [] }] : []),
     ...['a', 'b'].filter(k => o[k]).map(k => { const set = oppSet(Q, sets[k], sc), w = whatIf(P, sc, set);
-      return { key: k, title: `What-if Set ${k.toUpperCase()}${o.mit ? ' (risks after mitigation)' : ''}`, plan: w.view, sc: set.sc, on: set.on, set, hi: w.hi, late: w.late, gone: w.gone }; })];
+      return { key: k, title: `What-if Set ${k.toUpperCase()}`, plan: w.view, sc: set.sc, on: set.on, set, hi: w.hi, late: w.late, gone: w.gone }; })];
   const included = x => (x.key === 'base' ? 'No cards' : x.on.length ? x.on.map(q => (q.kind === 'risk' ? 'Risk: ' : '') + q.name).join(', ') : 'No cards switched on');
   const head = (x, page) => `<div class="ph"><b>Level 1 and 2 schedule: ${esc(x ? x.title : 'Summary')}</b><span>Printed ${schDate(today)}${page ? ` · page ${page}` : ''}</span></div>
     ${x ? `<div class="inc">Cards: ${esc(included(x))}</div>
@@ -1857,10 +1911,10 @@ function fvPng() {
     x.fillText(fit(`${personName(s, n.manager) || 'no owner'} · ${cr ? 'Critical' : 'Not critical'}`, 184), bx + 8, by + 56); });
   return io.exportCsv(`${s.name} flow.png`, c.toDataURL('image/png'));
 }
-function fvHTML(p, s) {
+function fvHTML(p, s, lead = '') { // the Flow view of the Deliverables tab; lead = the view buttons
   const I = info(s.nodes), D = dfs(I).filter(n => n.t === 'd'), sc = schedule(s), tg = p.fvT || '';
   const ids = tg.startsWith('m:') ? D.filter(n => n.ms === tg.slice(2)).map(n => n.id) : tg.startsWith('d:') ? [tg.slice(2)] : [];
-  const bar = `<div class="tb" style="border:0;padding:0 0 8px"><label>Target <select data-ov="fvT"><option value="">(pick one)</option>${S.milestones.map(m => `<option value="m:${m.id}" ${tg === 'm:' + m.id ? 'selected' : ''}>Milestone: ${esc(m.name)}</option>`).join('')}${D.map(n => `<option value="d:${n.id}" ${tg === 'd:' + n.id ? 'selected' : ''}>${I.code[n.id]} ${esc(n.name)}</option>`).join('')}</select></label>
+  const bar = `<div class="tb" style="border:0;padding:0 0 8px">${lead}<label>Target <select data-ov="fvT"><option value="">(pick one)</option>${S.milestones.map(m => `<option value="m:${m.id}" ${tg === 'm:' + m.id ? 'selected' : ''}>Milestone: ${esc(m.name)}</option>`).join('')}${D.map(n => `<option value="d:${n.id}" ${tg === 'd:' + n.id ? 'selected' : ''}>${I.code[n.id]} ${esc(n.name)}</option>`).join('')}</select></label>
     <label>From <input type="date" data-ov="fvFrom" value="${esc(p.fvFrom)}"></label><label>To <input type="date" data-ov="fvTo" value="${esc(p.fvTo)}"></label>
     <button data-act="fvpng">Save PNG</button><span class="lv">Planned dates. Red outline = critical path.</span></div>`;
   if (!ids.length) return `<div class="pb">${bar}<p class="empty">Pick a milestone or deliverable to see everything that feeds it.</p></div>`;
@@ -1868,29 +1922,29 @@ function fvHTML(p, s) {
   const rowIn = {}, pos = {}; shown.sort((a, b) => f.col[a] - f.col[b] || I.code[a].localeCompare(I.code[b], undefined, { numeric: true })).forEach(id => { const c = f.col[id]; rowIn[c] = (rowIn[c] || 0) + 1; pos[id] = [c * 250 + 10, (rowIn[c] - 1) * 92 + 10]; });
   const W = (Math.max(...shown.map(id => f.col[id]), 0) + 1) * 250 + 20, H = Math.max(...Object.values(rowIn), 1) * 92 + 20;
   fvLast = { s, shown, pos, f, sc, I, W, H };
-  const edges = f.links.filter(([a, b]) => pos[a] && pos[b]).map(([a, b]) => { const [x1, y1] = pos[a], [x2, y2] = pos[b]; return `<path d="M${x1 + 200} ${y1 + 39}C${x1 + 225} ${y1 + 39} ${x2 - 25} ${y2 + 39} ${x2} ${y2 + 39}" fill="none" stroke="var(--k21)"/>`; }).join('');
+  const edges = f.links.filter(([a, b]) => pos[a] && pos[b]).map(([a, b]) => { const [x1, y1] = pos[a], [x2, y2] = pos[b]; const hot = p.fvsel === a || p.fvsel === b; return `<path d="M${x1 + 200} ${y1 + 39}C${x1 + 225} ${y1 + 39} ${x2 - 25} ${y2 + 39} ${x2} ${y2 + 39}" fill="none" stroke="${hot ? 'var(--k13)' : 'var(--k21)'}" stroke-width="${hot ? 2.5 : 1}"/>`; }).join('');
+  const cols = Array.from({ length: Math.max(...shown.map(id => f.col[id]), 0) + 1 }, (_, c) => `<line x1="${c * 250 + 5}" y1="0" x2="${c * 250 + 5}" y2="${H}" stroke="var(--k7)" stroke-dasharray="3 3"/>`).join(''); // one guide per step of the chain
+  const rowsL = Array.from({ length: Math.max(...Object.values(rowIn), 1) + 1 }, (_, r) => `<line x1="0" y1="${r * 92 + 5}" x2="${W}" y2="${r * 92 + 5}" stroke="var(--k8)"/>`).join('');
   const boxes = shown.map(id => { const n = s.nodes.find(x => x.id === id), cr = sc.crit.has(id);
-    return `<div class="nd fb del ${cr ? 'cr' : ''}" data-act="ovcard" data-kind="node" data-sys="${s.id}" data-id="${id}" style="left:${pos[id][0]}px;top:${pos[id][1]}px"><span><b class="code">${I.code[id]}</b> ${esc(n.name)}</span>
+    return `<div class="nd fb del ${cr ? 'cr' : ''} ${p.fvsel === id ? 'fsel' : ''}" data-act="fvsel" data-sys="${s.id}" data-id="${id}" title="Click to highlight, double-click to open the card" style=""left:${pos[id][0]}px;top:${pos[id][1]}px"><span><b class="code">${I.code[id]}</b> ${esc(n.name)}</span>
       <small>${esc(sc.es[id] || '—')} to ${esc(sc.ef[id] || '—')} · ${n.dur ? esc(n.dur) + ' d' : '— d'}</small><small>${esc(personName(s, n.manager) || 'no owner')} · ${cr ? 'Critical' : 'Not critical'}</small></div>`; }).join('');
-  return `<div class="pb">${bar}<div class="map" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}">${edges}</svg>${boxes}</div></div>`;
+  return `<div class="pb">${bar}<div class="map" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}">${rowsL}${cols}${edges}</svg>${boxes}</div></div>`;
 }
 const byIdName = (s, id) => s.nodes.find(n => n.id === id)?.name || '';
 
 function paneHTML(p) {
   const s = sysOf(p); p.sys = s.id;
   if (p.sel && !s.nodes.some(n => n.id === p.sel)) p.sel = null;
+  if (S.tab === 'wbs' && p.focusBack && p.sel && p.sel !== p.focusId) { p.focusId = p.sel; applyFocus(p, s); } // in Focus, clicking another item moves the focus to it
   if (S.tab === 'sch') return schHTML(p);
-  const sysBar = S.tab === 'wbs' ? `<div class="ph"><select data-act="sys">${S.systems.map(x => `<option value="${x.id}" ${x.id === s.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-    <button data-act="newsys">+ System</button><button data-act="rensys">Rename</button><button data-act="delsys">Delete</button><span class="rev">Rev ${s.baselines.length + 1}</span></div>`
-    : S.tab === 'ov' || S.tab === 'base' ? '' // the system is chosen on the WBS tab only (the Overview has its own system filter)
-    : `<div class="ph"><span class="lv">System: <b>${esc(s.name)}</b> (change it on the WBS tab)</span><span class="rev">Rev ${s.baselines.length + 1}</span></div>`;
-  return `${sysBar}
-    ${{ ov: ovHTML, wbs: wbsHTML, base: baseHTML, del: delHTML, ms: msHTML, ct: ctHTML, rs: rsHTML, if: ifHTML, cp: cpHTML, fv: fvHTML }[S.tab](p, s)}`;
+  return `${{ ov: ovHTML, wbs: wbsHTML, base: baseHTML, del: delHTML, ms: msHTML, ct: ctHTML, rs: rsHTML, if: ifHTML, cp: cpHTML }[S.tab](p, s)}`;
 }
 
 // Guide side bar. Whether it is open is a per-computer convenience; skipped steps are project data (S.guide.skip).
-let guideOpen = false, guideSel = null, guideMode = 'new';
-try { guideOpen = localStorage.getItem('pmcl.guide') === '1'; guideMode = localStorage.getItem('pmcl.guideMode') || 'new'; } catch {}
+let guideOpen = false, guideSel = null, guideMode = 'new', guideMin = {}; // guideMin: the check-list sections folded to their heading (per computer, like the side bar itself)
+try { guideOpen = localStorage.getItem('pmcl.guide') === '1'; guideMode = localStorage.getItem('pmcl.guideMode') || 'new'; guideMin = JSON.parse(localStorage.getItem('pmcl.guideMin') || '{}'); } catch {}
+const guideFold = (mode, id) => `${mode}.${id}`, saveFold = () => { try { localStorage.setItem('pmcl.guideMin', JSON.stringify(guideMin)); } catch {} };
+const foldHead = (mode, id, title, extra = '') => `<div class="dh"><h4 class="fold" data-act="gmin" data-id="${guideFold(mode, id)}" title="${guideMin[guideFold(mode, id)] ? 'Show' : 'Minimize'}">${guideMin[guideFold(mode, id)] ? '▸' : '▾'} ${title}</h4>${extra}</div>`;
 function setGuideMode(m) { guideMode = m; try { localStorage.setItem('pmcl.guideMode', m); } catch {} }
 const GUIDE_MODES = [['new', 'New project'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']];
 const CHECKS = { daily: { log: 'log', title: 'daily check', done: 'Today is done', finish: 'today’s', label: d => shortDay(d) },
@@ -1905,7 +1959,8 @@ function checkHTML(mode) {
   const open = groups.reduce((n, x) => n + x.items.length, 0), checked = groups.filter(x => !x.items.length || seen[x.id]).length;
   const when = d => { const n = Math.round((Date.parse(today) - Date.parse(d)) / 864e5); return n > 0 ? `<b>${n} day${n === 1 ? '' : 's'} late</b>` : n ? `due ${shortDay(d)}` : '<b>due today</b>'; };
   const rows = groups.map(x => {
-    const head = `<div class="dh"><h4>${x.title}${x.items.length ? ` (${x.items.length})` : ''}</h4>${x.items.length ? `<button data-act="gseen" data-id="${x.id}">${seen[x.id] ? '✓ Checked' : 'Mark checked'}</button>` : ''}</div>`;
+    const head = foldHead(mode, x.id, `${x.title}${x.items.length ? ` (${x.items.length})` : ''}`, x.items.length ? `<button data-act="gseen" data-id="${x.id}">${seen[x.id] ? '✓ Checked' : 'Mark checked'}</button>` : '');
+    if (guideMin[guideFold(mode, x.id)]) return head;
     return head + (x.id === 'bases' && x.items.length ? '<div class="lv" style="margin:0 0 4px">The baseline stays your target until you choose to approve a new one.</div>' : '') + (x.items.map(i => {
       const kind = i.kind || x.id, data = `data-kind="${kind}" data-id="${i.id}" data-sys="${i.sys || ''}" data-sub="${i.sub || ''}"`;
       const sub = [i.date ? when(i.date) : '', ...[i.note, i.where, i.who].filter(Boolean).map(esc)].filter(Boolean).join(' · ');
@@ -1913,22 +1968,23 @@ function checkHTML(mode) {
     }).join('') || '<div class="none">✓ Nothing due</div>');
   }).join('');
   const past = Object.keys(log).filter(d => log[d].done).sort().reverse().slice(0, 7);
-  return guideFrame(`Guide: ${M.title}`, `${mode === 'daily' ? '' : statusDateHTML(today)}<div class="gsum">${M.label(key)} · ${open} open item${open === 1 ? '' : 's'} · ${checked} of ${groups.length} groups checked<div class="gbar"><i style="width:${Math.round(100 * checked / groups.length)}%"></i></div></div>
-    <div class="gbody">${rows}${mode === 'monthly' ? reportNotesHTML() : ''}
+  return guideFrame(`Guide: ${M.title}`, `${mode === 'daily' ? '' : statusDateHTML(today)}<div class="gsum">${M.label(key)} · ${open} open item${open === 1 ? '' : 's'} · ${checked} of ${groups.length} groups checked<div class="gbar"><i style="width:${Math.round(100 * checked / groups.length)}%"></i></div>
+      <div class="gmm"><button data-act="gminall" data-v="1">Minimize all</button><button data-act="gminall" data-v="">Show all</button></div></div>
+    <div class="gbody">${rows}${mode === 'monthly' ? reportNotesHTML(mode) : ''}
     <div class="gbtn"><button data-act="gday" ${checked === groups.length && !t.done ? '' : 'disabled'}>${t.done ? `✓ ${M.done}` : `Finish ${M.finish} check`}</button><button data-act="gpdf">Status report PDF</button></div>
-    <h4>History</h4>${past.map(d => `<div class="di"><span>${M.label(d)}</span><span class="lv">${esc(log[d].open || '0')} left open</span></div>`).join('') || '<div class="lv" style="margin:0">No checks finished yet.</div>'}</div>`);
+    ${foldHead(mode, 'history', 'History')}${guideMin[guideFold(mode, 'history')] ? '' : past.map(d => `<div class="di"><span>${M.label(d)}</span><span class="lv">${esc(log[d].open || '0')} left open</span></div>`).join('') || '<div class="lv" style="margin:0">No checks finished yet.</div>'}</div>`);
 }
 function statusDateHTML(today) {
   const set = S.guide?.statusDate, date = statusDateOf(S, today), age = Math.round((Date.parse(today) - Date.parse(date)) / 864e5);
   return `<div class="sdate"><label>Status date <input type="date" data-gdate value="${date}" max="${today}"></label>${set ? '<button data-act="gtoday">Use today</button>' : ''}${age > 7 ? `<span class="warn">${age} days old: update it when you record progress.</span>` : ''}</div>`;
 }
 // What the status report needs in your words: a summary, and why each key date or piece of scope moved
-function reportNotesHTML() {
-  const g = S.guide || {}, changes = keyChanges(S);
-  return `<div class="dh"><h4>Summary for the report</h4>${g.summaryDate ? `<span class="lv">written ${shortDay(g.summaryDate)}</span>` : ''}</div>
-    <textarea data-gsum rows="4" placeholder="Where the project stands, in a few sentences">${esc(g.summary || '')}</textarea>
-    <div class="dh"><h4>Reasons for changes${changes.length ? ` (${changes.filter(c => g.reasons?.[c.key]?.was === c.what).length} of ${changes.length})` : ''}</h4></div>
-    ${changes.map(c => { const r = g.reasons?.[c.key]; return `<div class="why">${esc(c.name)}<small>${esc(c.where)} · ${esc(c.what)}${r && r.was !== c.what ? ' · <b>moved again</b>' : ''}</small><input data-greason="${c.key}" data-was="${esc(c.what)}" value="${esc(r?.text || '')}" placeholder="Why?"></div>`; }).join('') || '<div class="none">✓ Nothing has moved since the baselines</div>'}`;
+function reportNotesHTML(mode = 'monthly') {
+  const g = S.guide || {}, changes = keyChanges(S), m1 = guideMin[guideFold(mode, 'summary')], m2 = guideMin[guideFold(mode, 'reasons')];
+  return `${foldHead(mode, 'summary', 'Summary for the report', g.summaryDate ? `<span class="lv">written ${shortDay(g.summaryDate)}</span>` : '')}
+    ${m1 ? '' : `<textarea data-gsum rows="4" placeholder="Where the project stands, in a few sentences">${esc(g.summary || '')}</textarea>`}
+    ${foldHead(mode, 'reasons', `Reasons for changes${changes.length ? ` (${changes.filter(c => g.reasons?.[c.key]?.was === c.what).length} of ${changes.length})` : ''}`)}
+    ${m2 ? '' : changes.map(c => { const r = g.reasons?.[c.key]; return `<div class="why">${esc(c.name)}<small>${esc(c.where)} · ${esc(c.what)}${r && r.was !== c.what ? ' · <b>moved again</b>' : ''}</small><input data-greason="${c.key}" data-was="${esc(c.what)}" value="${esc(r?.text || '')}" placeholder="Why?"></div>`; }).join('') || '<div class="none">✓ Nothing has moved since the baselines</div>'}`;
 }
 // This period's entry in the check history (kept with the project data); only the last 400 entries of each list are kept
 function periodEntry(mode) {
@@ -2011,13 +2067,21 @@ function renderGuide() {
 
 $('#guide').addEventListener('transitionend', e => { if (e.propertyName === 'width') render(); }); // the panes measure the width that is left
 const cols = () => (S.tab === 'ov' || S.panes[0]?.stackV ? 1 : S.panes.length); // panes across the page
+// The system bar at the bottom of every page: one group per view (the Overview has one view), each choosing the system that view shows
+function sysBarHTML() {
+  const ps = S.panes.slice(0, S.tab === 'ov' ? 1 : S.panes.length), two = ps.length > 1;
+  $('#sysbar').innerHTML = ps.map((p, i) => { const s = sysOf(p);
+    return `<span class="sb" data-pane="${i}"><b>${two ? (S.panes[0].stackV ? ['Top', 'Bottom'][i] : ['Left', 'Right'][i]) + ' system' : 'System'}</b><select data-act="sys" aria-label="System">${S.systems.map(x => `<option value="${x.id}" ${x.id === s.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+      <button data-act="newsys">+ System</button><button data-act="rensys">Rename</button><button data-act="delsys">Delete</button><span class="rev">Rev ${s.baselines.length + 1}</span></span>`; }).join('');
+}
 let lastTab;
 function render() {
-  renderGuide(); // first: the panes measure the width that is left
+  renderDetail(); renderGuide(); // first: the panes measure the width that is left
   const sc = lastTab === S.tab ? [...document.querySelectorAll('.wrap,.schw')].map(w => [w.scrollTop, w.scrollLeft]) : [];
   lastTab = S.tab;
   main.innerHTML = S.panes.slice(0, S.tab === 'ov' ? 1 : S.panes.length).map((p, i) => `<section class="pane" data-pane="${i}">${paneHTML(p)}</section>`).join(''); // the Overview is always one view
   document.querySelectorAll('.wrap,.schw').forEach((w, i) => sc[i] && (w.scrollTop = sc[i][0], w.scrollLeft = sc[i][1]));
+  sysBarHTML();
   document.querySelectorAll('header [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.tab));
   $('#filepdf').hidden = S.tab !== 'sch'; // File > Export schedule PDF is for the Schedule tab
   document.querySelectorAll('[data-act=split],[data-act=stackv]').forEach(b => { b.hidden = S.tab === 'ov'; });
@@ -2028,6 +2092,68 @@ function render() {
   else if (!holdGuide) main.querySelector(`[data-pane="${S.fp || 0}"] .wrap`)?.focus({ preventScroll: true }); // a Guide field being left keeps the focus where it went
   S.panes.forEach((p, i) => { if (p.sel !== p._seen) { main.querySelector(`[data-pane="${i}"] .sel`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); p._seen = p.sel; } });
 }
+
+
+// ---- Details side bar: a click on a deliverable, WBS element, schedule row or card opens its metadata on the right (read-only; Edit opens the card) ----
+let detail = null; // { sys, id } a WBS element or deliverable | { act } a Schedule row | { opp } a risk or opportunity card
+const DET_ACTS = { sel: 'node', card: 'node', cpsel: 'node', fvsel: 'node', schsel: 'act', schbar: 'act', oppcard: 'opp' };
+function detailClick(a) { // true when the click was the bar's own button
+  const act = a.dataset.act;
+  if (act === 'detclose') { detail = null; renderDetail(); return true; }
+  if (act === 'detedit') { const q = S.panes[S.fp || 0] || S.panes[0]; if (detail?.opp) openOppCard(detail.opp); else if (detail?.act) openActCard(detail.act); else { const s = S.systems.find(x => x.id === detail?.sys), n = s?.nodes.find(x => x.id === detail.id); if (n) openCard(q, n, s); } return true; }
+  const kind = DET_ACTS[act]; if (!kind || !a.dataset.id || (act === 'sel' && S.tab !== 'wbs')) return false;
+  const pe = a.closest('[data-pane]'), p = pe && S.panes[+pe.dataset.pane];
+  detail = kind === 'node' ? { sys: a.dataset.sys || (p && sysOf(p).id), id: a.dataset.id } : kind === 'act' ? { act: a.dataset.id } : { opp: a.dataset.id };
+  renderDetail(); return false; // the click still does what it did
+}
+const kv = (l, v) => (v === undefined || v === null || v === '' ? '' : `<dt>${l}</dt><dd>${v}</dd>`);
+const dl2 = rows => { const r = rows.join(''); return r ? `<dl>${r}</dl>` : ''; };
+const mny = v => (v === undefined || v === null || v === '' ? '' : money(+v));
+function nodeDetail(s, n) {
+  const I = info(s.nodes), byId = Object.fromEntries(s.nodes.map(x => [x.id, x])), path = []; for (let q = byId[n.p]; q; q = byId[q.p]) path.unshift(`${I.code[q.id]} ${q.name}`);
+  const nm = id => { const x = byId[id]; return x ? esc(`${I.code[id]} ${x.name}`) : esc(id); }, links = (s.cp?.links || []);
+  const under = new Set(); for (let q = n; q; q = byId[q.p]) under.add(q.id);
+  const cons = (s.contracts || []).filter(c => (c.wbs || []).some(w => under.has(w)) || (c.items || []).some(i => (i.links || []).includes(n.id)));
+  const hands = (s.handoffs || []).filter(x => (x.links || []).includes(n.id));
+  const kids = n.t === 'w' ? s.nodes.filter(x => x.p === n.id) : [];
+  const who = k => n[k] && esc(personName(s, n[k]));
+  const m = S.milestones.find(x => x.id === n.ms);
+  return `<div class="gh"><span>${esc(n.name)}</span><span><button data-act="detedit">Edit</button> <button data-act="detclose" title="Close" aria-label="Close the details">×</button></span></div><div class="dbody">
+    <h4>${n.t === 'w' ? 'WBS element' : 'Deliverable'}</h4>${dl2([kv('Code', I.code[n.id]), kv('Level', 'L' + I.lvl[n.id]), kv('System', esc(s.name)), kv('Path', esc(path.join(' › ')) || '(system root)'), kv('Status', n.t === 'd' ? esc(statusOf(n)) : ''), kv('Milestone', m && esc(m.name)), kv('P6 ID', n.p6id && esc(n.p6id)), kv('Updated', n.updated && esc(n.updated.slice(0, 10)))])}
+    <h4>People</h4>${dl2([kv('CAM', who('cam')), kv('Manager', who('manager')), kv('Preparer', who('preparer')), kv('Reviewer', who('reviewer')), kv('Approver', who('approver'))]) || '<small class="lv">None set.</small>'}
+    ${n.t === 'd' ? `<h4>Dates</h4>${dl2([kv('Duration', n.dur && esc(n.dur) + ' working days'), ...CARD_DATES.map(([k, l]) => kv(l, n[k] && esc(n[k])))]) || '<small class="lv">None set.</small>'}` : `<h4>Contains</h4>${dl2([kv('Elements', kids.filter(x => x.t === 'w').length || ''), kv('Deliverables', kids.filter(x => x.t === 'd').length || '')]) || '<small class="lv">Nothing yet.</small>'}`}
+    ${n.t === 'd' ? `<h4>Logic</h4>${dl2([kv('Predecessors', links.filter(l => l[1] === n.id).map(l => nm(l[0])).join('<br>')), kv('Successors', links.filter(l => l[0] === n.id).map(l => nm(l[1])).join('<br>'))]) || '<small class="lv">No links.</small>'}` : ''}
+    ${cons.length ? `<h4>Contracts</h4>${dl2(cons.map(c => kv(esc(c.number || 'Contract'), esc(c.name || '') + (c.vendor ? ' · ' + esc(c.vendor) : ''))))}` : ''}
+    ${hands.length ? `<h4>Interfaces</h4>${dl2(hands.map(x => kv(x.need ? esc(x.need) : 'Interface', esc(x.name || ''))))}` : ''}
+    ${n.note ? `<h4>Notes</h4><div style="white-space:pre-wrap">${esc(n.note)}</div>` : ''}</div>`;
+}
+function actDetail(a) {
+  const P = plan(), sc = planSchedule({ ...emptyPlan(), ...P }), d = sc.dates?.[a.id] || {}, sy = S.systems.find(x => x.id === a.systemId), pa = P.acts.find(x => x.id === a.p);
+  return `<div class="gh"><span>${esc(a.name)}</span><span><button data-act="detedit">Edit</button> <button data-act="detclose" title="Close" aria-label="Close the details">×</button></span></div><div class="dbody">
+    <h4>${a.kind === 'ms' ? 'Milestone' : 'Schedule bar'}</h4>${dl2([kv('Part of', pa && esc(pa.name)), kv('System', sy && esc(sy.name)), kv('Start', d.start && esc(d.start)), kv('Finish', d.finish && esc(d.finish)), kv('Duration', a.dur && esc(a.dur) + ' working days'), kv('Typed start', a.start && esc(a.start)), kv('Typed finish', a.finish && esc(a.finish)),
+      kv('Ahead of it', P.ties.filter(t => t.to === a.id).map(t => esc(P.acts.find(x => x.id === t.from)?.name || '') + ` (${t.type}${t.lag ? ' ' + (t.lag > 0 ? '+' : '') + t.lag : ''})`).join('<br>')), kv('After it', P.ties.filter(t => t.from === a.id).map(t => esc(P.acts.find(x => x.id === t.to)?.name || '')).join('<br>'))])}</div>`;
+}
+function oppDetail(o) {
+  const risk = o.kind === 'risk';
+  return `<div class="gh"><span>${esc(o.name)}</span><span><button data-act="detedit">Edit</button> <button data-act="detclose" title="Close" aria-label="Close the details">×</button></span></div><div class="dbody">
+    <h4>${risk ? 'Risk' : 'Opportunity'}</h4>${dl2([kv('Status', esc(o.status)), kv('Owner', o.owner && esc(o.owner)), kv(risk ? 'Likelihood' : 'Cost', risk ? (o.likelihoodPct != null && o.likelihoodPct !== '' ? o.likelihoodPct + '%' : '') : mny(o.cost)), risk ? kv('Cost if realized', o.costLow || o.costHigh ? mny(o.costLow) + ' to ' + mny(o.costHigh) : '') : kv('Cost note', o.costNote && esc(o.costNote)),
+      kv(risk ? 'Expected by' : 'Decide by', o.decideBy && esc(o.decideBy)), kv('Decided on', o.decidedOn && esc(o.decidedOn)), kv('Scope', o.scope && esc(o.scope)), kv('Schedule changes', (o.changes || []).length || ''), kv(risk ? 'Actions' : 'Risks', ((risk ? o.actions : o.risks) || []).length || '')])}
+    ${o.desc ? `<h4>Description</h4><div style="white-space:pre-wrap">${esc(o.desc)}</div>` : ''}</div>`;
+}
+function renderDetail() {
+  const el = $('#detail'); if (!el) return;
+  let html = '';
+  if (detail?.opp) { const o = plan().opps.find(x => x.id === detail.opp); if (o) html = oppDetail(o); }
+  else if (detail?.act) { const a = plan().acts.find(x => x.id === detail.act); if (a) html = actDetail(a); }
+  else if (detail) { const s = S.systems.find(x => x.id === detail.sys), n = s?.nodes.find(x => x.id === detail.id); if (n) html = nodeDetail(s, n); }
+  if (!html) detail = null; // what it showed is gone
+  el.classList.toggle('closed', !html);
+  if (html) { // a redraw of the same item keeps the scroll; another item starts at the top
+    const key = JSON.stringify(detail), at = el.dataset.key === key ? el.querySelector('.dbody')?.scrollTop || 0 : 0;
+    el.innerHTML = html; el.dataset.key = key; const b = el.querySelector('.dbody'); if (b) b.scrollTop = at;
+  }
+}
+$('#detail')?.addEventListener('transitionend', e => { if (e.propertyName === 'width') render(); }); // the panes measure the width that is left
 
 // ---- events ----
 // Electron has no prompt(), so use a <dialog>
@@ -2049,14 +2175,24 @@ function openCard(p, n, s = sysOf(p)) {
   const notes = `<label>Notes<textarea id="cnote" rows="3">${esc(n.note)}</textarea></label>`;
   $("#cardbody").innerHTML = n.t === "w"
     ? head + `<div class="cgrid">${name}<label>Control Account Manager (CAM)${pin(s, 'id="c_cam"', n.cam)}</label></div>` + notes + pdl(s)
-    : head + (roleClash(n) ? '<p class="clash">Preparer, reviewer and approver should be three different people.</p>' : "") + pdl(s) + `<div class="cgrid">${name}${CARD_TEXT.map(([k, l]) => `<label>${l}${pin(s, `id="c_${k}"`, n[k])}</label>`).join("")}<label>Duration (working days)<input type="number" min="1" step="1" id="c_dur" value="${esc(n.dur)}"></label>${CARD_DATES.map(([k, l]) => `<label>${l}<input type="date" id="c_${k}" value="${esc(n[k])}"${lockAttr(n, k)}></label>`).join("")}
+    : head + (roleClash(n) ? '<p class="clash">Preparer, reviewer and approver should be three different people.</p>' : "") + pdl(s) + `<div class="cgrid">${name}${CARD_TEXT.map(([k, l]) => `<label>${l}${pin(s, `id="c_${k}"`, n[k])}</label>`).join("")}<label>P6 ID<input id="c_p6id" value="${esc(n.p6id)}" placeholder="P6 activity ID"></label><label>Duration (working days)<input type="number" min="1" step="1" id="c_dur" value="${esc(n.dur)}"></label>${CARD_DATES.map(([k, l]) => `<label>${l}<input type="date" id="c_${k}" value="${esc(n[k])}"${lockAttr(n, k)}></label>`).join("")}
       <label>Status<select id="c_status">${DELIV_STATUSES.map(x => `<option ${statusOf(n) === x ? "selected" : ""}>${x}</option>`).join("")}</select></label></div>
       <label>Milestone<select id="cms"><option value="">(none)</option>${S.milestones.map(m => `<option value="${m.id}" ${n.ms === m.id ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></label>` + notes + (n.t === "d" ? `<p class="lv" style="margin:6px 0 0">Last updated: ${esc(fmtStamp(n.updated))}</p>` : "");
   card.dataset.kind = 'node'; card.dataset.sys = s.id; card.dataset.node = n.id;
   card.returnValue = ''; // a save from an earlier open must not make this Esc save too (#25)
   card.showModal(); $("#cname").select();
 }
-card.addEventListener("close", () => { if (card.returnValue === "save") ({ node: saveCard, hand: saveHandCard, act: saveActCard, drop: saveDropCard, hol: saveHolCard, set: saveSettings, ms: () => {}, opp: saveOppCard, pdf: savePdfCard }[card.dataset.kind] || saveCtCard)(); });
+card.addEventListener("mousedown", e => { // Settings: a click outside the window closes it, and that saves
+  if (card.dataset.kind !== 'set' || e.target !== card) return;
+  const r = card.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) card.close('save');
+});
+card.addEventListener("close", () => {
+  if (card.dataset.kind === 'set' && card.returnValue === 'cancel') { // Cancel: nothing is saved, dark mode goes back too
+    document.documentElement?.classList.toggle('dark', setDark0); try { localStorage.setItem('pmclDark', setDark0 ? '1' : '0'); } catch {}
+    return;
+  }
+  if (card.returnValue === "save" || (card.dataset.kind === 'set' && card.returnValue === '')) ({ node: saveCard, hand: saveHandCard, act: saveActCard, drop: saveDropCard, hol: saveHolCard, set: saveSettings, ms: () => {}, opp: saveOppCard, pdf: savePdfCard }[card.dataset.kind] || saveCtCard)(); });
 async function saveCard() {
   const s = S.systems.find(x => x.id === card.dataset.sys), n = s?.nodes.find(x => x.id === card.dataset.node);
   if (!n) return;
@@ -2073,6 +2209,7 @@ async function saveCard() {
     const locked = plannedLock(n);
     for (const [k] of CARD_DATES) if (!(locked && /^planned/.test(k))) setOpt(n, k, val("c_" + k));
     setOpt(n, "dur", cleanDur(val("c_dur")));
+    setOpt(n, "p6id", val("c_p6id"));
     setOpt(n, "status", val("c_status"));
     setOpt(n, "ms", val("cms"));
   }
@@ -2143,8 +2280,8 @@ async function run(act, a) {
     case 'sum': p.nosum = !p.nosum; break;
     case 'band': p.bands ||= {}; p.bands[a.dataset.band] ? delete p.bands[a.dataset.band] : p.bands[a.dataset.band] = 1; break;
     case 'schadd': { const x = plan().acts.find(q => q.id === p.act); return openActCard(null, a.dataset.v, x?.p || ''); } // a new row goes beside the selected one
-    case 'schsel': if (p.act === id) { render(); return openActCard(id); } p.act = id; break; // a second click opens the card
-    case 'schbar': if (!plan().acts.some(x => x.id === id)) return; p.act = id; render(); return openActCard(id); // a bar that only exists in a what-if is edited on its card
+    case 'schsel': p.act = id; break; // a click selects the row; a double-click opens its card (see the click handler)
+    case 'schbar': if (!plan().acts.some(x => x.id === id)) return; p.act = id; break; // a bar that only exists in a what-if has no row to select
     case 'schedit': return p.act && openActCard(p.act);
     case 'schcopy': return schCopy(p);
     case 'schpaste': return schPaste(p);
@@ -2152,10 +2289,9 @@ async function run(act, a) {
     case 'schlv': schOpts(p).lv1 = a.dataset.v === '1'; break;
     case 'schzoom': { const z = zoomOpts(p); z.zoom = a.dataset.v; delete z.pxv; break; }
     case 'schlink': schOpts(p).linked = !schOpts(p).linked; break;
-    case 'schmit': schOpts(p).mit = a.dataset.v === '1'; break;
     case 'schties': schOpts(p).noties = !schOpts(p).noties; break;
-    case 'schhol': return openHolCard();
     case 'settings': return openSettings();
+    case 'home': return goHome();
     case 'msedit': return openMsCard();
     case 'schsnap': S.plan = approveBaseline(plan(), pe.querySelector('.note').value.trim(), new Date().toISOString(), localDay()); break;
     case 'schreject': { // back to the last schedule baseline (undo brings the changes back)
@@ -2169,7 +2305,7 @@ async function run(act, a) {
     case 'schview': schOpts(p).view = a.dataset.v; break;
     case 'schset': schOpts(p).set = a.dataset.v; break;
     case 'schvs': schOpts(p).vsBase = a.dataset.v === '1'; break;
-    case 'opptog': { const key = a.dataset.v || schOpts(p).set || 'a', did = toggleOpp(key, id); lastTog = did ? { id, key } : null; if (!did) return; break; }
+    case 'opptog': { const key = a.dataset.v || schOpts(p).set || 'a'; if (!toggleOpp(key, id)) return; break; }
     case 'oppadd': return openOppCard(null);
     case 'riskcard': return openOppCard(null, 'risk');
     case 'oppedit': return openOppCard(id);
@@ -2258,6 +2394,11 @@ async function run(act, a) {
       const c = ctOf(x, a.dataset.cid), it = c && (c.items || []).find(q => q.id === a.dataset.iid);
       return c && (a.dataset.kind === 'creport' || it) && openCtCard(a.dataset.kind, x, c, it);
     }
+    case 'gmin': guideMin[id] = guideMin[id] ? 0 : 1; if (!guideMin[id]) delete guideMin[id]; saveFold(); break;
+    case 'gminall': { const M = CHECKS[guideMode]; if (!M) return; const ids = [...checkItems(guideMode, S, localDay()).map(x => x.id), 'history', ...(guideMode === 'monthly' ? ['summary', 'reasons'] : [])]; for (const x of ids) { if (a.dataset.v) guideMin[guideFold(guideMode, x)] = 1; else delete guideMin[guideFold(guideMode, x)]; } saveFold(); break; }
+    case 'settab': document.querySelectorAll('[data-setpanel]').forEach(d => { d.hidden = d.dataset.setpanel !== a.dataset.v; }); document.querySelectorAll('.settabs button').forEach(b => b.classList.toggle('on', b === a)); return;
+    case 'cpsel': p.cpsel = id; break; // a click highlights the row in the chart and the table; a double-click opens the card (click handler)
+    case 'fvsel': p.fvsel = id; break;
     case 'cpdel': if (s.cp) s.cp.links = (s.cp.links || []).filter(l => l.join('>') !== a.dataset.l); break;
     case 'csv': return exportCsv(p, s);
     case 'fvpng': return fvPng();
@@ -2322,6 +2463,7 @@ document.addEventListener('click', e => { // the File menu closes after a pick o
   document.querySelectorAll('header .menu[open]').forEach(m => { if (!m.contains(e.target) || e.target.closest('button')) m.open = false; });
   const a = e.target.closest('[data-act]');
   if (!a || /^(SELECT|INPUT)$/.test(a.tagName) || e.target.tagName === 'INPUT') return;
+  if (detailClick(a)) return;
   // Double-click on an element starts a rename. The first click already re-rendered the pane (so the browser
   // no longer sees a dblclick on the row); the second click arrives with detail 2.
   if (e.detail === 2 && a.dataset.act === 'card' && a.dataset.id) { // card in the Deliverables list view
@@ -2336,9 +2478,20 @@ document.addEventListener('click', e => { // the File menu closes after a pick o
     if (n) { p.sel = n.id; render(); return openCard(p, n); }
     return;
   }
-  if (e.detail === 2 && a.dataset.act === 'opptog' && a.classList.contains('opc')) { // double-click on a card: undo the first click's switch, open the card
-    if (lastTog?.id === a.dataset.id) toggleOpp(lastTog.key, lastTog.id);
-    lastTog = null; render(); return openOppCard(a.dataset.id);
+  if (a.dataset.act === 'oppcard') { // a Schedule card: one click switches it on or off (after a moment), a double-click opens it and switches nothing
+    const wait = cardWait; clearTimeout(wait?.t); cardWait = null;
+    if (e.detail >= 2 && wait?.a === a) return openOppCard(a.dataset.id);
+    if (e.detail >= 2) return; // a quick click on another card, or a third click: not a switch
+    cardWait = { a, t: setTimeout(() => { cardWait = null; if (a.isConnected) run('opptog', a); }, 250) };
+    return;
+  }
+  if (e.detail === 2 && (a.dataset.act === 'cpsel' || a.dataset.act === 'fvsel')) { // Critical path and Flow: a click highlights, a double-click opens the deliverable's card
+    const p = S.panes[+a.closest('[data-pane]').dataset.pane], x = S.systems.find(q => q.id === a.dataset.sys), n = x?.nodes.find(q => q.id === a.dataset.id);
+    if (n) { p[a.dataset.act] = n.id; render(); return openCard(p, n, x); }
+    return;
+  }
+  if (e.detail === 2 && (a.dataset.act === 'schsel' || a.dataset.act === 'schbar') && plan().acts.some(x => x.id === a.dataset.id)) { // a Schedule row or bar: double-click opens its card
+    const p = S.panes[+a.closest('[data-pane]').dataset.pane]; p.act = a.dataset.id; render(); return openActCard(a.dataset.id);
   }
   run(a.dataset.act, a);
 });
@@ -2371,7 +2524,14 @@ document.addEventListener('change', e => {
   }
   if (t.dataset.msTarget !== undefined) { const m = S.milestones.find(x => x.id === t.dataset.msTarget); if (m) setOpt(m, 'target', t.value); return commit(); }
   if (t.dataset.cpstart !== undefined) { const x = sysOf(p); x.cp = { ...(x.cp || {}) }; setOpt(x.cp, 'start', t.value); return commit(); }
-  if (t.dataset.cpadd && t.value) { const x = sysOf(p); x.cp = { ...(x.cp || {}), links: [...(x.cp?.links || []), [t.value, t.dataset.cpadd]] }; return commit(); }
+  if (t.dataset.cpadd !== undefined) { // a predecessor typed or picked from the shared list ("1.2 Name", or just the code); loops and over-long chains are refused
+    const v = t.value.trim(); t.value = ''; if (!v) return;
+    const x = sysOf(p), I = info(x.nodes), o = x.nodes.find(n => n.t === 'd' && (I.code[n.id] + ' ' + n.name === v || I.code[n.id] === v));
+    if (!o) return alert(`"${v}" is not a deliverable in this system. Pick one from the list.`);
+    const bad = linkProblem(x.cp?.links, o.id, t.dataset.cpadd);
+    if (bad) return alert(bad);
+    x.cp = { ...(x.cp || {}), links: [...(x.cp?.links || []), [o.id, t.dataset.cpadd]] }; return commit();
+  }
   if (t.dataset.msName !== undefined) { // rename a milestone
     const m = S.milestones.find(x => x.id === t.dataset.msName);
     if (m && t.value.trim()) m.name = t.value.trim();
@@ -2528,6 +2688,43 @@ document.addEventListener('drop', e => {
 });
 
 // Import: replace the whole project with an export file. Nothing changes unless the file reads, validates and the backup is written.
+// ---- Projects (the Electron app; the browser version picks a data file instead). Each project is its own database; the home screen
+// opens on every launch and picks one. Switching goes back to the home screen: the window reloads on the chosen project. ----
+const fmtWhen = t => (t ? new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'never');
+async function goHome() {
+  if (saving) await saving; // let a save in flight finish before the project closes
+  await io.projects.home(); location.reload();
+}
+// Shows the home screen and resolves with the chosen project's name once it is open.
+function homeScreen() {
+  return new Promise(res => {
+    const box = Object.assign(document.createElement('div'), { id: 'home' });
+    document.body.append(box);
+    const draw = async msg => {
+      const r = await io.projects.list();
+      if (!r.ok) { box.innerHTML = `<div class="hm"><h2>PM-Central Lite</h2><p class="hmerr">${esc(r.error)}</p></div>`; return; }
+      box.innerHTML = `<div class="hm"><h1>PM-Central Lite</h1><p class="lv" style="margin:0 0 14px">Choose a project to work on.</p>${msg ? `<p class="hmerr">${esc(msg)}</p>` : ''}
+        <div class="hmlist">${r.projects.map(p => `<div class="hmp"><div class="hmi"><b>${esc(p.name)}</b>
+          <small>${p.exists ? `${p.systems ?? '?'} system${p.systems === 1 ? '' : 's'} · ${p.items ?? '?'} WBS items and deliverables` : 'New, nothing in it yet'} · opened ${esc(fmtWhen(p.lastOpened))}</small><small class="hmpath" title="${esc(p.file)}">${esc(p.file)}</small></div>
+          <button data-home="rename" data-id="${esc(p.id)}" data-name="${esc(p.name)}">Rename</button><button data-home="open" data-id="${esc(p.id)}" class="hmgo">Open</button></div>`).join('')}</div>
+        <p><button data-home="new" class="hmgo">+ New project</button> <span class="lv">A new project starts empty.</span></p></div>`;
+    };
+    box.addEventListener('click', async e => {
+      const b = e.target.closest('[data-home]'); if (!b) return;
+      let r;
+      if (b.dataset.home === 'rename') {
+        const name = await ask('New name for the project', b.dataset.name); if (name === null) return;
+        r = await io.projects.rename(b.dataset.id, name);
+        return draw(r.ok ? '' : r.error);
+      }
+      if (b.dataset.home === 'new') { const name = await ask('Name of the new project', ''); if (name === null) return; r = await io.projects.create(name); }
+      else r = await io.projects.open(b.dataset.id);
+      if (!r.ok) return draw(r.error);
+      box.remove(); res(r.project.name);
+    });
+    draw('');
+  });
+}
 async function importProject() {
   try {
     const text = await io.importFile(); if (text == null) return;
@@ -2550,6 +2747,10 @@ async function importProject() {
 }
 
 (async () => {
+  if (io.projects) { // the Electron app: the home screen on every launch; after a switch the window reloads with a project already open
+    const pr = (await io.projects.current())?.name || await homeScreen();
+    $('#pbtn').hidden = false; $('#pbtn').textContent = 'Project: ' + (pr.length > 22 ? pr.slice(0, 21) + '…' : pr);
+  }
   if (!globalThis.api) await new Promise(res => { // browser: choose the data file first (a click is needed for file access)
     const box = Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--k4);font:16px system-ui' });
     box.innerHTML = '<h2>PM-Central Lite</h2><p>Open your data file, or create a new one.</p><p><button id="op">Open data file</button> <button id="nw">New data file</button></p>';
@@ -2567,7 +2768,8 @@ async function importProject() {
   S.systems ||= [];
   if (!S.systems.length) S.systems.push(newSys('System 1'));
   if (!S.panes?.length) S.panes = [{}]; // #28
-  if (!['ov', 'wbs', 'base', 'del', 'ms', 'ct', 'rs', 'if', 'cp', 'sch', 'fv'].includes(S.tab)) S.tab = 'wbs'; // every tab in the header
+  if (S.tab === 'fv') { S.tab = 'del'; S.panes.forEach(q => { q.dview = 'flow'; }); } // the Flow tab became a view of the Deliverables tab
+  if (!['ov', 'wbs', 'base', 'del', 'ms', 'ct', 'rs', 'if', 'cp', 'sch'].includes(S.tab)) S.tab = 'wbs'; // every tab in the header
   S.panes.forEach(p => { p.edit = null; p.collapsed ||= {}; p.view ||= 'tree'; p.sys ||= S.systems[0].id; });
   const bad = validate(S);
   if (bad.length) alert('Problems in the saved data (nothing was changed):\n' + bad.slice(0, 8).join('\n'));

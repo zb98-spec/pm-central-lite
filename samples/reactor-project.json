@@ -1,0 +1,6247 @@
+{
+ "schemaVersion": 8,
+ "exportedAt": "2026-12-22T12:00:00.000Z",
+ "milestones": [
+  {
+   "id": "h5ldz9u",
+   "name": "Long-lead material ordered",
+   "description": "Forgings, graphite blocks, high-alloy plate and RCCS tubing on order.",
+   "goal": "No fabrication waits on material.",
+   "target": "2026-08-26"
+  },
+  {
+   "id": "9o890sx",
+   "name": "Design complete",
+   "description": "Design reports and fabrication drawings issued for all four sub-systems.",
+   "goal": "Vendors fabricate from approved drawings.",
+   "target": "2026-11-04"
+  },
+  {
+   "id": "cvld054",
+   "name": "Major components fabricated",
+   "description": "Vessel, internals, graphite stack parts and RCCS panels complete and inspected at the shops.",
+   "goal": "Everything passes source inspection before it ships.",
+   "target": "2028-04-27"
+  },
+  {
+   "id": "r6m12um",
+   "name": "Components shipped to site",
+   "description": "All four sub-systems delivered and receipt-inspected.",
+   "goal": "Installation can start in sequence.",
+   "target": "2028-06-26"
+  },
+  {
+   "id": "mz5rvma",
+   "name": "Reactor system ready for installation",
+   "description": "Turnover packages accepted; test records complete.",
+   "goal": "Installation crew has complete, accepted hardware.",
+   "target": "2028-09-02"
+  }
+ ],
+ "orgs": [
+  {
+   "id": "soergrm",
+   "name": "Project management"
+  },
+  {
+   "id": "g1j5eab",
+   "name": "Engineering"
+  },
+  {
+   "id": "tlhho4m",
+   "name": "Licensing"
+  },
+  {
+   "id": "u1xk2kc",
+   "name": "Quality"
+  },
+  {
+   "id": "swxvgro",
+   "name": "Procurement"
+  },
+  {
+   "id": "6oi5oy0",
+   "name": "Fabrication"
+  },
+  {
+   "id": "o5qg97a",
+   "name": "Construction"
+  },
+  {
+   "id": "jn2r6g5",
+   "name": "Commissioning"
+  }
+ ],
+ "systems": [
+  {
+   "id": "b0y7kwe",
+   "name": "Reactor Pressure Vessel",
+   "nodes": [
+    {
+     "id": "l7n4yaq",
+     "p": "",
+     "t": "w",
+     "name": "Design and licensing",
+     "cam": "ixxhoox"
+    },
+    {
+     "id": "7t01nwl",
+     "p": "",
+     "t": "w",
+     "name": "Procurement and fabrication",
+     "cam": "do7zzay"
+    },
+    {
+     "id": "68jyl1b",
+     "p": "",
+     "t": "w",
+     "name": "Inspection and shipping",
+     "cam": "pd8agks"
+    },
+    {
+     "id": "l1xi2jm",
+     "p": "l7n4yaq",
+     "t": "d",
+     "name": "RPV design specification",
+     "p6id": "RPV-1010",
+     "dur": "30",
+     "manager": "ixxhoox",
+     "preparer": "ixxhoox",
+     "reviewer": "e1rt15b",
+     "approver": "b1oh0pn",
+     "ms": "9o890sx",
+     "plannedStart": "2026-03-02",
+     "plannedFinish": "2026-04-10",
+     "status": "Complete",
+     "actualStart": "2026-03-02",
+     "actualFinish": "2026-04-10",
+     "updated": "2026-04-10T17:00:00.000Z"
+    },
+    {
+     "id": "td9n3ig",
+     "p": "l7n4yaq",
+     "t": "d",
+     "name": "RPV material specification (SA-508 type forgings)",
+     "p6id": "RPV-1020",
+     "dur": "15",
+     "manager": "ixxhoox",
+     "preparer": "ixxhoox",
+     "reviewer": "pd8agks",
+     "approver": "e1rt15b",
+     "ms": "h5ldz9u",
+     "plannedStart": "2026-04-13",
+     "plannedFinish": "2026-05-01",
+     "status": "Complete",
+     "actualStart": "2026-04-16",
+     "actualFinish": "2026-05-06",
+     "updated": "2026-05-06T17:00:00.000Z"
+    },
+    {
+     "id": "ydmf5gm",
+     "p": "l7n4yaq",
+     "t": "d",
+     "name": "RPV stress analysis report",
+     "p6id": "RPV-1030",
+     "dur": "70",
+     "manager": "ixxhoox",
+     "preparer": "w5p29wk",
+     "reviewer": "e1rt15b",
+     "approver": "b1oh0pn",
+     "ms": "9o890sx",
+     "plannedStart": "2026-05-07",
+     "plannedFinish": "2026-08-12",
+     "status": "Complete",
+     "actualStart": "2026-05-07",
+     "actualFinish": "2026-08-12",
+     "updated": "2026-08-12T17:00:00.000Z"
+    },
+    {
+     "id": "g1a8qsp",
+     "p": "l7n4yaq",
+     "t": "d",
+     "name": "ASME Section III design report",
+     "p6id": "RPV-1040",
+     "dur": "40",
+     "manager": "ixxhoox",
+     "preparer": "ixxhoox",
+     "reviewer": "wcgslda",
+     "approver": "e1rt15b",
+     "ms": "9o890sx",
+     "plannedStart": "2026-08-13",
+     "plannedFinish": "2026-10-07",
+     "status": "Complete",
+     "actualStart": "2026-08-13",
+     "actualFinish": "2026-10-07",
+     "updated": "2026-10-07T17:00:00.000Z"
+    },
+    {
+     "id": "ovvromr",
+     "p": "l7n4yaq",
+     "t": "d",
+     "name": "Material surveillance program plan",
+     "p6id": "RPV-1050",
+     "dur": "20",
+     "manager": "wcgslda",
+     "preparer": "wcgslda",
+     "reviewer": "ixxhoox",
+     "approver": "e1rt15b",
+     "plannedStart": "2026-04-13",
+     "plannedFinish": "2026-05-08",
+     "status": "Complete",
+     "actualStart": "2026-04-13",
+     "actualFinish": "2026-05-08",
+     "updated": "2026-05-08T17:00:00.000Z"
+    },
+    {
+     "id": "p8zvkph",
+     "p": "l7n4yaq",
+     "t": "d",
+     "name": "RPV fabrication drawings",
+     "p6id": "RPV-1060",
+     "dur": "30",
+     "manager": "ixxhoox",
+     "preparer": "ixxhoox",
+     "reviewer": "e1rt15b",
+     "approver": "b1oh0pn",
+     "ms": "9o890sx",
+     "plannedStart": "2026-10-08",
+     "plannedFinish": "2026-11-18",
+     "status": "Complete",
+     "actualStart": "2026-10-08",
+     "actualFinish": "2026-11-18",
+     "updated": "2026-11-18T17:00:00.000Z"
+    },
+    {
+     "id": "cswfhcx",
+     "p": "7t01nwl",
+     "t": "d",
+     "name": "Forging RFQ package",
+     "p6id": "RPV-2010",
+     "dur": "10",
+     "manager": "ett8zq0",
+     "preparer": "ett8zq0",
+     "reviewer": "ixxhoox",
+     "approver": "b1oh0pn",
+     "ms": "h5ldz9u",
+     "plannedStart": "2026-05-07",
+     "plannedFinish": "2026-05-20",
+     "status": "Complete",
+     "actualStart": "2026-05-07",
+     "actualFinish": "2026-05-20",
+     "updated": "2026-05-20T17:00:00.000Z"
+    },
+    {
+     "id": "ra8ugun",
+     "p": "7t01nwl",
+     "t": "d",
+     "name": "Forgings purchase order placed",
+     "p6id": "RPV-2020",
+     "dur": "5",
+     "manager": "ett8zq0",
+     "preparer": "ett8zq0",
+     "reviewer": "b1oh0pn",
+     "approver": "b1oh0pn",
+     "ms": "h5ldz9u",
+     "plannedStart": "2026-05-21",
+     "plannedFinish": "2026-05-27",
+     "status": "Complete",
+     "actualStart": "2026-05-21",
+     "actualFinish": "2026-05-27",
+     "updated": "2026-05-27T17:00:00.000Z"
+    },
+    {
+     "id": "kf6jryd",
+     "p": "7t01nwl",
+     "t": "d",
+     "name": "Forgings delivered to shop",
+     "p6id": "RPV-2030",
+     "dur": "210",
+     "manager": "do7zzay",
+     "preparer": "do7zzay",
+     "reviewer": "t9lj6ld",
+     "approver": "pd8agks",
+     "plannedStart": "2026-06-23",
+     "plannedFinish": "2027-04-12",
+     "status": "In progress",
+     "actualStart": "2026-06-23",
+     "updated": "2026-06-23T17:00:00.000Z",
+     "note": "Mill reports a furnace outage; forgings are running about 4 weeks behind the order."
+    },
+    {
+     "id": "23nznei",
+     "p": "7t01nwl",
+     "t": "d",
+     "name": "Welding procedure qualification",
+     "p6id": "RPV-2040",
+     "dur": "25",
+     "manager": "do7zzay",
+     "preparer": "do7zzay",
+     "reviewer": "pd8agks",
+     "approver": "ixxhoox",
+     "plannedStart": "2026-11-19",
+     "plannedFinish": "2026-12-23",
+     "status": "In progress",
+     "actualStart": "2026-11-19",
+     "updated": "2026-11-19T17:00:00.000Z"
+    },
+    {
+     "id": "kwawfpp",
+     "p": "7t01nwl",
+     "t": "d",
+     "name": "Shell ring and head machining",
+     "p6id": "RPV-2050",
+     "dur": "90",
+     "manager": "do7zzay",
+     "preparer": "do7zzay",
+     "reviewer": "t9lj6ld",
+     "approver": "pd8agks",
+     "plannedStart": "2027-04-13",
+     "plannedFinish": "2027-08-16",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "vwrv6uz",
+     "p": "7t01nwl",
+     "t": "d",
+     "name": "Vessel assembly welding",
+     "p6id": "RPV-2060",
+     "dur": "110",
+     "manager": "do7zzay",
+     "preparer": "do7zzay",
+     "reviewer": "t9lj6ld",
+     "approver": "pd8agks",
+     "ms": "cvld054",
+     "plannedStart": "2027-08-17",
+     "plannedFinish": "2028-01-17",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "fnj1ptj",
+     "p": "7t01nwl",
+     "t": "d",
+     "name": "Post-weld heat treatment",
+     "p6id": "RPV-2070",
+     "dur": "25",
+     "manager": "do7zzay",
+     "preparer": "do7zzay",
+     "reviewer": "t9lj6ld",
+     "approver": "pd8agks",
+     "ms": "cvld054",
+     "plannedStart": "2028-01-18",
+     "plannedFinish": "2028-02-21",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "cghf0kg",
+     "p": "68jyl1b",
+     "t": "d",
+     "name": "NDE and hydrostatic test",
+     "p6id": "RPV-3010",
+     "dur": "30",
+     "manager": "pd8agks",
+     "preparer": "t9lj6ld",
+     "reviewer": "pd8agks",
+     "approver": "ixxhoox",
+     "ms": "cvld054",
+     "plannedStart": "2028-02-22",
+     "plannedFinish": "2028-04-03",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "qljc7wj",
+     "p": "68jyl1b",
+     "t": "d",
+     "name": "Final dimensional inspection",
+     "p6id": "RPV-3020",
+     "dur": "10",
+     "manager": "pd8agks",
+     "preparer": "t9lj6ld",
+     "reviewer": "pd8agks",
+     "approver": "ixxhoox",
+     "ms": "cvld054",
+     "plannedStart": "2028-04-04",
+     "plannedFinish": "2028-04-17",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "79ro8at",
+     "p": "68jyl1b",
+     "t": "d",
+     "name": "Packaging and transport plan",
+     "p6id": "RPV-3030",
+     "dur": "15",
+     "manager": "527yfgf",
+     "preparer": "527yfgf",
+     "reviewer": "pd8agks",
+     "approver": "b1oh0pn",
+     "plannedStart": "2028-04-18",
+     "plannedFinish": "2028-05-08",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "qddx2c2",
+     "p": "68jyl1b",
+     "t": "d",
+     "name": "RPV shipped to site",
+     "p6id": "RPV-3040",
+     "dur": "45",
+     "manager": "527yfgf",
+     "preparer": "527yfgf",
+     "reviewer": "pd8agks",
+     "approver": "b1oh0pn",
+     "ms": "r6m12um",
+     "plannedStart": "2028-05-09",
+     "plannedFinish": "2028-07-10",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "8xas8h5",
+     "p": "68jyl1b",
+     "t": "d",
+     "name": "Receipt inspection at site",
+     "p6id": "RPV-3050",
+     "dur": "5",
+     "manager": "pd8agks",
+     "preparer": "t9lj6ld",
+     "reviewer": "pd8agks",
+     "approver": "b1oh0pn",
+     "ms": "r6m12um",
+     "plannedStart": "2028-07-11",
+     "plannedFinish": "2028-07-17",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "ueig9el",
+     "p": "",
+     "t": "w",
+     "name": "Reactor System (RX) integration",
+     "cam": "f66n536"
+    },
+    {
+     "id": "fgro0fo",
+     "p": "ueig9el",
+     "t": "d",
+     "name": "Reactor System design description",
+     "p6id": "SYS-1010",
+     "dur": "60",
+     "manager": "e1rt15b",
+     "preparer": "e1rt15b",
+     "reviewer": "wcgslda",
+     "approver": "b1oh0pn",
+     "ms": "9o890sx",
+     "plannedStart": "2026-04-13",
+     "plannedFinish": "2026-07-03",
+     "status": "Complete",
+     "actualStart": "2026-04-13",
+     "actualFinish": "2026-07-03",
+     "updated": "2026-07-03T17:00:00.000Z"
+    },
+    {
+     "id": "b39nqi2",
+     "p": "ueig9el",
+     "t": "d",
+     "name": "Interface control document (vessel, internals, RCCS)",
+     "p6id": "SYS-1020",
+     "dur": "30",
+     "manager": "e1rt15b",
+     "preparer": "e1rt15b",
+     "reviewer": "f66n536",
+     "approver": "b1oh0pn",
+     "ms": "9o890sx",
+     "plannedStart": "2026-07-06",
+     "plannedFinish": "2026-08-14",
+     "status": "Complete",
+     "actualStart": "2026-07-06",
+     "actualFinish": "2026-08-14",
+     "updated": "2026-08-14T17:00:00.000Z",
+     "note": "Open item: RCCS panel clearances to the vessel skirt."
+    },
+    {
+     "id": "onwbzlg",
+     "p": "ueig9el",
+     "t": "d",
+     "name": "Reactor System integration plan",
+     "p6id": "SYS-1030",
+     "dur": "20",
+     "manager": "f66n536",
+     "preparer": "f66n536",
+     "reviewer": "e1rt15b",
+     "approver": "b1oh0pn",
+     "plannedStart": "2026-08-17",
+     "plannedFinish": "2026-09-11",
+     "status": "Complete",
+     "actualStart": "2026-08-17",
+     "actualFinish": "2026-09-11",
+     "updated": "2026-09-11T17:00:00.000Z"
+    },
+    {
+     "id": "mj2lp7b",
+     "p": "ueig9el",
+     "t": "d",
+     "name": "Reactor System ITAAC closure package",
+     "p6id": "SYS-4010",
+     "dur": "40",
+     "manager": "wcgslda",
+     "preparer": "wcgslda",
+     "reviewer": "pd8agks",
+     "approver": "b1oh0pn",
+     "ms": "mz5rvma",
+     "plannedStart": "2028-07-18",
+     "plannedFinish": "2028-09-11",
+     "updated": "2026-03-02T17:00:00.000Z"
+    }
+   ],
+   "baselines": [
+    {
+     "rev": 1,
+     "date": "2026-03-30",
+     "note": "Initial plan",
+     "nodes": [
+      {
+       "id": "l7n4yaq",
+       "p": "",
+       "t": "w",
+       "name": "Design and licensing",
+       "cam": "ixxhoox"
+      },
+      {
+       "id": "7t01nwl",
+       "p": "",
+       "t": "w",
+       "name": "Procurement and fabrication",
+       "cam": "do7zzay"
+      },
+      {
+       "id": "68jyl1b",
+       "p": "",
+       "t": "w",
+       "name": "Inspection and shipping",
+       "cam": "pd8agks"
+      },
+      {
+       "id": "l1xi2jm",
+       "p": "l7n4yaq",
+       "t": "d",
+       "name": "RPV design specification",
+       "p6id": "RPV-1010",
+       "dur": "30",
+       "manager": "ixxhoox",
+       "preparer": "ixxhoox",
+       "reviewer": "e1rt15b",
+       "approver": "b1oh0pn",
+       "ms": "9o890sx",
+       "plannedStart": "2026-03-02",
+       "plannedFinish": "2026-04-10"
+      },
+      {
+       "id": "td9n3ig",
+       "p": "l7n4yaq",
+       "t": "d",
+       "name": "RPV material specification (SA-508 type forgings)",
+       "p6id": "RPV-1020",
+       "dur": "15",
+       "manager": "ixxhoox",
+       "preparer": "ixxhoox",
+       "reviewer": "pd8agks",
+       "approver": "e1rt15b",
+       "ms": "h5ldz9u",
+       "plannedStart": "2026-04-13",
+       "plannedFinish": "2026-05-01"
+      },
+      {
+       "id": "ydmf5gm",
+       "p": "l7n4yaq",
+       "t": "d",
+       "name": "RPV stress analysis report",
+       "p6id": "RPV-1030",
+       "dur": "70",
+       "manager": "ixxhoox",
+       "preparer": "w5p29wk",
+       "reviewer": "e1rt15b",
+       "approver": "b1oh0pn",
+       "ms": "9o890sx",
+       "plannedStart": "2026-05-04",
+       "plannedFinish": "2026-08-07"
+      },
+      {
+       "id": "g1a8qsp",
+       "p": "l7n4yaq",
+       "t": "d",
+       "name": "ASME Section III design report",
+       "p6id": "RPV-1040",
+       "dur": "40",
+       "manager": "ixxhoox",
+       "preparer": "ixxhoox",
+       "reviewer": "wcgslda",
+       "approver": "e1rt15b",
+       "ms": "9o890sx",
+       "plannedStart": "2026-08-10",
+       "plannedFinish": "2026-10-02"
+      },
+      {
+       "id": "ovvromr",
+       "p": "l7n4yaq",
+       "t": "d",
+       "name": "Material surveillance program plan",
+       "p6id": "RPV-1050",
+       "dur": "20",
+       "manager": "wcgslda",
+       "preparer": "wcgslda",
+       "reviewer": "ixxhoox",
+       "approver": "e1rt15b",
+       "plannedStart": "2026-04-13",
+       "plannedFinish": "2026-05-08"
+      },
+      {
+       "id": "p8zvkph",
+       "p": "l7n4yaq",
+       "t": "d",
+       "name": "RPV fabrication drawings",
+       "p6id": "RPV-1060",
+       "dur": "30",
+       "manager": "ixxhoox",
+       "preparer": "ixxhoox",
+       "reviewer": "e1rt15b",
+       "approver": "b1oh0pn",
+       "ms": "9o890sx",
+       "plannedStart": "2026-10-05",
+       "plannedFinish": "2026-11-13"
+      },
+      {
+       "id": "cswfhcx",
+       "p": "7t01nwl",
+       "t": "d",
+       "name": "Forging RFQ package",
+       "p6id": "RPV-2010",
+       "dur": "10",
+       "manager": "ett8zq0",
+       "preparer": "ett8zq0",
+       "reviewer": "ixxhoox",
+       "approver": "b1oh0pn",
+       "ms": "h5ldz9u",
+       "plannedStart": "2026-05-04",
+       "plannedFinish": "2026-05-15"
+      },
+      {
+       "id": "ra8ugun",
+       "p": "7t01nwl",
+       "t": "d",
+       "name": "Forgings purchase order placed",
+       "p6id": "RPV-2020",
+       "dur": "5",
+       "manager": "ett8zq0",
+       "preparer": "ett8zq0",
+       "reviewer": "b1oh0pn",
+       "approver": "b1oh0pn",
+       "ms": "h5ldz9u",
+       "plannedStart": "2026-05-18",
+       "plannedFinish": "2026-05-22"
+      },
+      {
+       "id": "kf6jryd",
+       "p": "7t01nwl",
+       "t": "d",
+       "name": "Forgings delivered to shop",
+       "p6id": "RPV-2030",
+       "dur": "210",
+       "manager": "do7zzay",
+       "preparer": "do7zzay",
+       "reviewer": "t9lj6ld",
+       "approver": "pd8agks",
+       "plannedStart": "2026-05-25",
+       "plannedFinish": "2027-03-12"
+      },
+      {
+       "id": "23nznei",
+       "p": "7t01nwl",
+       "t": "d",
+       "name": "Welding procedure qualification",
+       "p6id": "RPV-2040",
+       "dur": "25",
+       "manager": "do7zzay",
+       "preparer": "do7zzay",
+       "reviewer": "pd8agks",
+       "approver": "ixxhoox",
+       "plannedStart": "2026-11-16",
+       "plannedFinish": "2026-12-18"
+      },
+      {
+       "id": "kwawfpp",
+       "p": "7t01nwl",
+       "t": "d",
+       "name": "Shell ring and head machining",
+       "p6id": "RPV-2050",
+       "dur": "90",
+       "manager": "do7zzay",
+       "preparer": "do7zzay",
+       "reviewer": "t9lj6ld",
+       "approver": "pd8agks",
+       "plannedStart": "2027-03-15",
+       "plannedFinish": "2027-07-16"
+      },
+      {
+       "id": "vwrv6uz",
+       "p": "7t01nwl",
+       "t": "d",
+       "name": "Vessel assembly welding",
+       "p6id": "RPV-2060",
+       "dur": "110",
+       "manager": "do7zzay",
+       "preparer": "do7zzay",
+       "reviewer": "t9lj6ld",
+       "approver": "pd8agks",
+       "ms": "cvld054",
+       "plannedStart": "2027-07-19",
+       "plannedFinish": "2027-12-17"
+      },
+      {
+       "id": "fnj1ptj",
+       "p": "7t01nwl",
+       "t": "d",
+       "name": "Post-weld heat treatment",
+       "p6id": "RPV-2070",
+       "dur": "25",
+       "manager": "do7zzay",
+       "preparer": "do7zzay",
+       "reviewer": "t9lj6ld",
+       "approver": "pd8agks",
+       "ms": "cvld054",
+       "plannedStart": "2027-12-20",
+       "plannedFinish": "2028-01-21"
+      },
+      {
+       "id": "cghf0kg",
+       "p": "68jyl1b",
+       "t": "d",
+       "name": "NDE and hydrostatic test",
+       "p6id": "RPV-3010",
+       "dur": "30",
+       "manager": "pd8agks",
+       "preparer": "t9lj6ld",
+       "reviewer": "pd8agks",
+       "approver": "ixxhoox",
+       "ms": "cvld054",
+       "plannedStart": "2028-01-24",
+       "plannedFinish": "2028-03-03"
+      },
+      {
+       "id": "qljc7wj",
+       "p": "68jyl1b",
+       "t": "d",
+       "name": "Final dimensional inspection",
+       "p6id": "RPV-3020",
+       "dur": "10",
+       "manager": "pd8agks",
+       "preparer": "t9lj6ld",
+       "reviewer": "pd8agks",
+       "approver": "ixxhoox",
+       "ms": "cvld054",
+       "plannedStart": "2028-03-06",
+       "plannedFinish": "2028-03-17"
+      },
+      {
+       "id": "79ro8at",
+       "p": "68jyl1b",
+       "t": "d",
+       "name": "Packaging and transport plan",
+       "p6id": "RPV-3030",
+       "dur": "15",
+       "manager": "527yfgf",
+       "preparer": "527yfgf",
+       "reviewer": "pd8agks",
+       "approver": "b1oh0pn",
+       "plannedStart": "2028-03-20",
+       "plannedFinish": "2028-04-07"
+      },
+      {
+       "id": "qddx2c2",
+       "p": "68jyl1b",
+       "t": "d",
+       "name": "RPV shipped to site",
+       "p6id": "RPV-3040",
+       "dur": "45",
+       "manager": "527yfgf",
+       "preparer": "527yfgf",
+       "reviewer": "pd8agks",
+       "approver": "b1oh0pn",
+       "ms": "r6m12um",
+       "plannedStart": "2028-04-10",
+       "plannedFinish": "2028-06-09"
+      },
+      {
+       "id": "8xas8h5",
+       "p": "68jyl1b",
+       "t": "d",
+       "name": "Receipt inspection at site",
+       "p6id": "RPV-3050",
+       "dur": "5",
+       "manager": "pd8agks",
+       "preparer": "t9lj6ld",
+       "reviewer": "pd8agks",
+       "approver": "b1oh0pn",
+       "ms": "r6m12um",
+       "plannedStart": "2028-06-12",
+       "plannedFinish": "2028-06-16"
+      },
+      {
+       "id": "ueig9el",
+       "p": "",
+       "t": "w",
+       "name": "Reactor System (RX) integration",
+       "cam": "f66n536"
+      },
+      {
+       "id": "fgro0fo",
+       "p": "ueig9el",
+       "t": "d",
+       "name": "Reactor System design description",
+       "p6id": "SYS-1010",
+       "dur": "60",
+       "manager": "e1rt15b",
+       "preparer": "e1rt15b",
+       "reviewer": "wcgslda",
+       "approver": "b1oh0pn",
+       "ms": "9o890sx",
+       "plannedStart": "2026-04-13",
+       "plannedFinish": "2026-07-03"
+      },
+      {
+       "id": "b39nqi2",
+       "p": "ueig9el",
+       "t": "d",
+       "name": "Interface control document (vessel, internals, RCCS)",
+       "p6id": "SYS-1020",
+       "dur": "30",
+       "manager": "e1rt15b",
+       "preparer": "e1rt15b",
+       "reviewer": "f66n536",
+       "approver": "b1oh0pn",
+       "ms": "9o890sx",
+       "plannedStart": "2026-07-06",
+       "plannedFinish": "2026-08-14"
+      },
+      {
+       "id": "onwbzlg",
+       "p": "ueig9el",
+       "t": "d",
+       "name": "Reactor System integration plan",
+       "p6id": "SYS-1030",
+       "dur": "20",
+       "manager": "f66n536",
+       "preparer": "f66n536",
+       "reviewer": "e1rt15b",
+       "approver": "b1oh0pn",
+       "plannedStart": "2026-08-17",
+       "plannedFinish": "2026-09-11"
+      },
+      {
+       "id": "mj2lp7b",
+       "p": "ueig9el",
+       "t": "d",
+       "name": "Reactor System ITAAC closure package",
+       "p6id": "SYS-4010",
+       "dur": "40",
+       "manager": "wcgslda",
+       "preparer": "wcgslda",
+       "reviewer": "pd8agks",
+       "approver": "b1oh0pn",
+       "ms": "mz5rvma",
+       "plannedStart": "2028-06-19",
+       "plannedFinish": "2028-08-11"
+      }
+     ],
+     "changes": [],
+     "cp": {
+      "start": "2026-03-02",
+      "links": [
+       [
+        "l1xi2jm",
+        "td9n3ig"
+       ],
+       [
+        "td9n3ig",
+        "ydmf5gm"
+       ],
+       [
+        "ydmf5gm",
+        "g1a8qsp"
+       ],
+       [
+        "g1a8qsp",
+        "p8zvkph"
+       ],
+       [
+        "td9n3ig",
+        "cswfhcx"
+       ],
+       [
+        "cswfhcx",
+        "ra8ugun"
+       ],
+       [
+        "ra8ugun",
+        "kf6jryd"
+       ],
+       [
+        "kf6jryd",
+        "kwawfpp"
+       ],
+       [
+        "kwawfpp",
+        "vwrv6uz"
+       ],
+       [
+        "vwrv6uz",
+        "fnj1ptj"
+       ],
+       [
+        "fnj1ptj",
+        "cghf0kg"
+       ],
+       [
+        "cghf0kg",
+        "qljc7wj"
+       ],
+       [
+        "qljc7wj",
+        "79ro8at"
+       ],
+       [
+        "79ro8at",
+        "qddx2c2"
+       ],
+       [
+        "qddx2c2",
+        "8xas8h5"
+       ],
+       [
+        "p8zvkph",
+        "kwawfpp"
+       ],
+       [
+        "l1xi2jm",
+        "ovvromr"
+       ],
+       [
+        "p8zvkph",
+        "23nznei"
+       ],
+       [
+        "23nznei",
+        "vwrv6uz"
+       ],
+       [
+        "fgro0fo",
+        "b39nqi2"
+       ],
+       [
+        "b39nqi2",
+        "onwbzlg"
+       ],
+       [
+        "l1xi2jm",
+        "fgro0fo"
+       ],
+       [
+        "b39nqi2",
+        "p8zvkph"
+       ],
+       [
+        "8xas8h5",
+        "mj2lp7b"
+       ]
+      ]
+     }
+    }
+   ],
+   "changes": [
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "l1xi2jm",
+     "code": "1.1",
+     "name": "RPV design specification",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "l1xi2jm",
+     "code": "1.1",
+     "name": "RPV design specification",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-03-02"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "l1xi2jm",
+     "code": "1.1",
+     "name": "RPV design specification",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-04-10"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "td9n3ig",
+     "code": "1.2",
+     "name": "RPV material specification (SA-508 type forgings)",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "td9n3ig",
+     "code": "1.2",
+     "name": "RPV material specification (SA-508 type forgings)",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-04-16"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "td9n3ig",
+     "code": "1.2",
+     "name": "RPV material specification (SA-508 type forgings)",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-05-06"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ydmf5gm",
+     "code": "1.3",
+     "name": "RPV stress analysis report",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-05-04",
+     "new": "2026-05-07"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ydmf5gm",
+     "code": "1.3",
+     "name": "RPV stress analysis report",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-08-07",
+     "new": "2026-08-12"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ydmf5gm",
+     "code": "1.3",
+     "name": "RPV stress analysis report",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ydmf5gm",
+     "code": "1.3",
+     "name": "RPV stress analysis report",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-05-07"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ydmf5gm",
+     "code": "1.3",
+     "name": "RPV stress analysis report",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-08-12"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "g1a8qsp",
+     "code": "1.4",
+     "name": "ASME Section III design report",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-08-10",
+     "new": "2026-08-13"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "g1a8qsp",
+     "code": "1.4",
+     "name": "ASME Section III design report",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-10-02",
+     "new": "2026-10-07"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "g1a8qsp",
+     "code": "1.4",
+     "name": "ASME Section III design report",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "g1a8qsp",
+     "code": "1.4",
+     "name": "ASME Section III design report",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-08-13"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "g1a8qsp",
+     "code": "1.4",
+     "name": "ASME Section III design report",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-10-07"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ovvromr",
+     "code": "1.5",
+     "name": "Material surveillance program plan",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ovvromr",
+     "code": "1.5",
+     "name": "Material surveillance program plan",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-04-13"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ovvromr",
+     "code": "1.5",
+     "name": "Material surveillance program plan",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-05-08"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "p8zvkph",
+     "code": "1.6",
+     "name": "RPV fabrication drawings",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-10-05",
+     "new": "2026-10-08"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "p8zvkph",
+     "code": "1.6",
+     "name": "RPV fabrication drawings",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-11-13",
+     "new": "2026-11-18"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "p8zvkph",
+     "code": "1.6",
+     "name": "RPV fabrication drawings",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "p8zvkph",
+     "code": "1.6",
+     "name": "RPV fabrication drawings",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-10-08"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "p8zvkph",
+     "code": "1.6",
+     "name": "RPV fabrication drawings",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-11-18"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "cswfhcx",
+     "code": "2.1",
+     "name": "Forging RFQ package",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-05-04",
+     "new": "2026-05-07"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "cswfhcx",
+     "code": "2.1",
+     "name": "Forging RFQ package",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-05-15",
+     "new": "2026-05-20"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "cswfhcx",
+     "code": "2.1",
+     "name": "Forging RFQ package",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "cswfhcx",
+     "code": "2.1",
+     "name": "Forging RFQ package",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-05-07"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "cswfhcx",
+     "code": "2.1",
+     "name": "Forging RFQ package",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-05-20"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ra8ugun",
+     "code": "2.2",
+     "name": "Forgings purchase order placed",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-05-18",
+     "new": "2026-05-21"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ra8ugun",
+     "code": "2.2",
+     "name": "Forgings purchase order placed",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-05-22",
+     "new": "2026-05-27"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ra8ugun",
+     "code": "2.2",
+     "name": "Forgings purchase order placed",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ra8ugun",
+     "code": "2.2",
+     "name": "Forgings purchase order placed",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-05-21"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ra8ugun",
+     "code": "2.2",
+     "name": "Forgings purchase order placed",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-05-27"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "kf6jryd",
+     "code": "2.3",
+     "name": "Forgings delivered to shop",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-05-25",
+     "new": "2026-06-23"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "kf6jryd",
+     "code": "2.3",
+     "name": "Forgings delivered to shop",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-03-12",
+     "new": "2027-04-12"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "kf6jryd",
+     "code": "2.3",
+     "name": "Forgings delivered to shop",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "In progress"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "kf6jryd",
+     "code": "2.3",
+     "name": "Forgings delivered to shop",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-06-23"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "kf6jryd",
+     "code": "2.3",
+     "name": "Forgings delivered to shop",
+     "kind": "changed",
+     "field": "note",
+     "old": null,
+     "new": "Mill reports a furnace outage; forgings are running about 4 weeks behind the order."
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "23nznei",
+     "code": "2.4",
+     "name": "Welding procedure qualification",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-11-16",
+     "new": "2026-11-19"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "23nznei",
+     "code": "2.4",
+     "name": "Welding procedure qualification",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-12-18",
+     "new": "2026-12-23"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "23nznei",
+     "code": "2.4",
+     "name": "Welding procedure qualification",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "In progress"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "23nznei",
+     "code": "2.4",
+     "name": "Welding procedure qualification",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-11-19"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "kwawfpp",
+     "code": "2.5",
+     "name": "Shell ring and head machining",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2027-03-15",
+     "new": "2027-04-13"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "kwawfpp",
+     "code": "2.5",
+     "name": "Shell ring and head machining",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-07-16",
+     "new": "2027-08-16"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "vwrv6uz",
+     "code": "2.6",
+     "name": "Vessel assembly welding",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2027-07-19",
+     "new": "2027-08-17"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "vwrv6uz",
+     "code": "2.6",
+     "name": "Vessel assembly welding",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-12-17",
+     "new": "2028-01-17"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "fnj1ptj",
+     "code": "2.7",
+     "name": "Post-weld heat treatment",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2027-12-20",
+     "new": "2028-01-18"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "fnj1ptj",
+     "code": "2.7",
+     "name": "Post-weld heat treatment",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2028-01-21",
+     "new": "2028-02-21"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "cghf0kg",
+     "code": "3.1",
+     "name": "NDE and hydrostatic test",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2028-01-24",
+     "new": "2028-02-22"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "cghf0kg",
+     "code": "3.1",
+     "name": "NDE and hydrostatic test",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2028-03-03",
+     "new": "2028-04-03"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "qljc7wj",
+     "code": "3.2",
+     "name": "Final dimensional inspection",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2028-03-06",
+     "new": "2028-04-04"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "qljc7wj",
+     "code": "3.2",
+     "name": "Final dimensional inspection",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2028-03-17",
+     "new": "2028-04-17"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "79ro8at",
+     "code": "3.3",
+     "name": "Packaging and transport plan",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2028-03-20",
+     "new": "2028-04-18"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "79ro8at",
+     "code": "3.3",
+     "name": "Packaging and transport plan",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2028-04-07",
+     "new": "2028-05-08"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "qddx2c2",
+     "code": "3.4",
+     "name": "RPV shipped to site",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2028-04-10",
+     "new": "2028-05-09"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "qddx2c2",
+     "code": "3.4",
+     "name": "RPV shipped to site",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2028-06-09",
+     "new": "2028-07-10"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "8xas8h5",
+     "code": "3.5",
+     "name": "Receipt inspection at site",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2028-06-12",
+     "new": "2028-07-11"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "8xas8h5",
+     "code": "3.5",
+     "name": "Receipt inspection at site",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2028-06-16",
+     "new": "2028-07-17"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "fgro0fo",
+     "code": "4.1",
+     "name": "Reactor System design description",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "fgro0fo",
+     "code": "4.1",
+     "name": "Reactor System design description",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-04-13"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "fgro0fo",
+     "code": "4.1",
+     "name": "Reactor System design description",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-07-03"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "b39nqi2",
+     "code": "4.2",
+     "name": "Interface control document (vessel, internals, RCCS)",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "b39nqi2",
+     "code": "4.2",
+     "name": "Interface control document (vessel, internals, RCCS)",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-07-06"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "b39nqi2",
+     "code": "4.2",
+     "name": "Interface control document (vessel, internals, RCCS)",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-08-14"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "b39nqi2",
+     "code": "4.2",
+     "name": "Interface control document (vessel, internals, RCCS)",
+     "kind": "changed",
+     "field": "note",
+     "old": null,
+     "new": "Open item: RCCS panel clearances to the vessel skirt."
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "onwbzlg",
+     "code": "4.3",
+     "name": "Reactor System integration plan",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "onwbzlg",
+     "code": "4.3",
+     "name": "Reactor System integration plan",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-08-17"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "onwbzlg",
+     "code": "4.3",
+     "name": "Reactor System integration plan",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-09-11"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "mj2lp7b",
+     "code": "4.4",
+     "name": "Reactor System ITAAC closure package",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2028-06-19",
+     "new": "2028-07-18"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "mj2lp7b",
+     "code": "4.4",
+     "name": "Reactor System ITAAC closure package",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2028-08-11",
+     "new": "2028-09-11"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "sobqq71",
+     "code": "RS-C-101",
+     "name": "Contract RPV forgings and fabrication",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "wllqlp9",
+     "code": "RS-C-101",
+     "name": "Contract deliverable Forging chemistry and heat certificates",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "3z8452e",
+     "code": "RS-C-101",
+     "name": "Contract deliverable Forgings delivered to shop",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "r8sp7ev",
+     "code": "RS-C-101",
+     "name": "Contract deliverable Weld procedure qualification records",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "wd40q3y",
+     "code": "RS-C-101",
+     "name": "Contract deliverable Vessel hydrostatic test report",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "su03i97",
+     "code": "",
+     "name": "Interface Vessel nozzle loads to the forging shop",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "nzptm9m",
+     "code": "",
+     "name": "Interface RCCS heat loads (from RCCS) to the vessel design",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "48aj7r4",
+     "code": "",
+     "name": "Interface Approved fabrication drawings to the vessel shop",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "dwy9q6o",
+     "code": "",
+     "name": "Interface Vessel delivered to installation",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    }
+   ],
+   "people": [
+    {
+     "id": "b1oh0pn",
+     "name": "Helen Marsh",
+     "org": "soergrm",
+     "title": "Reactor System Project Manager",
+     "email": "helen.marsh@example.com"
+    },
+    {
+     "id": "f66n536",
+     "name": "Victor Amin",
+     "org": "soergrm",
+     "title": "Project Controls Lead",
+     "email": "victor.amin@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "e1rt15b",
+     "name": "Priya Raman",
+     "org": "g1j5eab",
+     "title": "Reactor Engineering Manager",
+     "email": "priya.raman@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "ixxhoox",
+     "name": "Tomas Lindqvist",
+     "org": "g1j5eab",
+     "title": "RPV Lead Engineer",
+     "email": "tomas.lindqvist@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "maftt9q",
+     "name": "Grace Okafor",
+     "org": "g1j5eab",
+     "title": "Metallic Internals Lead",
+     "email": "grace.okafor@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "0xa0d9z",
+     "name": "Daniel Brandt",
+     "org": "g1j5eab",
+     "title": "Graphite Lead Engineer",
+     "email": "daniel.brandt@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "mrgw5rz",
+     "name": "Mei Tanaka",
+     "org": "g1j5eab",
+     "title": "RCCS Lead Engineer",
+     "email": "mei.tanaka@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "w5p29wk",
+     "name": "Samuel Ortiz",
+     "org": "g1j5eab",
+     "title": "Thermal-Hydraulics Analyst",
+     "email": "samuel.ortiz@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "wcgslda",
+     "name": "Nadia Petrov",
+     "org": "tlhho4m",
+     "title": "Licensing Manager",
+     "email": "nadia.petrov@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "pd8agks",
+     "name": "Robert Hale",
+     "org": "u1xk2kc",
+     "title": "Quality Manager",
+     "email": "robert.hale@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "t9lj6ld",
+     "name": "Ines Duarte",
+     "org": "u1xk2kc",
+     "title": "Source Inspector",
+     "email": "ines.duarte@example.com",
+     "reportsTo": "pd8agks"
+    },
+    {
+     "id": "ett8zq0",
+     "name": "Karen Whitlock",
+     "org": "swxvgro",
+     "title": "Procurement Manager",
+     "email": "karen.whitlock@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "do7zzay",
+     "name": "Wei Zhang",
+     "org": "6oi5oy0",
+     "title": "Fabrication Coordinator (shop liaison)",
+     "email": "wei.zhang@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "527yfgf",
+     "name": "Luis Moreno",
+     "org": "o5qg97a",
+     "title": "Installation Manager",
+     "email": "luis.moreno@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "p97huup",
+     "name": "Aisha Bello",
+     "org": "jn2r6g5",
+     "title": "Test Director",
+     "email": "aisha.bello@example.com",
+     "reportsTo": "b1oh0pn"
+    }
+   ],
+   "cp": {
+    "start": "2026-03-02",
+    "links": [
+     [
+      "l1xi2jm",
+      "td9n3ig"
+     ],
+     [
+      "td9n3ig",
+      "ydmf5gm"
+     ],
+     [
+      "ydmf5gm",
+      "g1a8qsp"
+     ],
+     [
+      "g1a8qsp",
+      "p8zvkph"
+     ],
+     [
+      "td9n3ig",
+      "cswfhcx"
+     ],
+     [
+      "cswfhcx",
+      "ra8ugun"
+     ],
+     [
+      "ra8ugun",
+      "kf6jryd"
+     ],
+     [
+      "kf6jryd",
+      "kwawfpp"
+     ],
+     [
+      "kwawfpp",
+      "vwrv6uz"
+     ],
+     [
+      "vwrv6uz",
+      "fnj1ptj"
+     ],
+     [
+      "fnj1ptj",
+      "cghf0kg"
+     ],
+     [
+      "cghf0kg",
+      "qljc7wj"
+     ],
+     [
+      "qljc7wj",
+      "79ro8at"
+     ],
+     [
+      "79ro8at",
+      "qddx2c2"
+     ],
+     [
+      "qddx2c2",
+      "8xas8h5"
+     ],
+     [
+      "p8zvkph",
+      "kwawfpp"
+     ],
+     [
+      "l1xi2jm",
+      "ovvromr"
+     ],
+     [
+      "p8zvkph",
+      "23nznei"
+     ],
+     [
+      "23nznei",
+      "vwrv6uz"
+     ],
+     [
+      "fgro0fo",
+      "b39nqi2"
+     ],
+     [
+      "b39nqi2",
+      "onwbzlg"
+     ],
+     [
+      "l1xi2jm",
+      "fgro0fo"
+     ],
+     [
+      "b39nqi2",
+      "p8zvkph"
+     ],
+     [
+      "8xas8h5",
+      "mj2lp7b"
+     ]
+    ]
+   },
+   "contracts": [
+    {
+     "id": "sobqq71",
+     "number": "RS-C-101",
+     "name": "RPV forgings and fabrication",
+     "vendor": "Harlan Heavy Forge (fictional)",
+     "pm": "do7zzay",
+     "value": "$61,500,000",
+     "start": "2026-05-04",
+     "end": "2028-01-31",
+     "status": "Active",
+     "freq": "Monthly",
+     "lastReport": "2026-11-30",
+     "notes": "Forgings are late: the mill had a furnace outage.",
+     "wbs": [
+      "7t01nwl"
+     ],
+     "items": [
+      {
+       "id": "wllqlp9",
+       "name": "Forging chemistry and heat certificates",
+       "due": "2026-09-30",
+       "done": "2026-09-28",
+       "links": [
+        "kf6jryd"
+       ]
+      },
+      {
+       "id": "3z8452e",
+       "name": "Forgings delivered to shop",
+       "due": "2026-12-18",
+       "links": [
+        "kf6jryd"
+       ]
+      },
+      {
+       "id": "r8sp7ev",
+       "name": "Weld procedure qualification records",
+       "due": "2027-03-05",
+       "links": [
+        "23nznei"
+       ]
+      },
+      {
+       "id": "wd40q3y",
+       "name": "Vessel hydrostatic test report",
+       "due": "2027-11-12",
+       "links": [
+        "cghf0kg"
+       ]
+      }
+     ]
+    }
+   ],
+   "handoffs": [
+    {
+     "id": "su03i97",
+     "name": "Vessel nozzle loads to the forging shop",
+     "fromOrg": "g1j5eab",
+     "fromPerson": "ixxhoox",
+     "toOrg": "6oi5oy0",
+     "toPerson": "do7zzay",
+     "need": "2026-11-30",
+     "links": [
+      "ydmf5gm"
+     ],
+     "status": "Complete"
+    },
+    {
+     "id": "nzptm9m",
+     "name": "RCCS heat loads (from RCCS) to the vessel design",
+     "fromOrg": "g1j5eab",
+     "fromPerson": "mrgw5rz",
+     "toOrg": "g1j5eab",
+     "toPerson": "ixxhoox",
+     "need": "2026-12-31",
+     "links": []
+    },
+    {
+     "id": "48aj7r4",
+     "name": "Approved fabrication drawings to the vessel shop",
+     "fromOrg": "g1j5eab",
+     "fromPerson": "ixxhoox",
+     "toOrg": "6oi5oy0",
+     "toPerson": "do7zzay",
+     "need": "2027-05-14",
+     "links": [
+      "p8zvkph"
+     ]
+    },
+    {
+     "id": "dwy9q6o",
+     "name": "Vessel delivered to installation",
+     "fromOrg": "u1xk2kc",
+     "fromPerson": "pd8agks",
+     "toOrg": "o5qg97a",
+     "toPerson": "527yfgf",
+     "need": "2028-03-15",
+     "links": [
+      "8xas8h5"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "liy1goc",
+   "name": "Reactor Internals - Metallics",
+   "nodes": [
+    {
+     "id": "6qh3ztu",
+     "p": "",
+     "t": "w",
+     "name": "Core support structures",
+     "cam": "maftt9q"
+    },
+    {
+     "id": "0zvuhfp",
+     "p": "",
+     "t": "w",
+     "name": "Control rod guides and liners",
+     "cam": "maftt9q"
+    },
+    {
+     "id": "sabxpp1",
+     "p": "",
+     "t": "w",
+     "name": "Assembly and test",
+     "cam": "pd8agks"
+    },
+    {
+     "id": "mcxpu0z",
+     "p": "6qh3ztu",
+     "t": "d",
+     "name": "Core barrel design",
+     "p6id": "MET-1010",
+     "dur": "35",
+     "manager": "maftt9q",
+     "preparer": "maftt9q",
+     "reviewer": "e1rt15b",
+     "approver": "b1oh0pn",
+     "ms": "9o890sx",
+     "plannedStart": "2026-03-02",
+     "plannedFinish": "2026-04-17",
+     "status": "Complete",
+     "actualStart": "2026-03-02",
+     "actualFinish": "2026-04-17",
+     "updated": "2026-04-17T17:00:00.000Z"
+    },
+    {
+     "id": "9vy2fn7",
+     "p": "6qh3ztu",
+     "t": "d",
+     "name": "Upper plenum shroud design",
+     "p6id": "MET-1020",
+     "dur": "30",
+     "manager": "maftt9q",
+     "preparer": "maftt9q",
+     "reviewer": "e1rt15b",
+     "approver": "b1oh0pn",
+     "ms": "9o890sx",
+     "plannedStart": "2026-03-02",
+     "plannedFinish": "2026-04-10",
+     "status": "Complete",
+     "actualStart": "2026-03-02",
+     "actualFinish": "2026-04-10",
+     "updated": "2026-04-10T17:00:00.000Z"
+    },
+    {
+     "id": "okzv5ot",
+     "p": "6qh3ztu",
+     "t": "d",
+     "name": "Core support structure analysis",
+     "p6id": "MET-1030",
+     "dur": "60",
+     "manager": "maftt9q",
+     "preparer": "w5p29wk",
+     "reviewer": "e1rt15b",
+     "approver": "b1oh0pn",
+     "ms": "9o890sx",
+     "plannedStart": "2026-04-20",
+     "plannedFinish": "2026-07-10",
+     "status": "Complete",
+     "actualStart": "2026-04-28",
+     "actualFinish": "2026-07-20",
+     "updated": "2026-07-20T17:00:00.000Z"
+    },
+    {
+     "id": "dqqwpix",
+     "p": "6qh3ztu",
+     "t": "d",
+     "name": "Seismic qualification report",
+     "p6id": "MET-1040",
+     "dur": "30",
+     "manager": "maftt9q",
+     "preparer": "maftt9q",
+     "reviewer": "wcgslda",
+     "approver": "e1rt15b",
+     "plannedStart": "2026-07-21",
+     "plannedFinish": "2026-08-31",
+     "status": "Complete",
+     "actualStart": "2026-07-21",
+     "actualFinish": "2026-08-31",
+     "updated": "2026-08-31T17:00:00.000Z"
+    },
+    {
+     "id": "4kk5gs9",
+     "p": "0zvuhfp",
+     "t": "d",
+     "name": "Control rod guide tube design",
+     "p6id": "MET-2010",
+     "dur": "35",
+     "manager": "maftt9q",
+     "preparer": "maftt9q",
+     "reviewer": "e1rt15b",
+     "approver": "b1oh0pn",
+     "ms": "9o890sx",
+     "plannedStart": "2026-03-02",
+     "plannedFinish": "2026-04-17",
+     "status": "Complete",
+     "actualStart": "2026-03-02",
+     "actualFinish": "2026-04-17",
+     "updated": "2026-04-17T17:00:00.000Z"
+    },
+    {
+     "id": "03pkkw5",
+     "p": "0zvuhfp",
+     "t": "d",
+     "name": "Hot duct liner design",
+     "p6id": "MET-2020",
+     "dur": "25",
+     "manager": "maftt9q",
+     "preparer": "maftt9q",
+     "reviewer": "w5p29wk",
+     "approver": "e1rt15b",
+     "plannedStart": "2026-04-20",
+     "plannedFinish": "2026-05-22",
+     "status": "Complete",
+     "actualStart": "2026-04-20",
+     "actualFinish": "2026-05-22",
+     "updated": "2026-05-22T17:00:00.000Z"
+    },
+    {
+     "id": "t0yb77b",
+     "p": "0zvuhfp",
+     "t": "d",
+     "name": "High-alloy support plate fabrication",
+     "p6id": "MET-2030",
+     "dur": "150",
+     "manager": "do7zzay",
+     "preparer": "do7zzay",
+     "reviewer": "t9lj6ld",
+     "approver": "pd8agks",
+     "ms": "cvld054",
+     "plannedStart": "2026-09-01",
+     "plannedFinish": "2027-03-29",
+     "status": "In progress",
+     "actualStart": "2026-09-01",
+     "updated": "2026-09-01T17:00:00.000Z"
+    },
+    {
+     "id": "k2wb6p1",
+     "p": "0zvuhfp",
+     "t": "d",
+     "name": "Fasteners and keys fabrication",
+     "p6id": "MET-2040",
+     "dur": "80",
+     "manager": "do7zzay",
+     "preparer": "do7zzay",
+     "reviewer": "t9lj6ld",
+     "approver": "pd8agks",
+     "plannedStart": "2026-05-25",
+     "plannedFinish": "2026-09-11",
+     "status": "Complete",
+     "actualStart": "2026-05-25",
+     "actualFinish": "2026-09-11",
+     "updated": "2026-09-11T17:00:00.000Z"
+    },
+    {
+     "id": "aa465q8",
+     "p": "sabxpp1",
+     "t": "d",
+     "name": "Internals mock-up fit check",
+     "p6id": "MET-3010",
+     "dur": "30",
+     "manager": "maftt9q",
+     "preparer": "maftt9q",
+     "reviewer": "pd8agks",
+     "approver": "e1rt15b",
+     "ms": "cvld054",
+     "plannedStart": "2027-03-30",
+     "plannedFinish": "2027-05-10",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "fkkbzm8",
+     "p": "sabxpp1",
+     "t": "d",
+     "name": "Dimensional inspection of internals",
+     "p6id": "MET-3020",
+     "dur": "10",
+     "manager": "pd8agks",
+     "preparer": "t9lj6ld",
+     "reviewer": "pd8agks",
+     "approver": "maftt9q",
+     "ms": "cvld054",
+     "plannedStart": "2027-05-11",
+     "plannedFinish": "2027-05-24",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "l7szaf6",
+     "p": "sabxpp1",
+     "t": "d",
+     "name": "Metallic internals shipped to site",
+     "p6id": "MET-3030",
+     "dur": "40",
+     "manager": "527yfgf",
+     "preparer": "527yfgf",
+     "reviewer": "pd8agks",
+     "approver": "b1oh0pn",
+     "ms": "r6m12um",
+     "plannedStart": "2027-05-25",
+     "plannedFinish": "2027-07-19",
+     "updated": "2026-03-02T17:00:00.000Z"
+    }
+   ],
+   "baselines": [
+    {
+     "rev": 1,
+     "date": "2026-03-30",
+     "note": "Initial plan",
+     "nodes": [
+      {
+       "id": "6qh3ztu",
+       "p": "",
+       "t": "w",
+       "name": "Core support structures",
+       "cam": "maftt9q"
+      },
+      {
+       "id": "0zvuhfp",
+       "p": "",
+       "t": "w",
+       "name": "Control rod guides and liners",
+       "cam": "maftt9q"
+      },
+      {
+       "id": "sabxpp1",
+       "p": "",
+       "t": "w",
+       "name": "Assembly and test",
+       "cam": "pd8agks"
+      },
+      {
+       "id": "mcxpu0z",
+       "p": "6qh3ztu",
+       "t": "d",
+       "name": "Core barrel design",
+       "p6id": "MET-1010",
+       "dur": "35",
+       "manager": "maftt9q",
+       "preparer": "maftt9q",
+       "reviewer": "e1rt15b",
+       "approver": "b1oh0pn",
+       "ms": "9o890sx",
+       "plannedStart": "2026-03-02",
+       "plannedFinish": "2026-04-17"
+      },
+      {
+       "id": "9vy2fn7",
+       "p": "6qh3ztu",
+       "t": "d",
+       "name": "Upper plenum shroud design",
+       "p6id": "MET-1020",
+       "dur": "30",
+       "manager": "maftt9q",
+       "preparer": "maftt9q",
+       "reviewer": "e1rt15b",
+       "approver": "b1oh0pn",
+       "ms": "9o890sx",
+       "plannedStart": "2026-03-02",
+       "plannedFinish": "2026-04-10"
+      },
+      {
+       "id": "okzv5ot",
+       "p": "6qh3ztu",
+       "t": "d",
+       "name": "Core support structure analysis",
+       "p6id": "MET-1030",
+       "dur": "60",
+       "manager": "maftt9q",
+       "preparer": "w5p29wk",
+       "reviewer": "e1rt15b",
+       "approver": "b1oh0pn",
+       "ms": "9o890sx",
+       "plannedStart": "2026-04-20",
+       "plannedFinish": "2026-07-10"
+      },
+      {
+       "id": "dqqwpix",
+       "p": "6qh3ztu",
+       "t": "d",
+       "name": "Seismic qualification report",
+       "p6id": "MET-1040",
+       "dur": "30",
+       "manager": "maftt9q",
+       "preparer": "maftt9q",
+       "reviewer": "wcgslda",
+       "approver": "e1rt15b",
+       "plannedStart": "2026-07-13",
+       "plannedFinish": "2026-08-21"
+      },
+      {
+       "id": "4kk5gs9",
+       "p": "0zvuhfp",
+       "t": "d",
+       "name": "Control rod guide tube design",
+       "p6id": "MET-2010",
+       "dur": "35",
+       "manager": "maftt9q",
+       "preparer": "maftt9q",
+       "reviewer": "e1rt15b",
+       "approver": "b1oh0pn",
+       "ms": "9o890sx",
+       "plannedStart": "2026-03-02",
+       "plannedFinish": "2026-04-17"
+      },
+      {
+       "id": "03pkkw5",
+       "p": "0zvuhfp",
+       "t": "d",
+       "name": "Hot duct liner design",
+       "p6id": "MET-2020",
+       "dur": "25",
+       "manager": "maftt9q",
+       "preparer": "maftt9q",
+       "reviewer": "w5p29wk",
+       "approver": "e1rt15b",
+       "plannedStart": "2026-04-20",
+       "plannedFinish": "2026-05-22"
+      },
+      {
+       "id": "t0yb77b",
+       "p": "0zvuhfp",
+       "t": "d",
+       "name": "High-alloy support plate fabrication",
+       "p6id": "MET-2030",
+       "dur": "150",
+       "manager": "do7zzay",
+       "preparer": "do7zzay",
+       "reviewer": "t9lj6ld",
+       "approver": "pd8agks",
+       "ms": "cvld054",
+       "plannedStart": "2026-08-24",
+       "plannedFinish": "2027-03-19"
+      },
+      {
+       "id": "k2wb6p1",
+       "p": "0zvuhfp",
+       "t": "d",
+       "name": "Fasteners and keys fabrication",
+       "p6id": "MET-2040",
+       "dur": "80",
+       "manager": "do7zzay",
+       "preparer": "do7zzay",
+       "reviewer": "t9lj6ld",
+       "approver": "pd8agks",
+       "plannedStart": "2026-05-25",
+       "plannedFinish": "2026-09-11"
+      },
+      {
+       "id": "aa465q8",
+       "p": "sabxpp1",
+       "t": "d",
+       "name": "Internals mock-up fit check",
+       "p6id": "MET-3010",
+       "dur": "30",
+       "manager": "maftt9q",
+       "preparer": "maftt9q",
+       "reviewer": "pd8agks",
+       "approver": "e1rt15b",
+       "ms": "cvld054",
+       "plannedStart": "2027-03-22",
+       "plannedFinish": "2027-04-30"
+      },
+      {
+       "id": "fkkbzm8",
+       "p": "sabxpp1",
+       "t": "d",
+       "name": "Dimensional inspection of internals",
+       "p6id": "MET-3020",
+       "dur": "10",
+       "manager": "pd8agks",
+       "preparer": "t9lj6ld",
+       "reviewer": "pd8agks",
+       "approver": "maftt9q",
+       "ms": "cvld054",
+       "plannedStart": "2027-05-03",
+       "plannedFinish": "2027-05-14"
+      },
+      {
+       "id": "l7szaf6",
+       "p": "sabxpp1",
+       "t": "d",
+       "name": "Metallic internals shipped to site",
+       "p6id": "MET-3030",
+       "dur": "40",
+       "manager": "527yfgf",
+       "preparer": "527yfgf",
+       "reviewer": "pd8agks",
+       "approver": "b1oh0pn",
+       "ms": "r6m12um",
+       "plannedStart": "2027-05-17",
+       "plannedFinish": "2027-07-09"
+      }
+     ],
+     "changes": [],
+     "cp": {
+      "start": "2026-03-02",
+      "links": [
+       [
+        "mcxpu0z",
+        "okzv5ot"
+       ],
+       [
+        "okzv5ot",
+        "dqqwpix"
+       ],
+       [
+        "9vy2fn7",
+        "okzv5ot"
+       ],
+       [
+        "okzv5ot",
+        "t0yb77b"
+       ],
+       [
+        "t0yb77b",
+        "aa465q8"
+       ],
+       [
+        "aa465q8",
+        "fkkbzm8"
+       ],
+       [
+        "fkkbzm8",
+        "l7szaf6"
+       ],
+       [
+        "4kk5gs9",
+        "03pkkw5"
+       ],
+       [
+        "03pkkw5",
+        "k2wb6p1"
+       ],
+       [
+        "k2wb6p1",
+        "aa465q8"
+       ],
+       [
+        "dqqwpix",
+        "t0yb77b"
+       ]
+      ]
+     }
+    }
+   ],
+   "changes": [
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "mcxpu0z",
+     "code": "1.1",
+     "name": "Core barrel design",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "mcxpu0z",
+     "code": "1.1",
+     "name": "Core barrel design",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-03-02"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "mcxpu0z",
+     "code": "1.1",
+     "name": "Core barrel design",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-04-17"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "9vy2fn7",
+     "code": "1.2",
+     "name": "Upper plenum shroud design",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "9vy2fn7",
+     "code": "1.2",
+     "name": "Upper plenum shroud design",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-03-02"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "9vy2fn7",
+     "code": "1.2",
+     "name": "Upper plenum shroud design",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-04-10"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "okzv5ot",
+     "code": "1.3",
+     "name": "Core support structure analysis",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "okzv5ot",
+     "code": "1.3",
+     "name": "Core support structure analysis",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-04-28"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "okzv5ot",
+     "code": "1.3",
+     "name": "Core support structure analysis",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-07-20"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "dqqwpix",
+     "code": "1.4",
+     "name": "Seismic qualification report",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-07-13",
+     "new": "2026-07-21"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "dqqwpix",
+     "code": "1.4",
+     "name": "Seismic qualification report",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-08-21",
+     "new": "2026-08-31"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "dqqwpix",
+     "code": "1.4",
+     "name": "Seismic qualification report",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "dqqwpix",
+     "code": "1.4",
+     "name": "Seismic qualification report",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-07-21"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "dqqwpix",
+     "code": "1.4",
+     "name": "Seismic qualification report",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-08-31"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "4kk5gs9",
+     "code": "2.1",
+     "name": "Control rod guide tube design",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "4kk5gs9",
+     "code": "2.1",
+     "name": "Control rod guide tube design",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-03-02"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "4kk5gs9",
+     "code": "2.1",
+     "name": "Control rod guide tube design",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-04-17"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "03pkkw5",
+     "code": "2.2",
+     "name": "Hot duct liner design",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "03pkkw5",
+     "code": "2.2",
+     "name": "Hot duct liner design",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-04-20"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "03pkkw5",
+     "code": "2.2",
+     "name": "Hot duct liner design",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-05-22"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "t0yb77b",
+     "code": "2.3",
+     "name": "High-alloy support plate fabrication",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-08-24",
+     "new": "2026-09-01"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "t0yb77b",
+     "code": "2.3",
+     "name": "High-alloy support plate fabrication",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-03-19",
+     "new": "2027-03-29"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "t0yb77b",
+     "code": "2.3",
+     "name": "High-alloy support plate fabrication",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "In progress"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "t0yb77b",
+     "code": "2.3",
+     "name": "High-alloy support plate fabrication",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-09-01"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "k2wb6p1",
+     "code": "2.4",
+     "name": "Fasteners and keys fabrication",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "k2wb6p1",
+     "code": "2.4",
+     "name": "Fasteners and keys fabrication",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-05-25"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "k2wb6p1",
+     "code": "2.4",
+     "name": "Fasteners and keys fabrication",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-09-11"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "aa465q8",
+     "code": "3.1",
+     "name": "Internals mock-up fit check",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2027-03-22",
+     "new": "2027-03-30"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "aa465q8",
+     "code": "3.1",
+     "name": "Internals mock-up fit check",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-04-30",
+     "new": "2027-05-10"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "fkkbzm8",
+     "code": "3.2",
+     "name": "Dimensional inspection of internals",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2027-05-03",
+     "new": "2027-05-11"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "fkkbzm8",
+     "code": "3.2",
+     "name": "Dimensional inspection of internals",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-05-14",
+     "new": "2027-05-24"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "l7szaf6",
+     "code": "3.3",
+     "name": "Metallic internals shipped to site",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2027-05-17",
+     "new": "2027-05-25"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "l7szaf6",
+     "code": "3.3",
+     "name": "Metallic internals shipped to site",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-07-09",
+     "new": "2027-07-19"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "d1sc7n8",
+     "code": "RS-C-102",
+     "name": "Contract High-alloy internals fabrication",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "vhzkyz1",
+     "code": "RS-C-102",
+     "name": "Contract deliverable Plate mill test reports",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "gcid50t",
+     "code": "RS-C-102",
+     "name": "Contract deliverable Support plates delivered",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "pamowa5",
+     "code": "RS-C-102",
+     "name": "Contract deliverable Fasteners and keys delivered",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "x9m4066",
+     "code": "",
+     "name": "Interface Graphite block dimensions (from Graphite) to metallic internals design",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "7xo4ikr",
+     "code": "",
+     "name": "Interface Vessel forging dimensions (from RPV) to internals fit check",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    }
+   ],
+   "people": [
+    {
+     "id": "b1oh0pn",
+     "name": "Helen Marsh",
+     "org": "soergrm",
+     "title": "Reactor System Project Manager",
+     "email": "helen.marsh@example.com"
+    },
+    {
+     "id": "f66n536",
+     "name": "Victor Amin",
+     "org": "soergrm",
+     "title": "Project Controls Lead",
+     "email": "victor.amin@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "e1rt15b",
+     "name": "Priya Raman",
+     "org": "g1j5eab",
+     "title": "Reactor Engineering Manager",
+     "email": "priya.raman@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "ixxhoox",
+     "name": "Tomas Lindqvist",
+     "org": "g1j5eab",
+     "title": "RPV Lead Engineer",
+     "email": "tomas.lindqvist@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "maftt9q",
+     "name": "Grace Okafor",
+     "org": "g1j5eab",
+     "title": "Metallic Internals Lead",
+     "email": "grace.okafor@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "0xa0d9z",
+     "name": "Daniel Brandt",
+     "org": "g1j5eab",
+     "title": "Graphite Lead Engineer",
+     "email": "daniel.brandt@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "mrgw5rz",
+     "name": "Mei Tanaka",
+     "org": "g1j5eab",
+     "title": "RCCS Lead Engineer",
+     "email": "mei.tanaka@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "w5p29wk",
+     "name": "Samuel Ortiz",
+     "org": "g1j5eab",
+     "title": "Thermal-Hydraulics Analyst",
+     "email": "samuel.ortiz@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "wcgslda",
+     "name": "Nadia Petrov",
+     "org": "tlhho4m",
+     "title": "Licensing Manager",
+     "email": "nadia.petrov@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "pd8agks",
+     "name": "Robert Hale",
+     "org": "u1xk2kc",
+     "title": "Quality Manager",
+     "email": "robert.hale@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "t9lj6ld",
+     "name": "Ines Duarte",
+     "org": "u1xk2kc",
+     "title": "Source Inspector",
+     "email": "ines.duarte@example.com",
+     "reportsTo": "pd8agks"
+    },
+    {
+     "id": "ett8zq0",
+     "name": "Karen Whitlock",
+     "org": "swxvgro",
+     "title": "Procurement Manager",
+     "email": "karen.whitlock@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "do7zzay",
+     "name": "Wei Zhang",
+     "org": "6oi5oy0",
+     "title": "Fabrication Coordinator (shop liaison)",
+     "email": "wei.zhang@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "527yfgf",
+     "name": "Luis Moreno",
+     "org": "o5qg97a",
+     "title": "Installation Manager",
+     "email": "luis.moreno@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "p97huup",
+     "name": "Aisha Bello",
+     "org": "jn2r6g5",
+     "title": "Test Director",
+     "email": "aisha.bello@example.com",
+     "reportsTo": "b1oh0pn"
+    }
+   ],
+   "cp": {
+    "start": "2026-03-02",
+    "links": [
+     [
+      "mcxpu0z",
+      "okzv5ot"
+     ],
+     [
+      "okzv5ot",
+      "dqqwpix"
+     ],
+     [
+      "9vy2fn7",
+      "okzv5ot"
+     ],
+     [
+      "okzv5ot",
+      "t0yb77b"
+     ],
+     [
+      "t0yb77b",
+      "aa465q8"
+     ],
+     [
+      "aa465q8",
+      "fkkbzm8"
+     ],
+     [
+      "fkkbzm8",
+      "l7szaf6"
+     ],
+     [
+      "4kk5gs9",
+      "03pkkw5"
+     ],
+     [
+      "03pkkw5",
+      "k2wb6p1"
+     ],
+     [
+      "k2wb6p1",
+      "aa465q8"
+     ],
+     [
+      "dqqwpix",
+      "t0yb77b"
+     ]
+    ]
+   },
+   "contracts": [
+    {
+     "id": "d1sc7n8",
+     "number": "RS-C-102",
+     "name": "High-alloy internals fabrication",
+     "vendor": "Corvane Alloys (fictional)",
+     "pm": "do7zzay",
+     "value": "$18,200,000",
+     "start": "2026-06-15",
+     "end": "2027-11-30",
+     "status": "Active",
+     "freq": "Monthly",
+     "lastReport": "2026-12-10",
+     "wbs": [
+      "0zvuhfp"
+     ],
+     "items": [
+      {
+       "id": "vhzkyz1",
+       "name": "Plate mill test reports",
+       "due": "2026-12-04",
+       "done": "2026-12-09",
+       "links": [
+        "t0yb77b"
+       ]
+      },
+      {
+       "id": "gcid50t",
+       "name": "Support plates delivered",
+       "due": "2027-09-15",
+       "links": [
+        "t0yb77b"
+       ]
+      },
+      {
+       "id": "pamowa5",
+       "name": "Fasteners and keys delivered",
+       "due": "2027-10-15",
+       "links": [
+        "k2wb6p1"
+       ]
+      }
+     ]
+    }
+   ],
+   "handoffs": [
+    {
+     "id": "x9m4066",
+     "name": "Graphite block dimensions (from Graphite) to metallic internals design",
+     "fromOrg": "g1j5eab",
+     "fromPerson": "0xa0d9z",
+     "toOrg": "g1j5eab",
+     "toPerson": "maftt9q",
+     "need": "2027-01-15",
+     "links": []
+    },
+    {
+     "id": "7xo4ikr",
+     "name": "Vessel forging dimensions (from RPV) to internals fit check",
+     "fromOrg": "6oi5oy0",
+     "fromPerson": "do7zzay",
+     "toOrg": "g1j5eab",
+     "toPerson": "maftt9q",
+     "need": "2027-06-30",
+     "links": []
+    }
+   ]
+  },
+  {
+   "id": "n1zgdhy",
+   "name": "Reactor Internals - Graphite",
+   "nodes": [
+    {
+     "id": "k8adhla",
+     "p": "",
+     "t": "w",
+     "name": "Graphite qualification",
+     "cam": "0xa0d9z"
+    },
+    {
+     "id": "m1rjlxn",
+     "p": "",
+     "t": "w",
+     "name": "Block manufacturing",
+     "cam": "do7zzay"
+    },
+    {
+     "id": "emde16z",
+     "p": "",
+     "t": "w",
+     "name": "Stack assembly",
+     "cam": "0xa0d9z"
+    },
+    {
+     "id": "zwrc9aj",
+     "p": "k8adhla",
+     "t": "d",
+     "name": "Graphite grade selection",
+     "p6id": "GRA-1010",
+     "dur": "15",
+     "manager": "0xa0d9z",
+     "preparer": "0xa0d9z",
+     "reviewer": "e1rt15b",
+     "approver": "b1oh0pn",
+     "ms": "h5ldz9u",
+     "plannedStart": "2026-03-02",
+     "plannedFinish": "2026-03-20",
+     "status": "Complete",
+     "actualStart": "2026-03-02",
+     "actualFinish": "2026-03-20",
+     "updated": "2026-03-20T17:00:00.000Z"
+    },
+    {
+     "id": "n3u1uny",
+     "p": "k8adhla",
+     "t": "d",
+     "name": "Irradiation test plan",
+     "p6id": "GRA-1020",
+     "dur": "20",
+     "manager": "0xa0d9z",
+     "preparer": "0xa0d9z",
+     "reviewer": "wcgslda",
+     "approver": "e1rt15b",
+     "plannedStart": "2026-03-23",
+     "plannedFinish": "2026-04-17",
+     "status": "Complete",
+     "actualStart": "2026-03-23",
+     "actualFinish": "2026-04-17",
+     "updated": "2026-04-17T17:00:00.000Z"
+    },
+    {
+     "id": "3d55ccx",
+     "p": "k8adhla",
+     "t": "d",
+     "name": "Graphite material qualification report",
+     "p6id": "GRA-1030",
+     "dur": "100",
+     "manager": "0xa0d9z",
+     "preparer": "0xa0d9z",
+     "reviewer": "pd8agks",
+     "approver": "e1rt15b",
+     "ms": "9o890sx",
+     "plannedStart": "2026-04-20",
+     "plannedFinish": "2026-09-04",
+     "status": "Complete",
+     "actualStart": "2026-05-06",
+     "actualFinish": "2026-09-22",
+     "updated": "2026-09-22T17:00:00.000Z",
+     "note": "Waiting on the second irradiation capsule report."
+    },
+    {
+     "id": "h7914ze",
+     "p": "k8adhla",
+     "t": "d",
+     "name": "Purity and oxidation specification",
+     "p6id": "GRA-1040",
+     "dur": "15",
+     "manager": "0xa0d9z",
+     "preparer": "0xa0d9z",
+     "reviewer": "pd8agks",
+     "approver": "e1rt15b",
+     "plannedStart": "2026-03-23",
+     "plannedFinish": "2026-04-10",
+     "status": "Complete",
+     "actualStart": "2026-03-23",
+     "actualFinish": "2026-04-10",
+     "updated": "2026-04-10T17:00:00.000Z"
+    },
+    {
+     "id": "9gpa6yo",
+     "p": "m1rjlxn",
+     "t": "d",
+     "name": "Graphite block purchase order placed",
+     "p6id": "GRA-2010",
+     "dur": "5",
+     "manager": "ett8zq0",
+     "preparer": "ett8zq0",
+     "reviewer": "0xa0d9z",
+     "approver": "b1oh0pn",
+     "ms": "h5ldz9u",
+     "plannedStart": "2026-04-13",
+     "plannedFinish": "2026-04-17",
+     "status": "Complete",
+     "actualStart": "2026-04-13",
+     "actualFinish": "2026-04-17",
+     "updated": "2026-04-17T17:00:00.000Z"
+    },
+    {
+     "id": "06bsobi",
+     "p": "m1rjlxn",
+     "t": "d",
+     "name": "Block machining",
+     "p6id": "GRA-2020",
+     "dur": "210",
+     "manager": "do7zzay",
+     "preparer": "do7zzay",
+     "reviewer": "t9lj6ld",
+     "approver": "pd8agks",
+     "ms": "cvld054",
+     "plannedStart": "2026-05-01",
+     "plannedFinish": "2027-02-18",
+     "status": "In progress",
+     "actualStart": "2026-05-01",
+     "updated": "2026-05-01T17:00:00.000Z"
+    },
+    {
+     "id": "lbtvy2x",
+     "p": "m1rjlxn",
+     "t": "d",
+     "name": "Dimensional and density QA of blocks",
+     "p6id": "GRA-2030",
+     "dur": "70",
+     "manager": "pd8agks",
+     "preparer": "t9lj6ld",
+     "reviewer": "pd8agks",
+     "approver": "0xa0d9z",
+     "ms": "cvld054",
+     "plannedStart": "2027-02-19",
+     "plannedFinish": "2027-05-27",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "o3466k3",
+     "p": "m1rjlxn",
+     "t": "d",
+     "name": "Graphite stack design",
+     "p6id": "GRA-2040",
+     "dur": "40",
+     "manager": "0xa0d9z",
+     "preparer": "0xa0d9z",
+     "reviewer": "e1rt15b",
+     "approver": "b1oh0pn",
+     "ms": "9o890sx",
+     "plannedStart": "2026-09-23",
+     "plannedFinish": "2026-11-17",
+     "status": "Complete",
+     "actualStart": "2026-09-23",
+     "actualFinish": "2026-11-17",
+     "updated": "2026-11-17T17:00:00.000Z"
+    },
+    {
+     "id": "kjan02h",
+     "p": "m1rjlxn",
+     "t": "d",
+     "name": "Dowel and key hardware",
+     "p6id": "GRA-2050",
+     "dur": "25",
+     "manager": "do7zzay",
+     "preparer": "do7zzay",
+     "reviewer": "t9lj6ld",
+     "approver": "pd8agks",
+     "plannedStart": "2026-11-18",
+     "plannedFinish": "2026-12-22",
+     "status": "In progress",
+     "actualStart": "2026-11-18",
+     "updated": "2026-11-18T17:00:00.000Z"
+    },
+    {
+     "id": "pyoeak8",
+     "p": "emde16z",
+     "t": "d",
+     "name": "Pre-assembly trial stack",
+     "p6id": "GRA-3010",
+     "dur": "40",
+     "manager": "0xa0d9z",
+     "preparer": "0xa0d9z",
+     "reviewer": "pd8agks",
+     "approver": "e1rt15b",
+     "ms": "cvld054",
+     "plannedStart": "2027-05-28",
+     "plannedFinish": "2027-07-22",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "6vzh1bb",
+     "p": "emde16z",
+     "t": "d",
+     "name": "Graphite stack seismic analysis",
+     "p6id": "GRA-3020",
+     "dur": "35",
+     "manager": "0xa0d9z",
+     "preparer": "w5p29wk",
+     "reviewer": "e1rt15b",
+     "approver": "wcgslda",
+     "plannedStart": "2026-11-18",
+     "plannedFinish": "2027-01-05",
+     "status": "In progress",
+     "actualStart": "2026-11-18",
+     "updated": "2026-11-18T17:00:00.000Z"
+    },
+    {
+     "id": "vzzbt4z",
+     "p": "emde16z",
+     "t": "d",
+     "name": "Stack installation procedure",
+     "p6id": "GRA-3030",
+     "dur": "20",
+     "manager": "527yfgf",
+     "preparer": "0xa0d9z",
+     "reviewer": "pd8agks",
+     "approver": "e1rt15b",
+     "plannedStart": "2027-01-06",
+     "plannedFinish": "2027-02-02",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "8xwp31q",
+     "p": "emde16z",
+     "t": "d",
+     "name": "Graphite blocks packaged and shipped to site",
+     "p6id": "GRA-3040",
+     "dur": "45",
+     "manager": "527yfgf",
+     "preparer": "527yfgf",
+     "reviewer": "pd8agks",
+     "approver": "b1oh0pn",
+     "ms": "r6m12um",
+     "plannedStart": "2027-07-23",
+     "plannedFinish": "2027-09-23",
+     "updated": "2026-03-02T17:00:00.000Z"
+    }
+   ],
+   "baselines": [
+    {
+     "rev": 1,
+     "date": "2026-03-30",
+     "note": "Initial plan",
+     "nodes": [
+      {
+       "id": "k8adhla",
+       "p": "",
+       "t": "w",
+       "name": "Graphite qualification",
+       "cam": "0xa0d9z"
+      },
+      {
+       "id": "m1rjlxn",
+       "p": "",
+       "t": "w",
+       "name": "Block manufacturing",
+       "cam": "do7zzay"
+      },
+      {
+       "id": "emde16z",
+       "p": "",
+       "t": "w",
+       "name": "Stack assembly",
+       "cam": "0xa0d9z"
+      },
+      {
+       "id": "zwrc9aj",
+       "p": "k8adhla",
+       "t": "d",
+       "name": "Graphite grade selection",
+       "p6id": "GRA-1010",
+       "dur": "15",
+       "manager": "0xa0d9z",
+       "preparer": "0xa0d9z",
+       "reviewer": "e1rt15b",
+       "approver": "b1oh0pn",
+       "ms": "h5ldz9u",
+       "plannedStart": "2026-03-02",
+       "plannedFinish": "2026-03-20"
+      },
+      {
+       "id": "n3u1uny",
+       "p": "k8adhla",
+       "t": "d",
+       "name": "Irradiation test plan",
+       "p6id": "GRA-1020",
+       "dur": "20",
+       "manager": "0xa0d9z",
+       "preparer": "0xa0d9z",
+       "reviewer": "wcgslda",
+       "approver": "e1rt15b",
+       "plannedStart": "2026-03-23",
+       "plannedFinish": "2026-04-17"
+      },
+      {
+       "id": "3d55ccx",
+       "p": "k8adhla",
+       "t": "d",
+       "name": "Graphite material qualification report",
+       "p6id": "GRA-1030",
+       "dur": "100",
+       "manager": "0xa0d9z",
+       "preparer": "0xa0d9z",
+       "reviewer": "pd8agks",
+       "approver": "e1rt15b",
+       "ms": "9o890sx",
+       "plannedStart": "2026-04-20",
+       "plannedFinish": "2026-09-04"
+      },
+      {
+       "id": "h7914ze",
+       "p": "k8adhla",
+       "t": "d",
+       "name": "Purity and oxidation specification",
+       "p6id": "GRA-1040",
+       "dur": "15",
+       "manager": "0xa0d9z",
+       "preparer": "0xa0d9z",
+       "reviewer": "pd8agks",
+       "approver": "e1rt15b",
+       "plannedStart": "2026-03-23",
+       "plannedFinish": "2026-04-10"
+      },
+      {
+       "id": "9gpa6yo",
+       "p": "m1rjlxn",
+       "t": "d",
+       "name": "Graphite block purchase order placed",
+       "p6id": "GRA-2010",
+       "dur": "5",
+       "manager": "ett8zq0",
+       "preparer": "ett8zq0",
+       "reviewer": "0xa0d9z",
+       "approver": "b1oh0pn",
+       "ms": "h5ldz9u",
+       "plannedStart": "2026-04-13",
+       "plannedFinish": "2026-04-17"
+      },
+      {
+       "id": "06bsobi",
+       "p": "m1rjlxn",
+       "t": "d",
+       "name": "Block machining",
+       "p6id": "GRA-2020",
+       "dur": "210",
+       "manager": "do7zzay",
+       "preparer": "do7zzay",
+       "reviewer": "t9lj6ld",
+       "approver": "pd8agks",
+       "ms": "cvld054",
+       "plannedStart": "2026-04-20",
+       "plannedFinish": "2027-02-05"
+      },
+      {
+       "id": "lbtvy2x",
+       "p": "m1rjlxn",
+       "t": "d",
+       "name": "Dimensional and density QA of blocks",
+       "p6id": "GRA-2030",
+       "dur": "70",
+       "manager": "pd8agks",
+       "preparer": "t9lj6ld",
+       "reviewer": "pd8agks",
+       "approver": "0xa0d9z",
+       "ms": "cvld054",
+       "plannedStart": "2027-02-08",
+       "plannedFinish": "2027-05-14"
+      },
+      {
+       "id": "o3466k3",
+       "p": "m1rjlxn",
+       "t": "d",
+       "name": "Graphite stack design",
+       "p6id": "GRA-2040",
+       "dur": "40",
+       "manager": "0xa0d9z",
+       "preparer": "0xa0d9z",
+       "reviewer": "e1rt15b",
+       "approver": "b1oh0pn",
+       "ms": "9o890sx",
+       "plannedStart": "2026-09-07",
+       "plannedFinish": "2026-10-30"
+      },
+      {
+       "id": "kjan02h",
+       "p": "m1rjlxn",
+       "t": "d",
+       "name": "Dowel and key hardware",
+       "p6id": "GRA-2050",
+       "dur": "25",
+       "manager": "do7zzay",
+       "preparer": "do7zzay",
+       "reviewer": "t9lj6ld",
+       "approver": "pd8agks",
+       "plannedStart": "2026-11-02",
+       "plannedFinish": "2026-12-04"
+      },
+      {
+       "id": "pyoeak8",
+       "p": "emde16z",
+       "t": "d",
+       "name": "Pre-assembly trial stack",
+       "p6id": "GRA-3010",
+       "dur": "40",
+       "manager": "0xa0d9z",
+       "preparer": "0xa0d9z",
+       "reviewer": "pd8agks",
+       "approver": "e1rt15b",
+       "ms": "cvld054",
+       "plannedStart": "2027-05-17",
+       "plannedFinish": "2027-07-09"
+      },
+      {
+       "id": "6vzh1bb",
+       "p": "emde16z",
+       "t": "d",
+       "name": "Graphite stack seismic analysis",
+       "p6id": "GRA-3020",
+       "dur": "35",
+       "manager": "0xa0d9z",
+       "preparer": "w5p29wk",
+       "reviewer": "e1rt15b",
+       "approver": "wcgslda",
+       "plannedStart": "2026-11-02",
+       "plannedFinish": "2026-12-18"
+      },
+      {
+       "id": "vzzbt4z",
+       "p": "emde16z",
+       "t": "d",
+       "name": "Stack installation procedure",
+       "p6id": "GRA-3030",
+       "dur": "20",
+       "manager": "527yfgf",
+       "preparer": "0xa0d9z",
+       "reviewer": "pd8agks",
+       "approver": "e1rt15b",
+       "plannedStart": "2026-12-21",
+       "plannedFinish": "2027-01-15"
+      },
+      {
+       "id": "8xwp31q",
+       "p": "emde16z",
+       "t": "d",
+       "name": "Graphite blocks packaged and shipped to site",
+       "p6id": "GRA-3040",
+       "dur": "45",
+       "manager": "527yfgf",
+       "preparer": "527yfgf",
+       "reviewer": "pd8agks",
+       "approver": "b1oh0pn",
+       "ms": "r6m12um",
+       "plannedStart": "2027-07-12",
+       "plannedFinish": "2027-09-10"
+      }
+     ],
+     "changes": [],
+     "cp": {
+      "start": "2026-03-02",
+      "links": [
+       [
+        "zwrc9aj",
+        "n3u1uny"
+       ],
+       [
+        "n3u1uny",
+        "3d55ccx"
+       ],
+       [
+        "zwrc9aj",
+        "h7914ze"
+       ],
+       [
+        "h7914ze",
+        "9gpa6yo"
+       ],
+       [
+        "9gpa6yo",
+        "06bsobi"
+       ],
+       [
+        "06bsobi",
+        "lbtvy2x"
+       ],
+       [
+        "lbtvy2x",
+        "pyoeak8"
+       ],
+       [
+        "pyoeak8",
+        "8xwp31q"
+       ],
+       [
+        "3d55ccx",
+        "o3466k3"
+       ],
+       [
+        "o3466k3",
+        "6vzh1bb"
+       ],
+       [
+        "6vzh1bb",
+        "vzzbt4z"
+       ],
+       [
+        "o3466k3",
+        "kjan02h"
+       ],
+       [
+        "kjan02h",
+        "pyoeak8"
+       ],
+       [
+        "6vzh1bb",
+        "pyoeak8"
+       ]
+      ]
+     }
+    }
+   ],
+   "changes": [
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "zwrc9aj",
+     "code": "1.1",
+     "name": "Graphite grade selection",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "zwrc9aj",
+     "code": "1.1",
+     "name": "Graphite grade selection",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-03-02"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "zwrc9aj",
+     "code": "1.1",
+     "name": "Graphite grade selection",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-03-20"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "n3u1uny",
+     "code": "1.2",
+     "name": "Irradiation test plan",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "n3u1uny",
+     "code": "1.2",
+     "name": "Irradiation test plan",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-03-23"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "n3u1uny",
+     "code": "1.2",
+     "name": "Irradiation test plan",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-04-17"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "3d55ccx",
+     "code": "1.3",
+     "name": "Graphite material qualification report",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "3d55ccx",
+     "code": "1.3",
+     "name": "Graphite material qualification report",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-05-06"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "3d55ccx",
+     "code": "1.3",
+     "name": "Graphite material qualification report",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-09-22"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "3d55ccx",
+     "code": "1.3",
+     "name": "Graphite material qualification report",
+     "kind": "changed",
+     "field": "note",
+     "old": null,
+     "new": "Waiting on the second irradiation capsule report."
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "h7914ze",
+     "code": "1.4",
+     "name": "Purity and oxidation specification",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "h7914ze",
+     "code": "1.4",
+     "name": "Purity and oxidation specification",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-03-23"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "h7914ze",
+     "code": "1.4",
+     "name": "Purity and oxidation specification",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-04-10"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "9gpa6yo",
+     "code": "2.1",
+     "name": "Graphite block purchase order placed",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "9gpa6yo",
+     "code": "2.1",
+     "name": "Graphite block purchase order placed",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-04-13"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "9gpa6yo",
+     "code": "2.1",
+     "name": "Graphite block purchase order placed",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-04-17"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "06bsobi",
+     "code": "2.2",
+     "name": "Block machining",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-04-20",
+     "new": "2026-05-01"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "06bsobi",
+     "code": "2.2",
+     "name": "Block machining",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-02-05",
+     "new": "2027-02-18"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "06bsobi",
+     "code": "2.2",
+     "name": "Block machining",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "In progress"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "06bsobi",
+     "code": "2.2",
+     "name": "Block machining",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-05-01"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "lbtvy2x",
+     "code": "2.3",
+     "name": "Dimensional and density QA of blocks",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2027-02-08",
+     "new": "2027-02-19"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "lbtvy2x",
+     "code": "2.3",
+     "name": "Dimensional and density QA of blocks",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-05-14",
+     "new": "2027-05-27"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "o3466k3",
+     "code": "2.4",
+     "name": "Graphite stack design",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-09-07",
+     "new": "2026-09-23"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "o3466k3",
+     "code": "2.4",
+     "name": "Graphite stack design",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-10-30",
+     "new": "2026-11-17"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "o3466k3",
+     "code": "2.4",
+     "name": "Graphite stack design",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "o3466k3",
+     "code": "2.4",
+     "name": "Graphite stack design",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-09-23"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "o3466k3",
+     "code": "2.4",
+     "name": "Graphite stack design",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-11-17"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "kjan02h",
+     "code": "2.5",
+     "name": "Dowel and key hardware",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-11-02",
+     "new": "2026-11-18"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "kjan02h",
+     "code": "2.5",
+     "name": "Dowel and key hardware",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-12-04",
+     "new": "2026-12-22"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "kjan02h",
+     "code": "2.5",
+     "name": "Dowel and key hardware",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "In progress"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "kjan02h",
+     "code": "2.5",
+     "name": "Dowel and key hardware",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-11-18"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "pyoeak8",
+     "code": "3.1",
+     "name": "Pre-assembly trial stack",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2027-05-17",
+     "new": "2027-05-28"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "pyoeak8",
+     "code": "3.1",
+     "name": "Pre-assembly trial stack",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-07-09",
+     "new": "2027-07-22"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "6vzh1bb",
+     "code": "3.2",
+     "name": "Graphite stack seismic analysis",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-11-02",
+     "new": "2026-11-18"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "6vzh1bb",
+     "code": "3.2",
+     "name": "Graphite stack seismic analysis",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-12-18",
+     "new": "2027-01-05"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "6vzh1bb",
+     "code": "3.2",
+     "name": "Graphite stack seismic analysis",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "In progress"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "6vzh1bb",
+     "code": "3.2",
+     "name": "Graphite stack seismic analysis",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-11-18"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "vzzbt4z",
+     "code": "3.3",
+     "name": "Stack installation procedure",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-12-21",
+     "new": "2027-01-06"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "vzzbt4z",
+     "code": "3.3",
+     "name": "Stack installation procedure",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-01-15",
+     "new": "2027-02-02"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "8xwp31q",
+     "code": "3.4",
+     "name": "Graphite blocks packaged and shipped to site",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2027-07-12",
+     "new": "2027-07-23"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "8xwp31q",
+     "code": "3.4",
+     "name": "Graphite blocks packaged and shipped to site",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-09-10",
+     "new": "2027-09-23"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "vgtukkk",
+     "code": "RS-C-103",
+     "name": "Contract Nuclear-grade graphite blocks",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "7lbrzcb",
+     "code": "RS-C-103",
+     "name": "Contract deliverable Grade qualification data package",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "g2yctxs",
+     "code": "RS-C-103",
+     "name": "Contract deliverable First article blocks",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "kl9rybd",
+     "code": "RS-C-103",
+     "name": "Contract deliverable Final lot delivered",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "rjxnmz9",
+     "code": "",
+     "name": "Interface Core barrel envelope (from Metallics) to the graphite stack design",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    }
+   ],
+   "people": [
+    {
+     "id": "b1oh0pn",
+     "name": "Helen Marsh",
+     "org": "soergrm",
+     "title": "Reactor System Project Manager",
+     "email": "helen.marsh@example.com"
+    },
+    {
+     "id": "f66n536",
+     "name": "Victor Amin",
+     "org": "soergrm",
+     "title": "Project Controls Lead",
+     "email": "victor.amin@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "e1rt15b",
+     "name": "Priya Raman",
+     "org": "g1j5eab",
+     "title": "Reactor Engineering Manager",
+     "email": "priya.raman@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "ixxhoox",
+     "name": "Tomas Lindqvist",
+     "org": "g1j5eab",
+     "title": "RPV Lead Engineer",
+     "email": "tomas.lindqvist@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "maftt9q",
+     "name": "Grace Okafor",
+     "org": "g1j5eab",
+     "title": "Metallic Internals Lead",
+     "email": "grace.okafor@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "0xa0d9z",
+     "name": "Daniel Brandt",
+     "org": "g1j5eab",
+     "title": "Graphite Lead Engineer",
+     "email": "daniel.brandt@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "mrgw5rz",
+     "name": "Mei Tanaka",
+     "org": "g1j5eab",
+     "title": "RCCS Lead Engineer",
+     "email": "mei.tanaka@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "w5p29wk",
+     "name": "Samuel Ortiz",
+     "org": "g1j5eab",
+     "title": "Thermal-Hydraulics Analyst",
+     "email": "samuel.ortiz@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "wcgslda",
+     "name": "Nadia Petrov",
+     "org": "tlhho4m",
+     "title": "Licensing Manager",
+     "email": "nadia.petrov@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "pd8agks",
+     "name": "Robert Hale",
+     "org": "u1xk2kc",
+     "title": "Quality Manager",
+     "email": "robert.hale@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "t9lj6ld",
+     "name": "Ines Duarte",
+     "org": "u1xk2kc",
+     "title": "Source Inspector",
+     "email": "ines.duarte@example.com",
+     "reportsTo": "pd8agks"
+    },
+    {
+     "id": "ett8zq0",
+     "name": "Karen Whitlock",
+     "org": "swxvgro",
+     "title": "Procurement Manager",
+     "email": "karen.whitlock@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "do7zzay",
+     "name": "Wei Zhang",
+     "org": "6oi5oy0",
+     "title": "Fabrication Coordinator (shop liaison)",
+     "email": "wei.zhang@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "527yfgf",
+     "name": "Luis Moreno",
+     "org": "o5qg97a",
+     "title": "Installation Manager",
+     "email": "luis.moreno@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "p97huup",
+     "name": "Aisha Bello",
+     "org": "jn2r6g5",
+     "title": "Test Director",
+     "email": "aisha.bello@example.com",
+     "reportsTo": "b1oh0pn"
+    }
+   ],
+   "cp": {
+    "start": "2026-03-02",
+    "links": [
+     [
+      "zwrc9aj",
+      "n3u1uny"
+     ],
+     [
+      "n3u1uny",
+      "3d55ccx"
+     ],
+     [
+      "zwrc9aj",
+      "h7914ze"
+     ],
+     [
+      "h7914ze",
+      "9gpa6yo"
+     ],
+     [
+      "9gpa6yo",
+      "06bsobi"
+     ],
+     [
+      "06bsobi",
+      "lbtvy2x"
+     ],
+     [
+      "lbtvy2x",
+      "pyoeak8"
+     ],
+     [
+      "pyoeak8",
+      "8xwp31q"
+     ],
+     [
+      "3d55ccx",
+      "o3466k3"
+     ],
+     [
+      "o3466k3",
+      "6vzh1bb"
+     ],
+     [
+      "6vzh1bb",
+      "vzzbt4z"
+     ],
+     [
+      "o3466k3",
+      "kjan02h"
+     ],
+     [
+      "kjan02h",
+      "pyoeak8"
+     ],
+     [
+      "6vzh1bb",
+      "pyoeak8"
+     ]
+    ]
+   },
+   "contracts": [
+    {
+     "id": "vgtukkk",
+     "number": "RS-C-103",
+     "name": "Nuclear-grade graphite blocks",
+     "vendor": "Ashgrove Carbon (fictional)",
+     "pm": "ett8zq0",
+     "value": "$27,800,000",
+     "start": "2026-05-18",
+     "end": "2027-11-30",
+     "status": "Active",
+     "freq": "Monthly",
+     "lastReport": "2026-11-24",
+     "notes": "Qualification report waits on irradiation capsule results.",
+     "wbs": [
+      "m1rjlxn"
+     ],
+     "items": [
+      {
+       "id": "7lbrzcb",
+       "name": "Grade qualification data package",
+       "due": "2026-12-18",
+       "links": [
+        "3d55ccx"
+       ]
+      },
+      {
+       "id": "g2yctxs",
+       "name": "First article blocks",
+       "due": "2027-02-26",
+       "links": [
+        "06bsobi"
+       ]
+      },
+      {
+       "id": "kl9rybd",
+       "name": "Final lot delivered",
+       "due": "2027-10-29",
+       "links": [
+        "lbtvy2x"
+       ]
+      }
+     ]
+    }
+   ],
+   "handoffs": [
+    {
+     "id": "rjxnmz9",
+     "name": "Core barrel envelope (from Metallics) to the graphite stack design",
+     "fromOrg": "g1j5eab",
+     "fromPerson": "maftt9q",
+     "toOrg": "g1j5eab",
+     "toPerson": "0xa0d9z",
+     "need": "2026-11-20",
+     "links": []
+    }
+   ]
+  },
+  {
+   "id": "eb9ep3e",
+   "name": "Reactor Cavity Cooling System (RCCS)",
+   "nodes": [
+    {
+     "id": "ro8m0no",
+     "p": "",
+     "t": "w",
+     "name": "Design",
+     "cam": "mrgw5rz"
+    },
+    {
+     "id": "pf3wdis",
+     "p": "",
+     "t": "w",
+     "name": "Procurement and fabrication",
+     "cam": "ett8zq0"
+    },
+    {
+     "id": "7a9yg36",
+     "p": "",
+     "t": "w",
+     "name": "Installation and testing",
+     "cam": "p97huup"
+    },
+    {
+     "id": "5ghnz01",
+     "p": "ro8m0no",
+     "t": "d",
+     "name": "RCCS thermal-hydraulic analysis",
+     "p6id": "RCC-1010",
+     "dur": "70",
+     "manager": "mrgw5rz",
+     "preparer": "w5p29wk",
+     "reviewer": "e1rt15b",
+     "approver": "b1oh0pn",
+     "ms": "9o890sx",
+     "plannedStart": "2026-03-02",
+     "plannedFinish": "2026-06-05",
+     "status": "Complete",
+     "actualStart": "2026-03-12",
+     "actualFinish": "2026-06-17",
+     "updated": "2026-06-17T17:00:00.000Z",
+     "note": "Re-run with the revised decay-heat curve from licensing."
+    },
+    {
+     "id": "u9f96dm",
+     "p": "ro8m0no",
+     "t": "d",
+     "name": "RCCS panel design",
+     "p6id": "RCC-1020",
+     "dur": "40",
+     "manager": "mrgw5rz",
+     "preparer": "mrgw5rz",
+     "reviewer": "e1rt15b",
+     "approver": "b1oh0pn",
+     "ms": "9o890sx",
+     "plannedStart": "2026-06-18",
+     "plannedFinish": "2026-08-12",
+     "status": "Complete",
+     "actualStart": "2026-06-18",
+     "actualFinish": "2026-08-12",
+     "updated": "2026-08-12T17:00:00.000Z"
+    },
+    {
+     "id": "6j6yesx",
+     "p": "ro8m0no",
+     "t": "d",
+     "name": "Passive cooling water tank design",
+     "p6id": "RCC-1030",
+     "dur": "35",
+     "manager": "mrgw5rz",
+     "preparer": "mrgw5rz",
+     "reviewer": "e1rt15b",
+     "approver": "b1oh0pn",
+     "ms": "9o890sx",
+     "plannedStart": "2026-06-18",
+     "plannedFinish": "2026-08-05",
+     "status": "Complete",
+     "actualStart": "2026-06-18",
+     "actualFinish": "2026-08-05",
+     "updated": "2026-08-05T17:00:00.000Z"
+    },
+    {
+     "id": "jf9fxs0",
+     "p": "ro8m0no",
+     "t": "d",
+     "name": "Safety classification report",
+     "p6id": "RCC-1040",
+     "dur": "15",
+     "manager": "wcgslda",
+     "preparer": "wcgslda",
+     "reviewer": "mrgw5rz",
+     "approver": "e1rt15b",
+     "plannedStart": "2026-08-13",
+     "plannedFinish": "2026-09-02",
+     "status": "Complete",
+     "actualStart": "2026-08-13",
+     "actualFinish": "2026-09-02",
+     "updated": "2026-09-02T17:00:00.000Z"
+    },
+    {
+     "id": "ox988c2",
+     "p": "pf3wdis",
+     "t": "d",
+     "name": "Panel tubing RFQ package",
+     "p6id": "RCC-2010",
+     "dur": "10",
+     "manager": "ett8zq0",
+     "preparer": "ett8zq0",
+     "reviewer": "mrgw5rz",
+     "approver": "b1oh0pn",
+     "ms": "h5ldz9u",
+     "plannedStart": "2026-08-13",
+     "plannedFinish": "2026-08-26",
+     "status": "Complete",
+     "actualStart": "2026-08-13",
+     "actualFinish": "2026-08-26",
+     "updated": "2026-08-26T17:00:00.000Z"
+    },
+    {
+     "id": "e5p1as8",
+     "p": "pf3wdis",
+     "t": "d",
+     "name": "Panel fabrication",
+     "p6id": "RCC-2020",
+     "dur": "150",
+     "manager": "do7zzay",
+     "preparer": "do7zzay",
+     "reviewer": "t9lj6ld",
+     "approver": "pd8agks",
+     "ms": "cvld054",
+     "plannedStart": "2026-08-27",
+     "plannedFinish": "2027-03-24",
+     "status": "In progress",
+     "actualStart": "2026-08-27",
+     "updated": "2026-08-27T17:00:00.000Z"
+    },
+    {
+     "id": "zlwzuof",
+     "p": "pf3wdis",
+     "t": "d",
+     "name": "Standpipe and riser piping",
+     "p6id": "RCC-2030",
+     "dur": "90",
+     "manager": "do7zzay",
+     "preparer": "do7zzay",
+     "reviewer": "t9lj6ld",
+     "approver": "pd8agks",
+     "plannedStart": "2026-08-13",
+     "plannedFinish": "2026-12-16",
+     "status": "Complete",
+     "actualStart": "2026-08-13",
+     "actualFinish": "2026-12-16",
+     "updated": "2026-12-16T17:00:00.000Z"
+    },
+    {
+     "id": "98e5fs8",
+     "p": "pf3wdis",
+     "t": "d",
+     "name": "Water tank fabrication",
+     "p6id": "RCC-2040",
+     "dur": "120",
+     "manager": "do7zzay",
+     "preparer": "do7zzay",
+     "reviewer": "t9lj6ld",
+     "approver": "pd8agks",
+     "ms": "cvld054",
+     "plannedStart": "2026-08-06",
+     "plannedFinish": "2027-01-20",
+     "status": "In progress",
+     "actualStart": "2026-08-06",
+     "updated": "2026-08-06T17:00:00.000Z"
+    },
+    {
+     "id": "28wcag3",
+     "p": "pf3wdis",
+     "t": "d",
+     "name": "RCCS instrumentation and controls",
+     "p6id": "RCC-2050",
+     "dur": "40",
+     "manager": "mrgw5rz",
+     "preparer": "mrgw5rz",
+     "reviewer": "e1rt15b",
+     "approver": "b1oh0pn",
+     "plannedStart": "2026-09-03",
+     "plannedFinish": "2026-10-28",
+     "status": "Complete",
+     "actualStart": "2026-09-03",
+     "actualFinish": "2026-10-28",
+     "updated": "2026-10-28T17:00:00.000Z"
+    },
+    {
+     "id": "rjiehp6",
+     "p": "7a9yg36",
+     "t": "d",
+     "name": "Panel installation (shop mock-up bay)",
+     "p6id": "RCC-3010",
+     "dur": "60",
+     "manager": "527yfgf",
+     "preparer": "527yfgf",
+     "reviewer": "pd8agks",
+     "approver": "b1oh0pn",
+     "ms": "r6m12um",
+     "plannedStart": "2027-03-25",
+     "plannedFinish": "2027-06-16",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "kq5y2kg",
+     "p": "7a9yg36",
+     "t": "d",
+     "name": "RCCS hydrostatic test",
+     "p6id": "RCC-3020",
+     "dur": "10",
+     "manager": "p97huup",
+     "preparer": "p97huup",
+     "reviewer": "pd8agks",
+     "approver": "b1oh0pn",
+     "plannedStart": "2027-06-17",
+     "plannedFinish": "2027-06-30",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "5kb319g",
+     "p": "7a9yg36",
+     "t": "d",
+     "name": "Flow and thermal performance test",
+     "p6id": "RCC-3030",
+     "dur": "30",
+     "manager": "p97huup",
+     "preparer": "p97huup",
+     "reviewer": "w5p29wk",
+     "approver": "e1rt15b",
+     "ms": "mz5rvma",
+     "plannedStart": "2027-07-01",
+     "plannedFinish": "2027-08-11",
+     "updated": "2026-03-02T17:00:00.000Z"
+    },
+    {
+     "id": "1wst6e2",
+     "p": "7a9yg36",
+     "t": "d",
+     "name": "RCCS turnover package",
+     "p6id": "RCC-3040",
+     "dur": "15",
+     "manager": "p97huup",
+     "preparer": "p97huup",
+     "reviewer": "pd8agks",
+     "approver": "b1oh0pn",
+     "ms": "mz5rvma",
+     "plannedStart": "2027-08-12",
+     "plannedFinish": "2027-09-01",
+     "updated": "2026-03-02T17:00:00.000Z"
+    }
+   ],
+   "baselines": [
+    {
+     "rev": 1,
+     "date": "2026-03-30",
+     "note": "Initial plan",
+     "nodes": [
+      {
+       "id": "ro8m0no",
+       "p": "",
+       "t": "w",
+       "name": "Design",
+       "cam": "mrgw5rz"
+      },
+      {
+       "id": "pf3wdis",
+       "p": "",
+       "t": "w",
+       "name": "Procurement and fabrication",
+       "cam": "ett8zq0"
+      },
+      {
+       "id": "7a9yg36",
+       "p": "",
+       "t": "w",
+       "name": "Installation and testing",
+       "cam": "p97huup"
+      },
+      {
+       "id": "5ghnz01",
+       "p": "ro8m0no",
+       "t": "d",
+       "name": "RCCS thermal-hydraulic analysis",
+       "p6id": "RCC-1010",
+       "dur": "70",
+       "manager": "mrgw5rz",
+       "preparer": "w5p29wk",
+       "reviewer": "e1rt15b",
+       "approver": "b1oh0pn",
+       "ms": "9o890sx",
+       "plannedStart": "2026-03-02",
+       "plannedFinish": "2026-06-05"
+      },
+      {
+       "id": "u9f96dm",
+       "p": "ro8m0no",
+       "t": "d",
+       "name": "RCCS panel design",
+       "p6id": "RCC-1020",
+       "dur": "40",
+       "manager": "mrgw5rz",
+       "preparer": "mrgw5rz",
+       "reviewer": "e1rt15b",
+       "approver": "b1oh0pn",
+       "ms": "9o890sx",
+       "plannedStart": "2026-06-08",
+       "plannedFinish": "2026-07-31"
+      },
+      {
+       "id": "6j6yesx",
+       "p": "ro8m0no",
+       "t": "d",
+       "name": "Passive cooling water tank design",
+       "p6id": "RCC-1030",
+       "dur": "35",
+       "manager": "mrgw5rz",
+       "preparer": "mrgw5rz",
+       "reviewer": "e1rt15b",
+       "approver": "b1oh0pn",
+       "ms": "9o890sx",
+       "plannedStart": "2026-06-08",
+       "plannedFinish": "2026-07-24"
+      },
+      {
+       "id": "jf9fxs0",
+       "p": "ro8m0no",
+       "t": "d",
+       "name": "Safety classification report",
+       "p6id": "RCC-1040",
+       "dur": "15",
+       "manager": "wcgslda",
+       "preparer": "wcgslda",
+       "reviewer": "mrgw5rz",
+       "approver": "e1rt15b",
+       "plannedStart": "2026-08-03",
+       "plannedFinish": "2026-08-21"
+      },
+      {
+       "id": "ox988c2",
+       "p": "pf3wdis",
+       "t": "d",
+       "name": "Panel tubing RFQ package",
+       "p6id": "RCC-2010",
+       "dur": "10",
+       "manager": "ett8zq0",
+       "preparer": "ett8zq0",
+       "reviewer": "mrgw5rz",
+       "approver": "b1oh0pn",
+       "ms": "h5ldz9u",
+       "plannedStart": "2026-08-03",
+       "plannedFinish": "2026-08-14"
+      },
+      {
+       "id": "e5p1as8",
+       "p": "pf3wdis",
+       "t": "d",
+       "name": "Panel fabrication",
+       "p6id": "RCC-2020",
+       "dur": "150",
+       "manager": "do7zzay",
+       "preparer": "do7zzay",
+       "reviewer": "t9lj6ld",
+       "approver": "pd8agks",
+       "ms": "cvld054",
+       "plannedStart": "2026-08-17",
+       "plannedFinish": "2027-03-12"
+      },
+      {
+       "id": "zlwzuof",
+       "p": "pf3wdis",
+       "t": "d",
+       "name": "Standpipe and riser piping",
+       "p6id": "RCC-2030",
+       "dur": "90",
+       "manager": "do7zzay",
+       "preparer": "do7zzay",
+       "reviewer": "t9lj6ld",
+       "approver": "pd8agks",
+       "plannedStart": "2026-08-03",
+       "plannedFinish": "2026-12-04"
+      },
+      {
+       "id": "98e5fs8",
+       "p": "pf3wdis",
+       "t": "d",
+       "name": "Water tank fabrication",
+       "p6id": "RCC-2040",
+       "dur": "120",
+       "manager": "do7zzay",
+       "preparer": "do7zzay",
+       "reviewer": "t9lj6ld",
+       "approver": "pd8agks",
+       "ms": "cvld054",
+       "plannedStart": "2026-07-27",
+       "plannedFinish": "2027-01-08"
+      },
+      {
+       "id": "28wcag3",
+       "p": "pf3wdis",
+       "t": "d",
+       "name": "RCCS instrumentation and controls",
+       "p6id": "RCC-2050",
+       "dur": "40",
+       "manager": "mrgw5rz",
+       "preparer": "mrgw5rz",
+       "reviewer": "e1rt15b",
+       "approver": "b1oh0pn",
+       "plannedStart": "2026-08-24",
+       "plannedFinish": "2026-10-16"
+      },
+      {
+       "id": "rjiehp6",
+       "p": "7a9yg36",
+       "t": "d",
+       "name": "Panel installation (shop mock-up bay)",
+       "p6id": "RCC-3010",
+       "dur": "60",
+       "manager": "527yfgf",
+       "preparer": "527yfgf",
+       "reviewer": "pd8agks",
+       "approver": "b1oh0pn",
+       "ms": "r6m12um",
+       "plannedStart": "2027-03-15",
+       "plannedFinish": "2027-06-04"
+      },
+      {
+       "id": "kq5y2kg",
+       "p": "7a9yg36",
+       "t": "d",
+       "name": "RCCS hydrostatic test",
+       "p6id": "RCC-3020",
+       "dur": "10",
+       "manager": "p97huup",
+       "preparer": "p97huup",
+       "reviewer": "pd8agks",
+       "approver": "b1oh0pn",
+       "plannedStart": "2027-06-07",
+       "plannedFinish": "2027-06-18"
+      },
+      {
+       "id": "5kb319g",
+       "p": "7a9yg36",
+       "t": "d",
+       "name": "Flow and thermal performance test",
+       "p6id": "RCC-3030",
+       "dur": "30",
+       "manager": "p97huup",
+       "preparer": "p97huup",
+       "reviewer": "w5p29wk",
+       "approver": "e1rt15b",
+       "ms": "mz5rvma",
+       "plannedStart": "2027-06-21",
+       "plannedFinish": "2027-07-30"
+      },
+      {
+       "id": "1wst6e2",
+       "p": "7a9yg36",
+       "t": "d",
+       "name": "RCCS turnover package",
+       "p6id": "RCC-3040",
+       "dur": "15",
+       "manager": "p97huup",
+       "preparer": "p97huup",
+       "reviewer": "pd8agks",
+       "approver": "b1oh0pn",
+       "ms": "mz5rvma",
+       "plannedStart": "2027-08-02",
+       "plannedFinish": "2027-08-20"
+      }
+     ],
+     "changes": [],
+     "cp": {
+      "start": "2026-03-02",
+      "links": [
+       [
+        "5ghnz01",
+        "u9f96dm"
+       ],
+       [
+        "u9f96dm",
+        "ox988c2"
+       ],
+       [
+        "ox988c2",
+        "e5p1as8"
+       ],
+       [
+        "e5p1as8",
+        "rjiehp6"
+       ],
+       [
+        "rjiehp6",
+        "kq5y2kg"
+       ],
+       [
+        "kq5y2kg",
+        "5kb319g"
+       ],
+       [
+        "5kb319g",
+        "1wst6e2"
+       ],
+       [
+        "5ghnz01",
+        "6j6yesx"
+       ],
+       [
+        "6j6yesx",
+        "98e5fs8"
+       ],
+       [
+        "98e5fs8",
+        "rjiehp6"
+       ],
+       [
+        "u9f96dm",
+        "zlwzuof"
+       ],
+       [
+        "zlwzuof",
+        "rjiehp6"
+       ],
+       [
+        "u9f96dm",
+        "jf9fxs0"
+       ],
+       [
+        "jf9fxs0",
+        "28wcag3"
+       ],
+       [
+        "28wcag3",
+        "5kb319g"
+       ]
+      ]
+     }
+    }
+   ],
+   "changes": [
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "5ghnz01",
+     "code": "1.1",
+     "name": "RCCS thermal-hydraulic analysis",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "5ghnz01",
+     "code": "1.1",
+     "name": "RCCS thermal-hydraulic analysis",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-03-12"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "5ghnz01",
+     "code": "1.1",
+     "name": "RCCS thermal-hydraulic analysis",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-06-17"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "5ghnz01",
+     "code": "1.1",
+     "name": "RCCS thermal-hydraulic analysis",
+     "kind": "changed",
+     "field": "note",
+     "old": null,
+     "new": "Re-run with the revised decay-heat curve from licensing."
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "u9f96dm",
+     "code": "1.2",
+     "name": "RCCS panel design",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-06-08",
+     "new": "2026-06-18"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "u9f96dm",
+     "code": "1.2",
+     "name": "RCCS panel design",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-07-31",
+     "new": "2026-08-12"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "u9f96dm",
+     "code": "1.2",
+     "name": "RCCS panel design",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "u9f96dm",
+     "code": "1.2",
+     "name": "RCCS panel design",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-06-18"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "u9f96dm",
+     "code": "1.2",
+     "name": "RCCS panel design",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-08-12"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "6j6yesx",
+     "code": "1.3",
+     "name": "Passive cooling water tank design",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-06-08",
+     "new": "2026-06-18"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "6j6yesx",
+     "code": "1.3",
+     "name": "Passive cooling water tank design",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-07-24",
+     "new": "2026-08-05"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "6j6yesx",
+     "code": "1.3",
+     "name": "Passive cooling water tank design",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "6j6yesx",
+     "code": "1.3",
+     "name": "Passive cooling water tank design",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-06-18"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "6j6yesx",
+     "code": "1.3",
+     "name": "Passive cooling water tank design",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-08-05"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "jf9fxs0",
+     "code": "1.4",
+     "name": "Safety classification report",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-08-03",
+     "new": "2026-08-13"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "jf9fxs0",
+     "code": "1.4",
+     "name": "Safety classification report",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-08-21",
+     "new": "2026-09-02"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "jf9fxs0",
+     "code": "1.4",
+     "name": "Safety classification report",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "jf9fxs0",
+     "code": "1.4",
+     "name": "Safety classification report",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-08-13"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "jf9fxs0",
+     "code": "1.4",
+     "name": "Safety classification report",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-09-02"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ox988c2",
+     "code": "2.1",
+     "name": "Panel tubing RFQ package",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-08-03",
+     "new": "2026-08-13"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ox988c2",
+     "code": "2.1",
+     "name": "Panel tubing RFQ package",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-08-14",
+     "new": "2026-08-26"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ox988c2",
+     "code": "2.1",
+     "name": "Panel tubing RFQ package",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ox988c2",
+     "code": "2.1",
+     "name": "Panel tubing RFQ package",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-08-13"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "ox988c2",
+     "code": "2.1",
+     "name": "Panel tubing RFQ package",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-08-26"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "e5p1as8",
+     "code": "2.2",
+     "name": "Panel fabrication",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-08-17",
+     "new": "2026-08-27"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "e5p1as8",
+     "code": "2.2",
+     "name": "Panel fabrication",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-03-12",
+     "new": "2027-03-24"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "e5p1as8",
+     "code": "2.2",
+     "name": "Panel fabrication",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "In progress"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "e5p1as8",
+     "code": "2.2",
+     "name": "Panel fabrication",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-08-27"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "zlwzuof",
+     "code": "2.3",
+     "name": "Standpipe and riser piping",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-08-03",
+     "new": "2026-08-13"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "zlwzuof",
+     "code": "2.3",
+     "name": "Standpipe and riser piping",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-12-04",
+     "new": "2026-12-16"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "zlwzuof",
+     "code": "2.3",
+     "name": "Standpipe and riser piping",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "zlwzuof",
+     "code": "2.3",
+     "name": "Standpipe and riser piping",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-08-13"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "zlwzuof",
+     "code": "2.3",
+     "name": "Standpipe and riser piping",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-12-16"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "98e5fs8",
+     "code": "2.4",
+     "name": "Water tank fabrication",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-07-27",
+     "new": "2026-08-06"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "98e5fs8",
+     "code": "2.4",
+     "name": "Water tank fabrication",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-01-08",
+     "new": "2027-01-20"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "98e5fs8",
+     "code": "2.4",
+     "name": "Water tank fabrication",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "In progress"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "98e5fs8",
+     "code": "2.4",
+     "name": "Water tank fabrication",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-08-06"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "28wcag3",
+     "code": "2.5",
+     "name": "RCCS instrumentation and controls",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2026-08-24",
+     "new": "2026-09-03"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "28wcag3",
+     "code": "2.5",
+     "name": "RCCS instrumentation and controls",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2026-10-16",
+     "new": "2026-10-28"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "28wcag3",
+     "code": "2.5",
+     "name": "RCCS instrumentation and controls",
+     "kind": "changed",
+     "field": "status",
+     "old": null,
+     "new": "Complete"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "28wcag3",
+     "code": "2.5",
+     "name": "RCCS instrumentation and controls",
+     "kind": "changed",
+     "field": "actualStart",
+     "old": null,
+     "new": "2026-09-03"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "28wcag3",
+     "code": "2.5",
+     "name": "RCCS instrumentation and controls",
+     "kind": "changed",
+     "field": "actualFinish",
+     "old": null,
+     "new": "2026-10-28"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "rjiehp6",
+     "code": "3.1",
+     "name": "Panel installation (shop mock-up bay)",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2027-03-15",
+     "new": "2027-03-25"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "rjiehp6",
+     "code": "3.1",
+     "name": "Panel installation (shop mock-up bay)",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-06-04",
+     "new": "2027-06-16"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "kq5y2kg",
+     "code": "3.2",
+     "name": "RCCS hydrostatic test",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2027-06-07",
+     "new": "2027-06-17"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "kq5y2kg",
+     "code": "3.2",
+     "name": "RCCS hydrostatic test",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-06-18",
+     "new": "2027-06-30"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "5kb319g",
+     "code": "3.3",
+     "name": "Flow and thermal performance test",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2027-06-21",
+     "new": "2027-07-01"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "5kb319g",
+     "code": "3.3",
+     "name": "Flow and thermal performance test",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-07-30",
+     "new": "2027-08-11"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "1wst6e2",
+     "code": "3.4",
+     "name": "RCCS turnover package",
+     "kind": "changed",
+     "field": "plannedStart",
+     "old": "2027-08-02",
+     "new": "2027-08-12"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "1wst6e2",
+     "code": "3.4",
+     "name": "RCCS turnover package",
+     "kind": "changed",
+     "field": "plannedFinish",
+     "old": "2027-08-20",
+     "new": "2027-09-01"
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "0ygzkud",
+     "code": "RS-C-104",
+     "name": "Contract RCCS panels, piping and tank",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "5au6vih",
+     "code": "RS-C-104",
+     "name": "Contract deliverable Tubing mill certificates",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "28fct3x",
+     "code": "RS-C-104",
+     "name": "Contract deliverable Water tank delivered",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "864zvv9",
+     "code": "RS-C-104",
+     "name": "Contract deliverable Performance test report",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    },
+    {
+     "at": "2026-12-22T12:00:00.000Z",
+     "item": "68s599w",
+     "code": "",
+     "name": "Interface Vessel skirt clearances (from RPV) to RCCS panel design",
+     "kind": "added",
+     "field": null,
+     "old": null,
+     "new": null
+    }
+   ],
+   "people": [
+    {
+     "id": "b1oh0pn",
+     "name": "Helen Marsh",
+     "org": "soergrm",
+     "title": "Reactor System Project Manager",
+     "email": "helen.marsh@example.com"
+    },
+    {
+     "id": "f66n536",
+     "name": "Victor Amin",
+     "org": "soergrm",
+     "title": "Project Controls Lead",
+     "email": "victor.amin@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "e1rt15b",
+     "name": "Priya Raman",
+     "org": "g1j5eab",
+     "title": "Reactor Engineering Manager",
+     "email": "priya.raman@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "ixxhoox",
+     "name": "Tomas Lindqvist",
+     "org": "g1j5eab",
+     "title": "RPV Lead Engineer",
+     "email": "tomas.lindqvist@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "maftt9q",
+     "name": "Grace Okafor",
+     "org": "g1j5eab",
+     "title": "Metallic Internals Lead",
+     "email": "grace.okafor@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "0xa0d9z",
+     "name": "Daniel Brandt",
+     "org": "g1j5eab",
+     "title": "Graphite Lead Engineer",
+     "email": "daniel.brandt@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "mrgw5rz",
+     "name": "Mei Tanaka",
+     "org": "g1j5eab",
+     "title": "RCCS Lead Engineer",
+     "email": "mei.tanaka@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "w5p29wk",
+     "name": "Samuel Ortiz",
+     "org": "g1j5eab",
+     "title": "Thermal-Hydraulics Analyst",
+     "email": "samuel.ortiz@example.com",
+     "reportsTo": "e1rt15b"
+    },
+    {
+     "id": "wcgslda",
+     "name": "Nadia Petrov",
+     "org": "tlhho4m",
+     "title": "Licensing Manager",
+     "email": "nadia.petrov@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "pd8agks",
+     "name": "Robert Hale",
+     "org": "u1xk2kc",
+     "title": "Quality Manager",
+     "email": "robert.hale@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "t9lj6ld",
+     "name": "Ines Duarte",
+     "org": "u1xk2kc",
+     "title": "Source Inspector",
+     "email": "ines.duarte@example.com",
+     "reportsTo": "pd8agks"
+    },
+    {
+     "id": "ett8zq0",
+     "name": "Karen Whitlock",
+     "org": "swxvgro",
+     "title": "Procurement Manager",
+     "email": "karen.whitlock@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "do7zzay",
+     "name": "Wei Zhang",
+     "org": "6oi5oy0",
+     "title": "Fabrication Coordinator (shop liaison)",
+     "email": "wei.zhang@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "527yfgf",
+     "name": "Luis Moreno",
+     "org": "o5qg97a",
+     "title": "Installation Manager",
+     "email": "luis.moreno@example.com",
+     "reportsTo": "b1oh0pn"
+    },
+    {
+     "id": "p97huup",
+     "name": "Aisha Bello",
+     "org": "jn2r6g5",
+     "title": "Test Director",
+     "email": "aisha.bello@example.com",
+     "reportsTo": "b1oh0pn"
+    }
+   ],
+   "cp": {
+    "start": "2026-03-02",
+    "links": [
+     [
+      "5ghnz01",
+      "u9f96dm"
+     ],
+     [
+      "u9f96dm",
+      "ox988c2"
+     ],
+     [
+      "ox988c2",
+      "e5p1as8"
+     ],
+     [
+      "e5p1as8",
+      "rjiehp6"
+     ],
+     [
+      "rjiehp6",
+      "kq5y2kg"
+     ],
+     [
+      "kq5y2kg",
+      "5kb319g"
+     ],
+     [
+      "5kb319g",
+      "1wst6e2"
+     ],
+     [
+      "5ghnz01",
+      "6j6yesx"
+     ],
+     [
+      "6j6yesx",
+      "98e5fs8"
+     ],
+     [
+      "98e5fs8",
+      "rjiehp6"
+     ],
+     [
+      "u9f96dm",
+      "zlwzuof"
+     ],
+     [
+      "zlwzuof",
+      "rjiehp6"
+     ],
+     [
+      "u9f96dm",
+      "jf9fxs0"
+     ],
+     [
+      "jf9fxs0",
+      "28wcag3"
+     ],
+     [
+      "28wcag3",
+      "5kb319g"
+     ]
+    ]
+   },
+   "contracts": [
+    {
+     "id": "0ygzkud",
+     "number": "RS-C-104",
+     "name": "RCCS panels, piping and tank",
+     "vendor": "Tessel Thermal Systems (fictional)",
+     "pm": "ett8zq0",
+     "value": "$14,900,000",
+     "start": "2026-08-03",
+     "end": "2028-01-14",
+     "status": "Active",
+     "freq": "Monthly",
+     "lastReport": "2026-12-02",
+     "wbs": [
+      "pf3wdis",
+      "7a9yg36"
+     ],
+     "items": [
+      {
+       "id": "5au6vih",
+       "name": "Tubing mill certificates",
+       "due": "2027-02-12",
+       "links": [
+        "e5p1as8"
+       ]
+      },
+      {
+       "id": "28fct3x",
+       "name": "Water tank delivered",
+       "due": "2027-10-22",
+       "links": [
+        "98e5fs8"
+       ]
+      },
+      {
+       "id": "864zvv9",
+       "name": "Performance test report",
+       "due": "2028-02-18",
+       "links": [
+        "5kb319g"
+       ]
+      }
+     ]
+    }
+   ],
+   "handoffs": [
+    {
+     "id": "68s599w",
+     "name": "Vessel skirt clearances (from RPV) to RCCS panel design",
+     "fromOrg": "g1j5eab",
+     "fromPerson": "ixxhoox",
+     "toOrg": "g1j5eab",
+     "toPerson": "mrgw5rz",
+     "need": "2027-01-29",
+     "links": []
+    }
+   ]
+  }
+ ],
+ "plan": {
+  "holidays": [
+   {
+    "date": "2026-12-25",
+    "name": "Christmas Day"
+   },
+   {
+    "date": "2027-01-01",
+    "name": "New Year"
+   },
+   {
+    "date": "2027-05-31",
+    "name": "Memorial Day"
+   },
+   {
+    "date": "2027-07-05",
+    "name": "Independence Day (observed)"
+   },
+   {
+    "date": "2027-09-06",
+    "name": "Labor Day"
+   },
+   {
+    "date": "2027-11-25",
+    "name": "Thanksgiving"
+   },
+   {
+    "date": "2027-12-24",
+    "name": "Christmas (observed)"
+   }
+  ],
+  "acts": [
+   {
+    "id": "vozu5v9",
+    "p": "",
+    "name": "Reactor System (RX)",
+    "kind": "bar"
+   },
+   {
+    "id": "mf4p6co",
+    "p": "vozu5v9",
+    "name": "Reactor Pressure Vessel",
+    "kind": "bar",
+    "systemId": "b0y7kwe"
+   },
+   {
+    "id": "844jfmc",
+    "p": "mf4p6co",
+    "name": "Design and licensing",
+    "kind": "bar",
+    "systemId": "b0y7kwe",
+    "nodeId": "l7n4yaq",
+    "dur": "185",
+    "start": "2026-03-02"
+   },
+   {
+    "id": "vumrich",
+    "p": "mf4p6co",
+    "name": "Procurement and fabrication",
+    "kind": "bar",
+    "systemId": "b0y7kwe",
+    "nodeId": "7t01nwl",
+    "dur": "310"
+   },
+   {
+    "id": "euz5f47",
+    "p": "mf4p6co",
+    "name": "Inspection and shipping",
+    "kind": "bar",
+    "systemId": "b0y7kwe",
+    "nodeId": "68jyl1b",
+    "dur": "105"
+   },
+   {
+    "id": "jn6dgqe",
+    "p": "vozu5v9",
+    "name": "Reactor Internals - Metallics",
+    "kind": "bar",
+    "systemId": "liy1goc"
+   },
+   {
+    "id": "y1t4pjp",
+    "p": "jn6dgqe",
+    "name": "Design and analysis",
+    "kind": "bar",
+    "systemId": "liy1goc",
+    "nodeId": "6qh3ztu",
+    "dur": "125",
+    "start": "2026-03-02"
+   },
+   {
+    "id": "5o0lmx1",
+    "p": "jn6dgqe",
+    "name": "Fabrication",
+    "kind": "bar",
+    "systemId": "liy1goc",
+    "nodeId": "0zvuhfp",
+    "dur": "150"
+   },
+   {
+    "id": "ijc04s0",
+    "p": "jn6dgqe",
+    "name": "Assembly, test and ship",
+    "kind": "bar",
+    "systemId": "liy1goc",
+    "nodeId": "sabxpp1",
+    "dur": "80"
+   },
+   {
+    "id": "wkzj6xl",
+    "p": "vozu5v9",
+    "name": "Reactor Internals - Graphite",
+    "kind": "bar",
+    "systemId": "n1zgdhy"
+   },
+   {
+    "id": "nc2jq20",
+    "p": "wkzj6xl",
+    "name": "Qualification and design",
+    "kind": "bar",
+    "systemId": "n1zgdhy",
+    "nodeId": "k8adhla",
+    "dur": "135",
+    "start": "2026-03-02"
+   },
+   {
+    "id": "1iqbkbh",
+    "p": "wkzj6xl",
+    "name": "Block manufacturing",
+    "kind": "bar",
+    "systemId": "n1zgdhy",
+    "nodeId": "m1rjlxn",
+    "dur": "180"
+   },
+   {
+    "id": "0aq42cc",
+    "p": "wkzj6xl",
+    "name": "Stack trial and ship",
+    "kind": "bar",
+    "systemId": "n1zgdhy",
+    "nodeId": "emde16z",
+    "dur": "85"
+   },
+   {
+    "id": "96y0uwt",
+    "p": "vozu5v9",
+    "name": "Reactor Cavity Cooling System (RCCS)",
+    "kind": "bar",
+    "systemId": "eb9ep3e"
+   },
+   {
+    "id": "mifdiw4",
+    "p": "96y0uwt",
+    "name": "Design and analysis",
+    "kind": "bar",
+    "systemId": "eb9ep3e",
+    "nodeId": "ro8m0no",
+    "dur": "125",
+    "start": "2026-03-02"
+   },
+   {
+    "id": "6u555nu",
+    "p": "96y0uwt",
+    "name": "Procurement and fabrication",
+    "kind": "bar",
+    "systemId": "eb9ep3e",
+    "nodeId": "pf3wdis",
+    "dur": "145"
+   },
+   {
+    "id": "tryey86",
+    "p": "96y0uwt",
+    "name": "Installation and testing",
+    "kind": "bar",
+    "systemId": "eb9ep3e",
+    "nodeId": "7a9yg36",
+    "dur": "115"
+   },
+   {
+    "id": "ztazpjs",
+    "p": "vozu5v9",
+    "name": "Design complete",
+    "kind": "ms",
+    "level": 1
+   },
+   {
+    "id": "o062rpn",
+    "p": "vozu5v9",
+    "name": "Major components fabricated",
+    "kind": "ms",
+    "level": 1
+   },
+   {
+    "id": "1xzm1h2",
+    "p": "vozu5v9",
+    "name": "Components shipped to site",
+    "kind": "ms",
+    "level": 1
+   },
+   {
+    "id": "dob67wx",
+    "p": "vozu5v9",
+    "name": "Reactor system ready for installation",
+    "kind": "ms",
+    "level": 1
+   }
+  ],
+  "ties": [
+   {
+    "id": "blse3wc",
+    "from": "844jfmc",
+    "to": "vumrich",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "kfvcud1",
+    "from": "vumrich",
+    "to": "euz5f47",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "bv0esg0",
+    "from": "y1t4pjp",
+    "to": "5o0lmx1",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "jk193px",
+    "from": "5o0lmx1",
+    "to": "ijc04s0",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "9jre1md",
+    "from": "nc2jq20",
+    "to": "1iqbkbh",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "5rh20uj",
+    "from": "1iqbkbh",
+    "to": "0aq42cc",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "vxrssfi",
+    "from": "mifdiw4",
+    "to": "6u555nu",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "tz98y2i",
+    "from": "6u555nu",
+    "to": "tryey86",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "gikihtl",
+    "from": "844jfmc",
+    "to": "ztazpjs",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "0uhbzny",
+    "from": "vumrich",
+    "to": "o062rpn",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "wfr3hfi",
+    "from": "euz5f47",
+    "to": "1xzm1h2",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "uuh0wio",
+    "from": "y1t4pjp",
+    "to": "ztazpjs",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "4xkc4qz",
+    "from": "5o0lmx1",
+    "to": "o062rpn",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "pahnhxq",
+    "from": "ijc04s0",
+    "to": "1xzm1h2",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "p0vv5kd",
+    "from": "nc2jq20",
+    "to": "ztazpjs",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "d7iao9i",
+    "from": "1iqbkbh",
+    "to": "o062rpn",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "75pfzm8",
+    "from": "0aq42cc",
+    "to": "1xzm1h2",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "0q9wn6b",
+    "from": "mifdiw4",
+    "to": "ztazpjs",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "49v01ib",
+    "from": "6u555nu",
+    "to": "o062rpn",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "v40vyuo",
+    "from": "tryey86",
+    "to": "1xzm1h2",
+    "type": "FS",
+    "lag": 0
+   },
+   {
+    "id": "y47zhwp",
+    "from": "1xzm1h2",
+    "to": "dob67wx",
+    "type": "FS",
+    "lag": 20
+   },
+   {
+    "id": "fiyljxx",
+    "from": "nc2jq20",
+    "to": "5o0lmx1",
+    "type": "SS",
+    "lag": 40
+   }
+  ],
+  "opps": [
+   {
+    "risks": [
+     {
+      "id": "rj1asdm",
+      "desc": "Second mill fails qualification",
+      "likelihoodPct": 20,
+      "impact": "Medium",
+      "costLow": 100000,
+      "costHigh": 400000,
+      "mitigation": "Pre-qualify with a witness trial piece",
+      "owner": "Ines Duarte"
+     }
+    ],
+    "id": "kb2anq3",
+    "name": "Second forging source for the vessel shell rings",
+    "status": "Under review",
+    "decideSource": "date",
+    "decideBy": "2027-01-29",
+    "leadDays": 10,
+    "desc": "Qualify a second mill so a furnace outage does not stop the vessel again.",
+    "owner": "Karen Whitlock",
+    "cost": 850000,
+    "costNote": "Qualification and a premium on one ring",
+    "scope": "Shell ring forgings split between two mills",
+    "changes": [
+     {
+      "op": "dur",
+      "act": "vumrich",
+      "dur": "300"
+     }
+    ]
+   },
+   {
+    "risks": [],
+    "id": "mirqdje",
+    "kind": "risk",
+    "name": "Graphite irradiation data arrives late",
+    "status": "Mitigating",
+    "decideSource": "date",
+    "decideBy": "2027-03-31",
+    "desc": "The second irradiation capsule report slips, holding the graphite qualification report.",
+    "owner": "Daniel Brandt",
+    "likelihoodPct": 45,
+    "costLow": 200000,
+    "costHigh": 900000,
+    "scope": "Qualification waits on test data",
+    "changes": [
+     {
+      "op": "dur",
+      "act": "nc2jq20",
+      "dur": "150"
+     }
+    ],
+    "actions": [
+     {
+      "id": "tbr0f6i",
+      "desc": "Ask the test reactor operator for interim capsule data",
+      "owner": "Daniel Brandt",
+      "due": "2027-01-15",
+      "cost": 20000
+     },
+     {
+      "id": "pkaqwx9",
+      "desc": "Pre-approve the grade on the first capsule alone",
+      "owner": "Nadia Petrov",
+      "due": "2026-12-10",
+      "done": true
+     }
+    ],
+    "residual": {
+     "likelihoodPct": 20,
+     "costLow": 50000,
+     "costHigh": 250000,
+     "schedule": "changes",
+     "changes": [
+      {
+       "op": "dur",
+       "act": "nc2jq20",
+       "dur": "140"
+      }
+     ]
+    }
+   },
+   {
+    "risks": [],
+    "id": "qpxh5j0",
+    "kind": "risk",
+    "name": "Vessel forgings slip past January",
+    "status": "Open",
+    "decideSource": "date",
+    "decideBy": "2027-02-26",
+    "desc": "The mill needs more than the 4 weeks it has stated.",
+    "owner": "Wei Zhang",
+    "likelihoodPct": 30,
+    "costLow": 400000,
+    "costHigh": 1800000,
+    "scope": "Vessel fabrication starts later",
+    "changes": [
+     {
+      "op": "dur",
+      "act": "vumrich",
+      "dur": "350"
+     }
+    ],
+    "actions": [
+     {
+      "id": "xgyczzu",
+      "desc": "Weekly furnace status call with the mill",
+      "owner": "Wei Zhang",
+      "due": "2027-01-08",
+      "cost": 0
+     }
+    ]
+   }
+  ],
+  "changes": [],
+  "baselines": [],
+  "sets": {
+   "a": [],
+   "b": []
+  }
+ },
+ "guide": {
+  "statusDate": "2026-12-22",
+  "setup": "1"
+ }
+}
