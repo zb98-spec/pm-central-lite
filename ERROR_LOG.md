@@ -73,13 +73,13 @@ Found by code review. Severity: High = loses data or breaks a feature, Med = wro
 | 70 | Med | The same pattern as #66 on the Deliverables sheet: every row's WBS parent list held every WBS element. 3,000 deliverables: 47 MB of HTML, 771 ms to draw; the bench data (3,888 deliverables, 1,456 WBS elements) would be hundreds of MB. | Big lists are filled when first used (`lazySel`, `fillLazy`); a row carries only its current choice. 3,000 deliverables: 6.6 MB, 102 ms (fix/critical-path-limits). Needs a hand check in the app: open the list with the mouse and the keyboard. |
 | 71 | Low | Same pattern, Resources: each person's Reports to list and each item's reassign list held every person (people squared). 240 people: 2.4 MB. | Lazy lists, as #70 (fix/critical-path-limits). |
 | 72 | Med | Same pattern, Contracts: each contract deliverable's "+ link" list held every deliverable (items x deliverables). 30 items and 1,500 deliverables: 1.8 MB. | Lazy lists, as #70. Now 20 KB at any size (fix/critical-path-limits). |
+| 73 | Low | Schedule tab rows nested thousands deep overflow the stack (`planRows`, `info`, `roll` in `planSchedule` recurse by nesting depth; 3,000 deep fails). The tab is built for Level 1 and 2, so real data is a few levels. | Rows nest at most 12 deep: `validate()` and the schedule edit functions refuse more. 9d132a4 (feature/ui-changes) |
 | 24 | Med | Startup refusal or error gave no window and no message. | Fixed on release/0.7.0 (fix/data, startup in try with a message and quit). Also fixed on `fix/errors-20-24` (`1c4c036`, shipped in v0.9.0): the stored-state read after open is inside the try. The error path was run on a schema-99 db; fixed. Only a look at the dialog on screen remains (BACKLOG, Checks after v0.12.0). |
 
 ## Open
 
 | # | Sev | Issue | Status |
 |---|-----|-------|--------|
-| 73 | Low | Schedule tab rows nested thousands deep overflow the stack (`planRows`, `info`, `roll` in `planSchedule` recurse by nesting depth; 3,000 deep fails). The tab is built for Level 1 and 2, so real data is a few levels. | Open, not fixed. Fix if wanted: refuse a nesting deeper than about 12 in `validate()`. |
 
 ## Won't fix (for now)
 

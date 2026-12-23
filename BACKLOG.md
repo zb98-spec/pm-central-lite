@@ -45,6 +45,7 @@ Automated and OS-independent already: `test-win.js` (paths, backup names, CRLF/B
 - [ ] Projects: in the installed app, an "Upgrade this project? A backup is made first" button on the home screen for an older database (today it refuses without `PMCL_ALLOW_MIGRATE`)
 - [ ] Projects: the browser version remembers recent data files and offers them on a start screen
 - [ ] Projects: automated test for the open, new and switch code in `main.js`
+- [ ] Test: the Schedule nesting limit of 12 (`validate`, edit, move, paste; a parent loop still reports as a cycle) (ERROR_LOG #73)
 - [ ] Projects: a template for new projects (a new project starts empty for now)
 - [ ] Projects: delete or archive a project from the home screen (needs a confirm; nothing deletes data today)
 - [ ] Projects: the MCP server picks a project (today it uses the main project)
