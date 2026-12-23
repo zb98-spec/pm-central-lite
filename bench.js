@@ -2,7 +2,7 @@
 // writes it to a fresh temp folder (never the app-data folders) and times the store and logic steps the app uses.
 // Run on Mac and Windows and compare (CLAUDE.md end goal). Median of 5 runs per step.
 const fs = require('fs'), os = require('os'), path = require('path'), { performance } = require('perf_hooks');
-const store = require('./store.js'), { validate, pendingOf } = require('./logic.js');
+const store = require('./store.js'), { validate, pendingOf, planSchedule, criticalTo, tieProblem } = require('./logic.js');
 
 let next = 0;
 const id = () => (next++).toString(36).padStart(7, '0'); // unique 7-char alphanumeric
@@ -37,6 +37,21 @@ const S = { milestones, systems: [sys] };
 const problems = validate(S);
 if (problems.length) throw new Error('synthetic state fails validate():\n' + problems.slice(0, 5).join('\n'));
 
+// Level 2 with units: 300 rows (20 repeating groups of 14 tied bars, each unit following the one before) x 16 units.
+const acts = [{ id: 'go00000', p: '', name: 'Start', kind: 'ms', start: '2027-01-04' }], ties = [];
+for (let g = 0; g < 20; g++) {
+  const group = { id: id(), p: '', name: `Group ${g}`, kind: 'bar', repeat: { chain: { type: 'SS', lag: 5 } } };
+  acts.push(group);
+  for (let k = 0; k < 14; k++) {
+    const a = { id: id(), p: group.id, name: `Task ${g}.${k}`, kind: 'bar', dur: '5' };
+    ties.push({ id: id(), from: k ? acts.at(-1).id : g ? acts.at(-2).id : 'go00000', to: a.id, type: 'FS', lag: 0 });
+    acts.push(a);
+  }
+}
+const plan = { holidays: [{ date: '2027-01-18' }], acts, ties, units: { count: 16 } };
+const scheduled = planSchedule(plan), lastRow = acts.at(-1).id;
+if (Object.keys(scheduled.issues).length) throw new Error('synthetic schedule has issues');
+
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcl-bench-'));
 const file = path.join(dir, 'pmcl.db');
 const median = a => a.sort((x, y) => x - y)[a.length >> 1];
@@ -61,6 +76,9 @@ try {
   db.close();
   rows.push(['validate()', time(() => validate(S))]);
   rows.push(['pendingOf (vs baseline 2)', time(() => pendingOf(sys, '2026-12-02T00:00:00.000Z'))]);
+  rows.push([`planSchedule ${acts.length - 1} rows x 16`, time(() => planSchedule(plan))]);
+  rows.push(['criticalTo, same schedule', time(() => criticalTo(plan, scheduled, lastRow))]);
+  rows.push(['tieProblem loop, same', time(() => tieProblem(plan, lastRow, acts[2].id))]);
   rows.push(['JSON stringify + parse', time(() => JSON.parse(JSON.stringify(S)))]);
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });

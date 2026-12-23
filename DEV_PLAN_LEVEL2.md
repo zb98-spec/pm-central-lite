@@ -91,5 +91,6 @@ All optional; absent means today's behaviour. All in the JSON of `plan` or `mile
 - Opportunity and risk ops may carry `units: [n, ...]` (absent = all). New op `{op: 'chain', act, chain?, lines?, units?}` (series to parallel: no chain, no lines).
 - `milestone.systemId?` (absent = project milestone), `milestone.rollsInto?` (project milestone id, system milestones only), `milestone.perUnit?: '1'`, `milestone.targets?: {"2": date}` (per unit; full plant = latest).
 - Every Level 2 milestone row (`kind: 'ms'`) has `milestoneId`; a row for a per-unit milestone happens once per unit. A roll-up is the latest of its feeders (same result as FS ties).
+- Added by the engine: `act.unit[n].off = '1'` (row removed for that unit) and `.rule = {chain?, lines?}` (replaces `repeat` for that unit); `tie.unit = {"n": {type?, lag?, off?}}` (n = successor's unit, or the predecessor's when the successor happens once). Cards with `units` use these. A tie from a repeated row to a once row with `'last'`/`'all'` waits for whichever unit finishes last.
 - Lowering the unit count: warn, then drop `act.unit`, `targets` and chosen-unit references above it.
 - `validate()` checks every field above.
