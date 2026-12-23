@@ -1046,7 +1046,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
   await run('Schedule chart: the selected row is shaded across the chart and the grid is drawn darker', async () => {
     const p = await loadPage({ loaded: sample() });
     p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'b', p:'', name:'Steel', kind:'bar', start:'2027-02-04', dur:'10'}] }; S.panes[0].act = 'b'; commit()`);
-    const h = p.ev('schHTML(S.panes[0])'); assert(h.includes('<rect x="0" y="26" width=') && h.includes('fill="#dbe7ff"'), 'row b is shaded in the chart'); assert(h.includes('stroke="#d3d8e1"') && h.includes('stroke="#dfe3ea"'), 'row and month lines');
+    const h = p.ev('schHTML(S.panes[0])'); assert(h.includes('<rect class="selr" x="0" y="26" width=') && h.includes('fill="#dbe7ff"'), 'row b is shaded in the chart'); assert(h.includes('stroke="#d3d8e1"') && h.includes('stroke="#dfe3ea"'), 'row and month lines');
   });
   await run('projects: the home screen shows on launch and nothing loads until a project is opened; an error stays on the home screen; a project already open skips it', async () => {
     const calls = [], list = { ok: true, current: null, projects: [{ id: 'main', name: 'Main project', file: '/d/pmcl.db', exists: true, systems: 1, items: 6, lastOpened: '2026-12-20T10:00:00Z' }, { id: 'new-one', name: 'New one', file: '/d/projects/new-one/pmcl.db', exists: false }] };
@@ -1548,6 +1548,46 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     await leave('likelihoodPct', '40', '400'); assert.equal(p.state().plan.opps[0].likelihoodPct, 40);
     p.host.confirmAnswer = true; await leave('status', 'Open', 'Mitigated'); assert(p.state().plan.opps[0].decidedOn, 'closed as the card closes it');
     assert(!bar().innerHTML.includes('data-det'), 'decided: read-only');
+  });
+
+  await run('sprint findings: repeated duration, negative risk cost, tab change, plurals, line of balance, unit rows as drop targets', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.plan = { ...emptyPlan(), units: { count: 4 }, acts: [{ id: 'a', p: '', name: 'Fab', kind: 'bar', start: '2027-01-04', finish: '2027-01-08', repeat: { chain: { type: 'FS', lag: 0 } } }],
+      opps: [{ id: 'r', kind: 'risk', name: 'Flood', status: 'Open', decideSource: 'date', changes: [], actions: [] }] }; S.tab = 'sch'; commit(); detail = { act: 'a', pane: 0 }; render()`);
+    assert(p.els['#detail'].innerHTML.includes('data-det="dur" data-v="5"'), 'the days of one unit, not the span of all four');
+    p.ev("detSaveOpp('r', 'costLow', '-5')"); assert.equal(p.state().plan.opps[0].costLow, undefined); assert.equal(p.host.alerts.length, 1);
+    p.ev("S.tab = 'wbs'; render()"); assert.equal(p.ev('detail'), null, 'the panel does not follow to another tab');
+    assert.deepEqual([p.ev('nDays(1)'), p.ev('nDays(2)')], ['1 day', '2 days']);
+    const svg = p.ev(`lobPages({ ...emptyPlan(), units: { count: 2 }, acts: [{ id: 'a', p: '', name: 'Fab', kind: 'bar', repeat: {} }] }, { dates: { 'a~1': { start: '2027-03-01', finish: '2027-03-05' }, 'a~2': { start: '2035-03-01', finish: '2035-03-05' } } }, { width: 600, screen: true, height: 500 })[0]`);
+    assert.equal(svg.match(/class="lobs" data-s="0"/g).length, 2, 'legend and series carry the same number');
+    const q = [...svg.matchAll(/<text x="([\d.]+)" y="\d+" fill="[^"]*">Q\d/g)].map(m => +m[1]);
+    assert(q.length > 5 && q.every((x, i) => !i || x - q[i - 1] >= 24), 'quarter labels do not overlap');
+    let prevented = 0; const over = id => p.fire('dragover', { target: { closest: s => (s === '.schr' ? { dataset: { id }, classList: { add() {} }, getBoundingClientRect: () => ({ top: 0, height: 26 }) } : null) }, clientY: 13, preventDefault() { prevented++; } });
+    p.ev("schDrag = 'zz'"); over('a~1'); assert.equal(prevented, 0, 'a unit row takes no drop'); over('a'); assert.equal(prevented, 1);
+  });
+  await run('sprint findings: keyboard steps through a panel list save once; a field still being edited is saved as the window closes', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const later = () => new Promise(r => setTimeout(r, 5)), node = () => p.state().systems[0].nodes.find(n => n.id === 'd2');
+    p.ev("detail = { sys: 's1', id: 'd2' }; render()");
+    const sel = { tagName: 'SELECT', value: 'On hold', dataset: { det: 'status', v: 'Not started' }, closest: () => null };
+    p.fire('keydown', { key: 'ArrowDown', target: sel, preventDefault() {} }); p.fire('change', { target: sel }); await later();
+    assert(!node().status, 'not saved at each step');
+    p.fire('keydown', { key: 'Enter', target: sel, preventDefault() {} }); await later(); assert.equal(node().status, 'On hold');
+    const field = { tagName: 'INPUT', value: 'Plan B', dataset: { det: 'name', v: 'Plan' }, closest: () => null };
+    p.els['#detail'].contains = x => x === field; p.ctx.document.activeElement = field;
+    const saves = p.host.saves.length;
+    p.fire('window beforeunload', {});
+    assert.equal(p.host.now.length, 1); assert(p.host.now[0].json.includes('Plan B')); assert.equal(p.host.saves.length, saves, 'one synchronous save, no other');
+    p.ctx.document.activeElement = { tagName: 'BODY' };
+  });
+  await run('sprint findings: a risk card clicked as the page is redrawn still switches', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.plan = { ...emptyPlan(), opps: [{ id: 'r', kind: 'risk', name: 'Flood', status: 'Open', decideSource: 'date', changes: [], actions: [] }] }; S.tab = 'sch'; commit()");
+    const pane = { dataset: { pane: '0' }, querySelector: () => null }, card = { tagName: 'DIV', isConnected: false, dataset: { act: 'oppcard', id: 'r' }, closest: s => (s === '[data-pane]' ? pane : null) };
+    p.els['#main'].querySelector = s => (s.includes('data-id="r"') ? { ...card, isConnected: true } : null);
+    p.fire('click', { target: { closest: s => (s === '[data-act]' ? card : null), tagName: 'DIV' }, detail: 1 });
+    await new Promise(r => setTimeout(r, 300));
+    assert.deepEqual(p.ev('JSON.stringify(setsOf().a)'), '["r"]');
   });
 
   finish();

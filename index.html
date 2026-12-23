@@ -220,10 +220,10 @@ td input,td select{width:100%}
 .sch .tb button.on{background:var(--k2);color:#fff}
 .schbody{flex:1;min-height:0;display:flex}
 .schw{flex:1;min-width:0;overflow:auto;display:flex;align-items:flex-start}
-.schl{flex:none;width:430px;position:sticky;left:0;z-index:2;background:#fff;border-right:1px solid var(--k29)}
+.schl{flex:none;width:430px;position:sticky;left:0;z-index:2;background:var(--k4);border-right:1px solid var(--k29)}
 .schh,.schr{display:grid;grid-template-columns:minmax(0,1fr) 40px 74px 74px;gap:4px;align-items:center;padding:0 6px;white-space:nowrap}
 .schh{height:34px;font-size:11px;font-weight:600;color:#667;background:var(--k31);border-bottom:1px solid var(--k29);position:sticky;top:0;z-index:3}
-.schr{scroll-margin-top:34px;height:26px;border-bottom:1px solid #d3d8e1;font-size:12px;cursor:pointer;user-select:none}
+.schr{scroll-margin-top:34px;height:26px;border-bottom:1px solid var(--k30);font-size:12px;cursor:pointer;user-select:none}
 .schr .nm{overflow:hidden;text-overflow:ellipsis}.schr .nm .code{margin:0 6px 0 2px;min-width:0}
 .schr.sum{font-weight:600}.schr.sel{background:var(--k12)}.schr .ord{display:inline-block;min-width:15px;margin-right:3px;border-radius:8px;background:#3b5998;color:#fff;font-size:10px;text-align:center}
 .schr .flag{color:#b45309;font-weight:400}
@@ -236,7 +236,7 @@ td input,td select{width:100%}
 .schr .nm:has(.sed){display:flex;align-items:center}.schr .nm .sed{flex:1;min-width:0}
 .schr input.sed[type=date]{width:112px;justify-self:end;position:relative;z-index:1}
 .schc{flex:none}.schc svg{display:block}.schc .hd{position:sticky;top:0;z-index:1;background:var(--k31)}
-.lob svg{display:block}.lobc:has(.lobs:hover) .lobs:not(:hover){opacity:.15}
+.lob svg{display:block}.lobc .dim{opacity:.15}.schlob{scrollbar-gutter:stable}
 .schc g[data-act]{cursor:pointer}
 #card .tierow{display:grid;grid-template-columns:minmax(0,1fr) 70px 70px 28px;gap:6px;align-items:end;margin:4px 0}
 #card .tierow select,#card .tierow input{margin:0}
@@ -248,12 +248,12 @@ td input,td select{width:100%}
 .sum-box .big{font-size:18px;font-weight:700;margin-right:8px}.good{color:var(--k16);font-weight:600}.badc{color:var(--k25);font-weight:600}
 .sum-box .opchk{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;max-height:92px;overflow:auto}
 .sum-box .opchk button.on,.opc .tog.on{background:var(--k16);border-color:var(--k16);color:#fff}
-.schside{width:290px;flex:none;border-left:1px solid var(--k8);overflow:auto;padding:8px;font-size:12px;background:#f8f9fb}
-.opc{border:1px solid var(--k7);border-radius:6px;background:#fff;padding:6px 8px;margin-top:6px;cursor:pointer}
-.opc.on,.opc.Approved{border-color:var(--k16);background:#eef8f0}.opc.Rejected,.opc.Mitigated{opacity:.65}
-.opc.risk{border-left:4px solid var(--k25)}.opc.risk.on,.opc.risk.Realized{border-color:var(--k25);background:#fdf0ef}.opc.risk .tog.on,.sum-box .opchk button.risk.on{background:var(--k25);border-color:var(--k25)}
+.schside{width:290px;flex:none;border-left:1px solid var(--k8);overflow:auto;padding:8px;font-size:12px;background:var(--k34)}
+.opc{border:1px solid var(--k7);border-radius:6px;background:var(--k4);padding:6px 8px;margin-top:6px;cursor:pointer}
+.opc.on,.opc.Approved{border-color:var(--k16);background:var(--k15)}.opc.Rejected,.opc.Mitigated{opacity:.65}
+.opc.risk{border-left:4px solid var(--k25)}.opc.risk.on,.opc.risk.Realized{border-color:var(--k25);background:var(--k38)}.opc.risk .tog.on,.sum-box .opchk button.risk.on{background:var(--k25);border-color:var(--k25)}
 .opc .oph{display:flex;gap:6px;align-items:center}.opc .oph b{flex:1;font-size:13px}.opc .tog{font-size:11px;padding:0 8px}
-.opc dl{display:grid;grid-template-columns:72px minmax(0,1fr);gap:1px 6px;margin:4px 0 0}.opc dt{color:#667}.opc dd{margin:0}
+.opc dl{display:grid;grid-template-columns:72px minmax(0,1fr);gap:1px 6px;margin:4px 0 0}.opc dt{color:var(--k9)}.opc dd{margin:0}
 .schfoot{flex:none;display:flex;justify-content:flex-end;gap:6px;padding:6px 8px;border-top:1px solid var(--k8)}
 .schfoot button.on,.schside .sum-box button.on{background:var(--k2);color:#fff}
 #card .rk{border:1px solid var(--k8);border-radius:4px;padding:6px;margin:4px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px}
@@ -261,14 +261,14 @@ td input,td select{width:100%}
 #card .rk button,#card .chg button{width:auto}
 #card .chg{display:flex;gap:6px;justify-content:space-between;align-items:center;padding:2px 0}
 .mid{flex:1;display:flex;min-height:0}
-#guide{width:320px;flex:none;margin:8px 8px 8px 0;background:#fff;border:1px solid var(--k7);border-radius:6px;display:flex;flex-direction:column;min-height:0}
+#guide{width:320px;flex:none;margin:8px 8px 8px 0;background:var(--k4);border:1px solid var(--k7);border-radius:6px;display:flex;flex-direction:column;min-height:0}
 #guide{transition:width .2s,margin .2s,visibility 0s}
 #guide.closed{width:0;margin-left:0;margin-right:0;border-width:0;overflow:hidden;visibility:hidden;transition:width .2s,margin .2s,visibility 0s .2s}
 #detail{width:300px;flex:none;margin:8px 0 8px 0;background:#fff;border:1px solid var(--k7);border-radius:6px;display:flex;flex-direction:column;min-height:0;transition:width .2s,margin .2s,visibility 0s}
 #detail.closed{width:0;margin-left:0;margin-right:0;border-width:0;overflow:hidden;visibility:hidden;transition:width .2s,margin .2s,visibility 0s .2s}
 #detail .gh{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--k8);font-weight:700;font-size:14px}
-#detail .dbody{flex:1;min-height:0;overflow:auto;padding:6px 12px 12px}#detail h4{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#778;margin:12px 0 2px;font-weight:600}
-#detail dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px}#detail dt{color:#667}#detail dd{margin:0;overflow-wrap:anywhere}
+#detail .dbody{flex:1;min-height:0;overflow:auto;padding:6px 12px 12px}#detail h4{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--k9);margin:12px 0 2px;font-weight:600}
+#detail dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px}#detail dt{color:var(--k9)}#detail dd{margin:0;overflow-wrap:anywhere}
 #detail input,#detail select,#detail textarea{width:100%;box-sizing:border-box;font:inherit}#detail .ro,#detail .calc,#detail :disabled{color:#889}
 .mid.bot{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto}.mid.bot>main{grid-column:1;grid-row:1}.mid.bot>#guide{grid-column:2;grid-row:1}
 .mid.bot>#detail{grid-column:1/-1;grid-row:2;width:auto;height:240px;max-height:70vh;margin:0 8px 6px;transition:none}.mid.bot>#detail.closed{display:none}
@@ -278,24 +278,24 @@ td input,td select{width:100%}
 #gtab{position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:30;width:20px;height:56px;padding:0;border-radius:6px 0 0 6px;border-right:0;background:var(--k2);color:#fff;border-color:var(--k2);font-size:14px;line-height:1;transition:right .2s}
 #gtab.open{right:329px;border-radius:6px 0 0 6px}
 #guide .gh{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--k8);font-weight:700;font-size:14px}
-#guide .gsum{padding:8px 12px;border-bottom:1px solid var(--k8);color:#556}
-#guide .gbar{height:7px;background:#e6e9f0;border-radius:4px;margin-top:6px}#guide .gbar i{display:block;height:7px;border-radius:4px;background:var(--k13)}
-#guide .gdone{flex:none;padding:10px 12px;border-top:1px solid var(--k8);display:flex;flex-direction:column;gap:4px}#guide .gdone button{background:var(--k16);border-color:var(--k16);color:#fff;padding:6px 10px;font-weight:600}#guide .gdone small{color:#667}
+#guide .gsum{padding:8px 12px;border-bottom:1px solid var(--k8);color:var(--k9)}
+#guide .gbar{height:7px;background:var(--k8);border-radius:4px;margin-top:6px}#guide .gbar i{display:block;height:7px;border-radius:4px;background:var(--k13)}
+#guide .gdone{flex:none;padding:10px 12px;border-top:1px solid var(--k8);display:flex;flex-direction:column;gap:4px}#guide .gdone button{background:var(--k16);border-color:var(--k16);color:#fff;padding:6px 10px;font-weight:600}#guide .gdone small{color:var(--k9)}
 #guide .gbody{flex:1;min-height:0;overflow:auto;padding:6px 12px 12px}
-#guide h4{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#778;margin:10px 0 2px;font-weight:600}
+#guide h4{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--k9);margin:10px 0 2px;font-weight:600}
 #guide .st{display:flex;gap:8px;padding:5px 6px;border:1px solid transparent;border-radius:5px;cursor:pointer}
 #guide .st .c{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--k29);flex:none;text-align:center;font-size:11px;line-height:15px}
-#guide .st.ok .c{background:var(--k16);border-color:var(--k16);color:#fff}#guide .st.ok .t,#guide .st.skip .t{color:#667}
-#guide .st.now{background:#eaf1ff;border-color:var(--k13)}#guide .st small{display:block;color:var(--k18)}
+#guide .st.ok .c{background:var(--k16);border-color:var(--k16);color:#fff}#guide .st.ok .t,#guide .st.skip .t{color:var(--k9)}
+#guide .st.now{background:var(--k35);border-color:var(--k13)}#guide .st small{display:block;color:var(--k18)}
 #guide .gbtn{display:flex;gap:6px;margin:6px 0 2px;flex-wrap:wrap}
 #guide .gmode{display:flex;flex-wrap:wrap;gap:4px;padding:6px 12px;border-bottom:1px solid var(--k8)}#guide .gmode button.on{background:var(--k2);color:#fff}
 #guide .dh h4.fold{cursor:pointer;user-select:none}#guide .gmm{display:flex;gap:4px;margin-top:6px}#guide .gmm button{font-size:11px;padding:1px 7px}
 #guide .dh{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:12px 0 2px}#guide .dh h4{margin:0}#guide .dh button,#guide .di button{white-space:nowrap;flex:none}
 #guide .di{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--k27)}
-#guide .di .t{flex:1;min-width:0;cursor:pointer}#guide .di small{display:block;color:#667}#guide .di small b{color:var(--k25);font-weight:600}
+#guide .di .t{flex:1;min-width:0;cursor:pointer}#guide .di small{display:block;color:var(--k9)}#guide .di small b{color:var(--k25);font-weight:600}
 #guide .none{color:var(--k16);padding:2px 0}
 #guide .sdate{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid var(--k8)}#guide .warn{color:var(--k25);flex-basis:100%}
-#guide textarea,#guide .why input{width:100%;box-sizing:border-box;font:inherit}#guide .why{padding:5px 0;border-bottom:1px solid var(--k27)}#guide .why small{display:block;color:#667;margin-bottom:3px}
+#guide textarea,#guide .why input{width:100%;box-sizing:border-box;font:inherit}#guide .why{padding:5px 0;border-bottom:1px solid var(--k27)}#guide .why small{display:block;color:var(--k9);margin-bottom:3px}
 </style>
 <header>
   <button data-act="tab" data-v="ov">Overview</button>
@@ -387,8 +387,10 @@ const applyState = j => { const J = JSON.parse(j); S.systems = J.systems?.length
 const fixFilters = () => S.panes.forEach(p => { if (p.msf && p.msf !== 'none' && !S.milestones.some(m => m.id === p.msf)) p.msf = ''; });
 // One save in flight at a time. A save requested meanwhile runs after it, from the latest state and the base the last reply gave.
 let saving = null, again = false, reloads = 0; // reloads counts outside reloads (#39)
+let closing = false; // the window is going: no dialogs, and one synchronous save instead
 const NOT_SAVED = 'The data was changed outside the app, so your last edit (and any made while it was saving) was not saved. The view is refreshed; please redo them.';
 const save = () => {
+  if (closing) return;
   if (saving) { again = true; return saving; }
   saving = doSave().finally(() => { saving = null; if (again) { again = false; save(); } });
   return saving;
@@ -437,7 +439,7 @@ function track() {
   return changed;
 }
 // Saves only when the data changed. Selection and view changes just redraw (pane state is saved with the next data change).
-const commitData = () => { if (track()) { if (askHandoffs()) track(); save(); } };
+const commitData = () => { if (track()) { if (!closing && askHandoffs()) track(); save(); } };
 const commit = () => { commitData(); render(); };
 // When every deliverable linked to an interface is Complete, ask once: complete the interface, or keep it open (then it is an open item
 // on the Overview). A kept-open interface whose deliverables are no longer all complete is asked about again later.
@@ -558,13 +560,14 @@ const pin = (s, attrs, v) => `<input list="pp-${s.id}" autocomplete="off" ${attr
 const anyName = v => S.systems.map(s => (s.people || []).find(x => x.id === v)?.name).find(Boolean) ?? v;
 // A name typed in a person field -> the person's id. '' clears the field; an unknown name asks to add the person; null = cancelled
 // (keep the old value). A typed value equal to what the field shows is left alone (keeps text typed before the pool).
-async function personFor(s, typed, old) {
+// The person id for a typed name, without asking: null when the name is new
+function knownPerson(s, typed, old) {
   const name = typed.trim();
   if (name === personName(s, old)) return old ?? '';
   if (!name) return '';
-  const hit = (s.people || []).find(x => x.name.toLowerCase() === name.toLowerCase());
-  return hit ? hit.id : addPerson(s, name);
+  return (s.people || []).find(x => x.name.toLowerCase() === name.toLowerCase())?.id ?? null;
 }
+async function personFor(s, typed, old) { return knownPerson(s, typed, old) ?? addPerson(s, typed.trim()); }
 const pdlg = $('#pdlg');
 const addPerson = (s, name) => new Promise(res => {
   $('#pdh').textContent = `Add a person to ${s.name}`;
@@ -909,7 +912,7 @@ function msByHTML(p) {
   const official = msOfficialHTML();
   if (!R.ms.length || !R.rows.length) return `<div class="msx">${head}<p class="empty">Add milestones below and tag deliverables with them on the WBS tab.</p></div>`;
   const tone = c => (c.done ? 'done' : c.days === null ? '' : c.days > 7 ? 'late' : c.days > 0 ? 'watch' : 'ok'), col = c => (c.done ? '#177a37' : c.days === null ? '#3b5998' : c.days > 7 ? '#b42318' : c.days > 0 ? '#d97706' : '#3b5998');
-  const vt = d => (d === null ? '' : d > 0 ? `${d} days late` : d < 0 ? `${-d} days to spare` : 'on target');
+  const vt = d => (d === null ? '' : d > 0 ? `${nDays(d)} late` : d < 0 ? `${nDays(-d)} to spare` : 'on target');
   const cell = (c, ps) => (c.n ? `<td class="${tone(c)}" title="${c.nDone} of ${c.n} deliverables complete"><div class="d">${c.done ? '✓ ' : ''}${c.forecast ? schDate(c.forecast) : 'no date'}</div><div class="v">${c.done ? 'met' : vt(c.days)}${ps ? ' · ' + esc(ps) : ''}</div><div class="v">${c.nDone}/${c.n} done</div></td>` : '<td class="none">—</td>');
   let body;
   if (v === 'matrix') {
@@ -947,7 +950,8 @@ function msHTML(p = {}) {
 }
 const count = m => S.systems.reduce((c, s) => c + s.nodes.filter(n => n.t === 'd' && n.ms === m.id).length, 0);
 const field = (m, k) => `<textarea rows="2" data-ms-field="${k}" data-ms-id="${m.id}" placeholder="${k === 'goal' ? 'What success looks like' : 'What this milestone covers'}">${esc(m[k])}</textarea>`;
-const fcast = m => { const f = msForecast(S, m); return f.forecast ? `${esc(f.forecast)}${f.days != null ? ` <span class="${f.late ? 'cpr' : 'lv'}" style="margin:0">${f.late ? f.days + ' days late' : -f.days + ' days to spare'}</span>` : ''}` : '<span class="lv" style="margin:0">no planned finish yet</span>'; };
+const nDays = n => `${n} day${Math.abs(n) === 1 ? '' : 's'}`;
+const fcast = m => { const f = msForecast(S, m); return f.forecast ? `${esc(f.forecast)}${f.days != null ? ` <span class="${f.late ? 'cpr' : 'lv'}" style="margin:0">${f.late ? nDays(f.days) + ' late' : nDays(-f.days) + ' to spare'}</span>` : ''}` : '<span class="lv" style="margin:0">no planned finish yet</span>'; };
 // Who a milestone belongs to, what a system milestone rolls into, and whether every unit has its own date
 const scopeCell = m => `<select data-ms-scope="${m.id}" title="Applies to"><option value="">Project (all systems)</option>${S.systems.map(s => `<option value="${s.id}" ${m.systemId === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
   ${m.systemId ? `<label>Rolls into <select data-ms-roll="${m.id}"><option value="">(none)</option>${S.milestones.filter(x => !x.systemId).map(x => `<option value="${x.id}" ${m.rollsInto === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
@@ -1292,7 +1296,7 @@ function ganttSVG(rows, P, sc, o) {
     if (m === 1 || d === o.t0) months += `<text x="${x + 3}" y="13" font-size="11" font-weight="700" fill="#1f2a44">${d.slice(0, 4)}</text>`;
   }
   let body = '';
-  rows.forEach((r, i) => { if (o.sels?.includes(rowOf(r.a.id))) body += `<rect x="0" y="${i * SCH_ROW}" width="${W}" height="${SCH_ROW}" fill="#dbe7ff"/>`; }); // the selected rows, across the chart
+  rows.forEach((r, i) => { if (o.sels?.includes(rowOf(r.a.id))) body += `<rect class="selr" x="0" y="${i * SCH_ROW}" width="${W}" height="${SCH_ROW}" fill="#dbe7ff"/>`; }); // the selected rows, across the chart
   body += grid;
   rows.forEach((r, i) => {
     body += `<line x1="0" y1="${(i + 1) * SCH_ROW}" x2="${W}" y2="${(i + 1) * SCH_ROW}" stroke="#d3d8e1"/>`;
@@ -1376,23 +1380,25 @@ function lobPages(P, sc, opts = {}) {
   const legend = series.map((x, i) => {
     const text = `${i + 1}  ${clip(x.name, 34)}`, w = 40 + text.length * 6.3;
     if (lx + w > W && lx > 4) { lx = 4; ly += 16; }
-    const g = `<g class="lobs"><title>${esc(x.name)}</title><line x1="${lx}" y1="${ly - 4}" x2="${lx + 18}" y2="${ly - 4}" stroke-width="4" ${style(i)}/><text x="${lx + 23}" y="${ly}" fill="${ink}">${esc(text)}</text></g>`;
+    const g = `<g class="lobs" data-s="${i}"><title>${esc(x.name)}</title><line x1="${lx}" y1="${ly - 4}" x2="${lx + 18}" y2="${ly - 4}" stroke-width="4" ${style(i)}/><text x="${lx + 23}" y="${ly}" fill="${ink}">${esc(text)}</text></g>`;
     lx += w;
     return g;
   });
   const top = ly + 52, avail = (opts.height || 620) - top - 8;
-  const per = opts.screen ? N : Math.max(1, Math.min(N, Math.floor(avail / 18))), rowH = opts.screen ? 28 : Math.min(34, avail / per);
+  const per = opts.screen ? N : Math.max(1, Math.min(N, Math.floor(avail / 18))), rowH = opts.screen ? Math.max(28, Math.min(90, Math.floor(avail / N))) : Math.min(34, avail / per); // screen: few units fill the height
   const pages = [];
   for (let lo = 1; lo <= N; lo += per) {
     const hi = Math.min(N, lo + per - 1), bottom = top + (hi - lo + 1) * rowH, Y = n => +(bottom - (n - lo + .5) * rowH).toFixed(1);
     let grid = '';
     for (let n = lo; n <= hi; n++) grid += `<line x1="${LW}" y1="${Y(n) + rowH / 2}" x2="${W}" y2="${Y(n) + rowH / 2}" stroke="${line}"/><text x="4" y="${Y(n) + 4}" fill="${ink}">${esc(clip(unitName(P, n), 18))}</text>`;
     grid += `<line x1="${LW}" y1="${bottom}" x2="${W}" y2="${bottom}" stroke="${soft}"/><line x1="${LW}" y1="${top}" x2="${LW}" y2="${bottom}" stroke="${soft}"/>`;
+    let free = 0, yFree = 0; // where the next month or quarter label, and year label, may start
     for (let d = t0; d < t1; d = addDays(d, 32).slice(0, 8) + '01') {
       const m = +d.slice(5, 7), x = X(d), wide = px * 30 >= 34;
       grid += `<line x1="${x}" y1="${top}" x2="${x}" y2="${bottom}" stroke="${line}"/>`;
-      if (wide || m % 3 === 1) grid += `<text x="${x + 2}" y="${top - 24}" fill="${soft}">${wide ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) : 'Q' + (m + 2) / 3}</text>`;
-      if (m === 1 || d === t0) grid += `<text x="${x + 2}" y="${top - 37}" font-weight="700" fill="${ink}">${d.slice(0, 4)}</text>`;
+      if ((wide || m % 3 === 1) && x >= free) { free = x + 24; grid += `<text x="${x + 2}" y="${top - 24}" fill="${soft}">${wide ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) : 'Q' + (m + 2) / 3}</text>`; }
+      // the first year is left out when the next January is too close to fit both
+      if ((m === 1 || (d === t0 && X(`${+d.slice(0, 4) + 1}-01-01`) - x >= 32)) && x >= yFree) { yFree = x + 32; grid += `<text x="${x + 2}" y="${top - 37}" font-weight="700" fill="${ink}">${d.slice(0, 4)}</text>`; }
     }
     const body = series.map((x, i) => {
       const at = x.at.filter(u => u.n >= lo && u.n <= hi);
@@ -1406,12 +1412,21 @@ function lobPages(P, sc, opts = {}) {
           ? `<circle cx="${x1}" cy="${Y(u.n)}" r="4" fill="${colors[i % 8]}"/>` : `<line x1="${x1}" y1="${Y(u.n)}" x2="${x2}" y2="${Y(u.n)}" stroke="${colors[i % 8]}" stroke-width="5"/>`}</g>`;
       }
       const last = at.at(-1); // ponytail: numbers stagger on two heights; series that end on the same days can still overlap
-      return `<g class="lobs">${g}<text x="${X(last.d.start)}" y="${top - 3 - (i % 2) * 9}" font-size="10" font-weight="700" fill="${colors[i % 8]}">${i + 1}</text></g>`;
+      return `<g class="lobs" data-s="${i}">${g}<text x="${X(last.d.start)}" y="${top - 3 - (i % 2) * 9}" font-size="10" font-weight="700" fill="${colors[i % 8]}">${i + 1}</text></g>`;
     }).join('');
     pages.push(svg(Math.ceil(bottom + 8), legend.join('') + grid + body));
   }
   return pages;
 }
+// Pointing at a legend entry or a series of the line of balance fades the other series
+let lobHot = null;
+main.addEventListener('mouseover', e => {
+  const g = e.target.closest?.('.lobs') || null;
+  if (g === lobHot) return;
+  lobHot = g;
+  const svg = g?.closest('.lobc');
+  main.querySelectorAll('.lobs').forEach(x => x.classList.toggle('dim', !!g && x.closest('.lobc') === svg && x.dataset.s !== g.dataset.s));
+});
 // Editing in the row list: the open cell {pane, id, k: name|dur|start|finish, orig (what it showed), val?, bad?}
 let schEdit = null;
 const CELLS = ['name', 'dur', 'start', 'finish'];
@@ -1662,7 +1677,8 @@ function schHTML(p) {
     const rng = ganttRange([...(on ? [sc, plain] : [sc]), markSpan(marks)], today), px = o.pxcur = pxOf(rng);
     const crit = o.cpto && vsc.dates[o.cpto] ? criticalTo(view, vsc, o.cpto) : null;
     if (crit) tools = tools.replace('<!--cp-->', `<span class="clash" style="background:#fdecea;color:#b42318" title="Red bars and ties">${[...crit.acts].filter(id => !id.includes('~')).length} rows, ${crit.days} working days from the first start to ${esc(instName(view, o.cpto))}</span>`);
-    const chart = lob ? `<div class="schlob" style="flex:1;min-width:0;overflow:auto">${lobHTML(view, plain, { width: Math.max(400, (main.clientWidth || 1200) / cols() - 270) })}</div>`
+    if (lob) lobData[S.panes.indexOf(p)] = [view, plain]; // drawn to fit once the box is on the page (render)
+    const chart = lob ? `<div class="schlob" style="flex:1;min-width:0;overflow:auto">${lobHTML(view, plain, { width: Math.max(400, (main.clientWidth || 1200) / cols() - 310) })}</div>`
       : P.acts.length ? ganttHTML(view, vsc, rows, { ...rng, px, marks, crit, ties: !o.noties, today, sels: schSel(p), closed: o.closed, drag: !on, edit: !on, pane: S.panes.indexOf(p), ...(on ? { base: spanDates(P, rows, sc), hi: w.hi, late: w.late, gone: w.gone, cal: planCalendar(P.holidays) } : {}) })
       : '<p class="empty">No schedule yet. Start with “+ Activity” for a plant or system, then add rows under it.</p>';
     const cards = risk => openOpps(P).filter(x => (x.kind === 'risk') === risk).map(x => cardHTML(P, x, sc, ids, today)).join('');
@@ -1772,7 +1788,8 @@ function openActCard(id, kind = 'bar', parent = '') {
     ${a && sc.issues[a.id] ? `<p class="clash">${esc(sc.issues[a.id].msg)}</p>` : ''}
     <label>Name<input id="aname" value="${esc(a?.name)}"></label>
     <div class="cgrid"><label>Under<select id="apar">${parents}</select></label><label>Level<select id="alevel"><option value="">By position</option>${[1, 2].map(n => `<option value="${n}" ${a?.level === n ? 'selected' : ''}>Level ${n}</option>`).join('')}</select></label>
-    <label>Type<select id="akind"><option value="bar" ${k === 'bar' ? 'selected' : ''}>Bar</option><option value="ms" ${k === 'ms' ? 'selected' : ''}>Milestone</option></select></label></div>
+    <label>Type<select id="akind"><option value="bar" ${k === 'bar' ? 'selected' : ''}>Bar</option><option value="ms" ${k === 'ms' ? 'selected' : ''}>Milestone</option></select></label>
+    <label>System<select id="asys"><option value="">(not set)</option>${S.systems.map(x => `<option value="${x.id}" ${a?.systemId === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label></div>
     ${kids ? '<p class="lv">Dates come from the rows under this one.</p><input type="hidden" id="astart"><input type="hidden" id="afinish"><input type="hidden" id="adur">' : `
     <div class="cgrid"><label>${k === 'ms' ? 'Date' : 'Start'}<input type="date" id="astart" value="${esc(a?.start)}"></label>
     <label ${k === 'ms' ? 'hidden' : ''}>Finish<input type="date" id="afinish" value="${esc(a?.finish)}"></label>
@@ -1837,7 +1854,7 @@ function saveActCard() {
   const was = P.acts.find(x => x.id === actDraft.id), again = msg => { if (msg) alert(msg); card.returnValue = ''; card.showModal(); }; // nothing lost: the card opens again as typed
   // the mark goes on first, so a tie that only works between units (unit n after unit n-1) is judged with it
   const P0 = was && actDraft.mark && unitCount(P) > 1 ? { ...P, acts: P.acts.map(x => (x === was ? { ...x, repeat: $('#arepeat').checked ? readRule('a') : undefined } : x)) } : P;
-  const r = editAct(P0, { id: actDraft.id, name: $('#aname').value, kind: $('#akind').value || 'bar', p: $('#apar').value, level: +$('#alevel').value,
+  const r = editAct(P0, { id: actDraft.id, name: $('#aname').value, kind: $('#akind').value || 'bar', p: $('#apar').value, level: +$('#alevel').value, systemId: $('#asys').value,
     start: typed('start'), finish: typed('finish'), dur: typed('dur'), ties: kids ? [] : readTies() }, uid);
   if (r.error) return again(r.error);
   const u = saveRepeat(r.plan, was, r.id, kids);
@@ -2054,7 +2071,7 @@ function pdfHTML(P, o, today) {
     }
     const rows = unitRows(x.plan, { lv1: o.lv1, units: o.units, uopen: o.uopen }), xsc = spanDates(x.plan, rows, x.sc), was = x.key === 'base' ? null : spanDates(P, rows, sc);
     const marks = msMarks(x.plan, x.sc, rows), range = ganttRange([...(x.key === 'base' ? [x.sc] : [sc, x.sc]), markSpan(marks)], today);
-    const px = (W - LW) / ((Date.parse(range.t1) - Date.parse(range.t0)) / 864e5), out = [];
+    const px = (W - LW - 90) / ((Date.parse(range.t1) - Date.parse(range.t0)) / 864e5), out = [];
     for (let i = 0; i < rows.length; i += perPage) {
       const part = rows.slice(i, i + perPage); part.ties = rows.ties;
       const g = ganttSVG(part, x.plan, xsc, { ...range, px, labelW: LW, marks, reps: repeated(x.plan), ties: o.ties, today, base: was, hi: x.hi, late: x.late });
@@ -2233,6 +2250,7 @@ function saveOppCard() {
 function settleOpp(P, o, was, status) {
   const risk = o.kind === 'risk', applies = risk ? 'Realized' : 'Approved', closes = isClosed({ status });
   if (closes) o.decidedOn ||= localDay(); else { delete o.decidedOn; delete o.decidedBy; }
+  if (risk && [o.costLow, o.costHigh, o.residual?.costLow, o.residual?.costHigh].some(v => v < 0)) return { error: 'A risk cost cannot be negative.' };
   let next = P;
   if (was === applies && status !== applies) {
     const r = revertOpp(next, o.id, status);
@@ -2333,6 +2351,31 @@ function schClick(p, id, e = {}) {
   p.anchor = id;
 }
 function schLink(p) { const sel = schSel(p); if (sel.length > 1) applyMove(linkActs(plan(), sel, uid)); }
+// Puts a pane's selection on the rows, chart and buttons already on the page. False when they are not there (then render).
+function paintSel(p) {
+  const pane = main.querySelector(`[data-pane="${S.panes.indexOf(p)}"]`), rows = pane?.querySelectorAll('.schw .schr');
+  if (!rows?.length) return false;
+  const sels = schSel(p), svg = pane.querySelector('.schc svg:not(.hd)');
+  svg?.querySelectorAll('.selr').forEach(x => x.remove());
+  const under = svg?.querySelector('defs')?.nextSibling || null;
+  rows.forEach((el, i) => {
+    const n = el.dataset.id ? sels.indexOf(rowOf(el.dataset.id)) : -1;
+    el.classList.toggle('sel', n >= 0);
+    let b = el.querySelector('.ord');
+    if (n < 0 || sels.length < 2) b?.remove();
+    else {
+      if (!b) { b = Object.assign(document.createElement('b'), { className: 'ord' }); el.querySelector('.code').before(b); }
+      b.textContent = n + 1;
+    }
+    if (n >= 0 && svg) {
+      const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      for (const [k, v] of [['class', 'selr'], ['x', 0], ['y', i * SCH_ROW], ['width', svg.getAttribute('width')], ['height', SCH_ROW], ['fill', '#dbe7ff']]) r.setAttribute(k, v);
+      svg.insertBefore(r, under);
+    }
+  });
+  for (const [act, on] of [['schedit', p.act], ['schcopy', p.act], ['schin', p.act], ['schout', p.act], ['schtie', sels.length > 1]]) { const b = pane.querySelector(`[data-act="${act}"]`); if (b) b.disabled = !on; }
+  return true;
+}
 // Up and Down move the selection, with Shift they extend it; Ctrl+F2 (Cmd+L on Mac) ties the selected rows
 document.addEventListener('keydown', e => {
   if (S?.tab !== 'sch' || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.closest?.('#card, dialog[open]')) return;
@@ -2346,7 +2389,7 @@ document.addEventListener('keydown', e => {
   const id = ids[i < 0 ? 0 : Math.max(0, Math.min(ids.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
   schClick(p, id, { shiftKey: e.shiftKey });
   if (detail?.act) detail = { act: id, pane: S.panes.indexOf(p) };
-  commit();
+  if (paintSel(p)) renderDetail(); else commit(); // only the selection moved: no need to draw the schedule again
   main.querySelector(`[data-pane="${S.panes.indexOf(p)}"] .schr[data-id="${id}"], [data-pane="${S.panes.indexOf(p)}"] .schr[data-id^="${id}~"]`)?.scrollIntoView({ block: 'nearest' });
 });
 // Editing a cell in the row list: Enter saves, Escape cancels, Tab goes to the next editable cell, a press anywhere else saves
@@ -2405,7 +2448,7 @@ document.addEventListener('scroll', e => { if (e.target.classList?.contains('sch
 document.addEventListener('dragstart', e => { const el = e.target.closest?.('.schr[draggable]'); if (el) { schDrag = el.dataset.id; e.dataTransfer.setData('text', 'x'); e.dataTransfer.effectAllowed = 'move'; } });
 // zones: top and bottom thirds drop between rows, the narrow middle drops into the row
 const schZone = (e, el) => { const r = el.getBoundingClientRect(), y = (e.clientY - r.top) / r.height; return y < .35 ? 'before' : y > .65 ? 'after' : 'in'; };
-document.addEventListener('dragover', e => { const el = schDrag && e.target.closest?.('.schr'); if (!el) return; e.preventDefault(); clearMarks(); el.classList.add('d-' + schZone(e, el)); });
+document.addEventListener('dragover', e => { const el = schDrag && e.target.closest?.('.schr'); if (!el) return; clearMarks(); if (!plan().acts.some(a => a.id === el.dataset.id)) return; e.preventDefault(); el.classList.add('d-' + schZone(e, el)); });
 document.addEventListener('dragend', () => { schDrag = null; });
 document.addEventListener('drop', e => {
   const el = schDrag && e.target.closest?.('.schr');
@@ -2603,14 +2646,20 @@ function sysBarHTML() {
       <button data-act="newsys">+ System</button><button data-act="rensys">Rename</button><button data-act="delsys">Delete</button><span class="rev">Rev ${s.baselines.length + 1}</span></span>`; }).join('');
 }
 let lastTab;
+const lobData = []; // per pane: what its line of balance is drawn from
 function render() {
   painted++;
+  if (lastTab !== undefined && lastTab !== S.tab) detail = null; // the panel does not follow to another tab
   renderDetail(); renderGuide(); // first: the panes measure the width that is left
   const sc = lastTab === S.tab ? [...document.querySelectorAll('.wrap,.schw')].map(w => [w.scrollTop, w.scrollLeft]) : [];
   lastTab = S.tab;
   main.innerHTML = S.panes.slice(0, S.tab === 'ov' ? 1 : S.panes.length).map((p, i) => `<section class="pane" data-pane="${i}">${paneHTML(p)}</section>`).join(''); // the Overview is always one view
   document.querySelectorAll('.wrap,.schw').forEach((w, i) => sc[i] && (w.scrollTop = sc[i][0], w.scrollLeft = sc[i][1]));
   sysBarHTML();
+  document.querySelectorAll('.schlob').forEach(el => { // measured, then drawn to the box
+    const d = lobData[+el.closest('[data-pane]').dataset.pane], width = el.clientWidth, height = el.clientHeight;
+    if (d && width && height) { el.innerHTML = ''; el.innerHTML = lobHTML(d[0], d[1], { width: Math.max(400, width), height: height - 1 }); }
+  });
   document.querySelectorAll('header [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.tab));
   $('#filepdf').hidden = S.tab !== 'sch'; // File > Export schedule PDF is for the Level 2 tab
   document.querySelectorAll('[data-act=split],[data-act=stackv]').forEach(b => { b.hidden = S.tab === 'ov'; });
@@ -2636,6 +2685,7 @@ function detailClick(a) { // true when the click was the bar's own button
   const act = a.dataset.act;
   if (act === 'detclose') { detail = null; renderDetail(); return true; }
   if (act === 'detmin') { setPref('pmclDetMin', detMin() ? '' : '1'); renderDetail(); return true; }
+  if (act === 'detedit' && detBusy) { detBusy.then(() => detailClick(a)); return true; } // one dialog at a time
   if (act === 'detedit') { const q = S.panes[S.fp || 0] || S.panes[0]; if (detail?.opp) openOppCard(detail.opp); else if (detail?.act) openActCard(detail.act); else { const s = S.systems.find(x => x.id === detail?.sys), n = s?.nodes.find(x => x.id === detail.id); if (n) openCard(q, n, s); } return true; }
   const kind = DET_ACTS[act]; if (!kind || !a.dataset.id || (act === 'sel' && S.tab !== 'wbs')) return false;
   const pe = a.closest('[data-pane]'), p = pe && S.panes[+pe.dataset.pane];
@@ -2689,16 +2739,18 @@ function actDetail(id, pane, col, unit) { // col: the Compare column that was cl
   let fields;
   if (ed) {
     const I = info(P.acts), below = new Set(planUnder(P, a.id)), tied = P.ties.some(t => t.to === a.id), kids = !leaf, ms = a.kind === 'ms';
-    const date = (k, l, type, extra = '') => { const calc = !a[k] && !!d[k], lock = cellLocked(a, k, kids, tied, rpt);
-      return kv(l, detInput(k, a[k] || d[k], l, type, `${extra}${calc ? ' class="calc"' : ''}${lock ? ` disabled title="${kids ? 'Comes from the rows under this one' : tied ? 'Set by its ties' : 'Repeats per unit: typed on the card'}"` : ''}`)); };
+    const date = (k, l, type, extra = '', v = a[k] || d[k]) => { const calc = !a[k] && !!v, lock = cellLocked(a, k, kids, tied, rpt);
+      return kv(l, detInput(k, v, l, type, `${extra}${calc ? ' class="calc"' : ''}${lock ? ` disabled title="${kids ? 'Comes from the rows under this one' : tied ? 'Set by its ties' : 'Repeats per unit: typed on the card'}"` : ''}`)); };
+    const own1 = rpt && leaf && !a.dur && a.start && a.finish ? planSchedule({ acts: [{ id: 'x', start: a.start, finish: a.finish }], holidays: P.holidays }).dates.x?.dur : '';
+    const days = rpt && leaf ? date('dur', 'Days per unit', 'number', 'min="1" step="1"', String(a.dur || own1 || '')) : date('dur', 'Duration (days)', 'number', 'min="1" step="1"');
     fields = [kv('Name', detInput('name', a.name, 'Name')),
       kv('Under', detSelect('p', a.p || '', 'Under', [['', '(top level)'], ...dfs(I).filter(x => x.id !== a.id && !below.has(x.id) && x.kind !== 'ms').map(x => [x.id, `${I.code[x.id]} ${esc(actName(x))}`])])),
       kv('Level', detSelect('level', String(a.level || ''), 'Level', [['', 'By position'], ['1', 'Level 1'], ['2', 'Level 2']])), kv('Type', detSelect('kind', ms ? 'ms' : 'bar', 'Type', [['bar', 'Bar'], ['ms', 'Milestone']])),
-      kv('System', sy && ro(ed, esc(sy.name))), date('start', ms ? 'Date' : 'Start', 'date'), ...(ms ? [] : [date('finish', 'Finish', 'date'), date('dur', 'Duration (days)', 'number', 'min="1" step="1"')])];
+      kv('System', detSelect('systemId', a.systemId || '', 'System', [['', '(not set)'], ...S.systems.map(x => [x.id, esc(x.name)])])), date('start', ms ? 'Date' : 'Start', 'date'), ...(ms ? [] : [date('finish', 'Finish', 'date'), days])];
   } else fields = [kv('Part of', pa && esc(pa.name)), kv('Unit', inst !== id && esc(unitName(P, unit))), kv('System', sy && esc(sy.name)), kv('What-if', removed ? 'Removed by the set' : on && !own ? 'Added by the set' : ''), kv('Start', d.start && esc(d.start)), kv('Finish', d.finish && esc(d.finish)), kv('Duration', !d.ms && (d.dur || a.dur) ? esc(d.dur || a.dur) + ' working days' : '')];
   return `${detHead(a.name, !!own)}<div class="dbody">
     <h4>${a.kind === 'ms' ? 'Milestone' : 'Schedule bar'}</h4>${dl2([...fields,
-      kv('Repeats', rpt ? `${unitCount(P)} units, ${a.repeat ? esc(ruleText(a.repeat)) : 'with its group'}` : ''), kv('Days per unit', rpt && leaf && a.kind !== 'ms' && a.dur ? esc(a.dur) : ''),
+      kv('Repeats', rpt ? `${unitCount(P)} units, ${a.repeat ? esc(ruleText(a.repeat)) : 'with its group'}` : ''), kv('Days per unit', !ed && rpt && leaf && a.kind !== 'ms' && a.dur ? esc(a.dur) : ''),
       kv('Base start', differs('start') ? esc(was.start || 'none') : ''), kv('Base finish', differs('finish') ? esc(was.finish || 'none') : ''), kv('Base duration', !was.ms && differs('dur') ? esc(was.dur ?? 'none') + ' working days' : ''), kv('Typed start', ed ? '' : a.start && esc(a.start)), kv('Typed finish', ed ? '' : a.finish && esc(a.finish)),
       kv('Ahead of it', P.ties.filter(t => t.to === a.id).map(t => esc(P.acts.find(x => x.id === t.from)?.name || '') + ` (${t.type}${t.lag ? ' ' + (t.lag > 0 ? '+' : '') + t.lag : ''})`).join('<br>')), kv('After it', P.ties.filter(t => t.from === a.id).map(t => esc(P.acts.find(x => x.id === t.to)?.name || '')).join('<br>'))])}</div>`;
 }
@@ -2763,13 +2815,22 @@ function detQueue(t) {
   t.dataset.v = t.value;
   return true;
 }
+let detBusy = null; // a save that is asking about an unknown person
+// The redraw after a panel save. A control just clicked in the page would be destroyed by it, so then only the panel is drawn and the rest waits until the control is left.
+function detRedraw() {
+  const a = document.activeElement;
+  if (!/^(INPUT|SELECT|TEXTAREA)$/.test(a?.tagName) || !(main.contains?.(a) || $('#sysbar').contains?.(a))) return render();
+  renderDetail();
+  const at = painted;
+  a.addEventListener('focusout', () => setTimeout(() => { if (painted === at) detRedraw(); }), { once: true });
+}
 // Saves what waits. The redraw comes after whatever is handling the event, unless that redraws itself.
 function detFlush() {
   const q = detQ; if (!q) return;
   detQ = null; detHTML = ''; // drawn again even when refused: the field goes back to what is stored
-  const done = () => { const at = painted; setTimeout(() => { if (painted === at) render(); }); };
+  const done = () => { detBusy = null; const at = painted; setTimeout(() => { if (painted === at) detRedraw(); }); };
   const r = detSave(q);
-  if (r?.then) r.then(done); else done();
+  if (r?.then) detBusy = r.then(done); else done();
 }
 function detSave({ d, k, v, bad }) {
   if (bad) return alert('That is not a complete date or number.');
@@ -2817,22 +2878,36 @@ document.addEventListener('focusout', e => {
 });
 document.addEventListener('mousedown', e => {
   pressed = true;
+  if (e.target.dataset?.kb) delete e.target.dataset.kb; // picked with the mouse now
   if (e.target.classList?.contains('dgrip')) { e.preventDefault(); grip = { y: e.clientY, h: $('#detail').offsetHeight }; }
 }, true);
 document.addEventListener('mousemove', e => { if (grip) $('#detail').style.height = (grip.now = Math.max(90, Math.round(grip.h + grip.y - e.clientY))) + 'px'; });
-const release = () => { pressed = false; if (grip?.now) setPref('pmclDetH', grip.now); grip = null; setTimeout(detFlush); };
+const release = () => { pressed = false; if (grip?.now) setPref('pmclDetH', $('#detail').offsetHeight || grip.now); grip = null; setTimeout(detFlush); };
 document.addEventListener('mouseup', release, true);
 document.addEventListener('dragend', release);
 document.addEventListener('click', e => { const f = detFocus(); if (f && !e.target.closest?.('#detail')) detQueue(f); detFlush(); }, true); // saved before the click is acted on
-document.addEventListener('change', e => { if (e.target.dataset?.det && e.target.tagName === 'SELECT') detQueue(e.target); detFlush(); }, true);
+// a panel list stepped through with the keyboard (data-kb) is saved when it is left or on Enter, not at every step
+document.addEventListener('change', e => { if (e.target.dataset?.det && e.target.tagName === 'SELECT' && !e.target.dataset.kb) detQueue(e.target); detFlush(); }, true);
 document.addEventListener('keydown', e => {
   const t = e.target;
   pressed = false; // a key means no press is under way (a native pop-up list can swallow the mouseup)
   if (!t.dataset?.det) return detFlush();
   const k = e.key.toLowerCase();
-  if (k === 'enter' && t.tagName === 'INPUT') { e.preventDefault(); if (detQueue(t)) detFlush(); }
+  if (t.tagName === 'SELECT' && !e.altKey && !e.ctrlKey && !e.metaKey && !['enter', 'tab', 'escape', 'shift', ' '].includes(k)) t.dataset.kb = '1';
+  if (k === 'enter' && (t.tagName === 'INPUT' || t.tagName === 'SELECT')) { delete t.dataset.kb; if (t.tagName === 'INPUT') e.preventDefault(); if (detQueue(t)) { e.preventDefault(); detFlush(); } }
   else if (k === 'escape') { e.preventDefault(); t.value = t.dataset.v; }
   else if ((e.metaKey || e.ctrlKey) && (k === 'z' || k === 'y') && !detDirty(t)) { e.preventDefault(); detFlush(); (k === 'y' || e.shiftKey) ? redo() : undo(); }
+});
+// Quit or close with a field still being edited: save it, and anything queued behind a save in flight, before the window goes
+globalThis.addEventListener?.('beforeunload', () => {
+  const f = detFocus();
+  if (!io.saveNow || !(again || detQ || (f && detDirty(f)) || schEdit?.val !== undefined)) return;
+  closing = true;
+  try {
+    if (f) detQueue(f);
+    detFlush(); commitCell(); track();
+    io.saveNow({ json: JSON.stringify(S), base: synced });
+  } finally { closing = false; }
 });
 $('#detail')?.addEventListener('transitionend', e => { if (e.propertyName === 'width') render(); }); // the panes measure the width that is left
 
@@ -2887,7 +2962,7 @@ async function saveCard() {
   if (await putNode(s, n, v)) commit();
 }
 // Puts edited fields {name, par, note, people, dates, dur, p6id, status, ms} on a node, by the card's rules (the card and the Details panel).
-// Only the keys given change. False = refused. A promise only when a person field is among them.
+// Only the keys given change. False = refused. A promise only when a new person name is among them.
 function putNode(s, n, v) {
   if ('par' in v && v.par !== (n.p || "") && !ok(s.nodes, n, v.par)) { alert(NO); return false; } // e.g. the parent cannot be a deliverable
   if (v.name) n.name = v.name;
@@ -2903,6 +2978,8 @@ function putNode(s, n, v) {
     return true;
   };
   const typed = ['cam', ...CARD_TEXT.map(([k]) => k)].filter(k => k in v);
+  const ids = typed.map(k => knownPerson(s, v[k], n[k]));
+  if (ids.every(id => id !== null)) { typed.forEach((k, i) => setOpt(n, k, ids[i])); return rest(); } // no dialog: done at once (also on quit)
   return typed.length ? (async () => { for (const k of typed) { const id = await personFor(s, v[k], n[k]); if (id !== null) setOpt(n, k, id); } return rest(); })() : rest();
 }
 const ask = (msg, val) => new Promise(r => { $('#dl').textContent = msg; $('#di').value = val; dlg.returnValue = ''; dlg.onclose = () => r(dlg.returnValue === 'ok' ? $('#di').value.trim() : null); dlg.showModal(); $('#di').select(); });
@@ -3195,9 +3272,15 @@ document.addEventListener('click', e => { // the File menu closes after a pick o
   }
   if (a.dataset.act === 'oppcard') { // a Schedule card: one click switches it on or off (after a moment), a double-click opens it and switches nothing
     const wait = cardWait; clearTimeout(wait?.t); cardWait = null;
-    if (e.detail >= 2 && wait?.a === a) return openOppCard(a.dataset.id);
+    const id = a.dataset.id;
+    if (e.detail >= 2 && wait?.id === id) return openOppCard(id);
     if (e.detail >= 2) return; // a quick click on another card, or a third click: not a switch
-    cardWait = { a, t: setTimeout(() => { cardWait = null; if (a.isConnected) run('opptog', a); }, 250) };
+    const pane = a.closest('[data-pane]')?.dataset.pane;
+    cardWait = { id, t: setTimeout(() => { // the panel may have redrawn the page meanwhile: the card is found again by its id
+      cardWait = null;
+      const el = a.isConnected === false ? main.querySelector(`[data-pane="${pane}"] [data-act="oppcard"][data-id="${id}"]`) : a;
+      if (el) run('opptog', el);
+    }, 250) };
     return;
   }
   if (e.detail === 2 && (a.dataset.act === 'cpsel' || a.dataset.act === 'fvsel')) { // Critical path and Flow: a click highlights, a double-click opens the deliverable's card

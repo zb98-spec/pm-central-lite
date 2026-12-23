@@ -43,12 +43,14 @@ async function loadPage(opts = {}) {
       const r = typeof opts.saveResult === 'function' ? opts.saveResult(p) : opts.saveResult;
       return r || { ok: true };
     },
+    saveNow: p => { (host.now ??= []).push(p); return true; },
     onReload: cb => { host.reload = cb; },
     ...(opts.projects ? { projects: opts.projects } : {}), // the Electron app has projects; the browser version does not
   };
   const ctx = {
     document, api, console, setTimeout, clearTimeout, dlg: makeEl(),
     alert: m => host.alerts.push(m),
+    addEventListener: (t, f) => (docL['window ' + t] ??= []).push(f), // window events: fire('window beforeunload')
     confirm: m => { host.confirms.push(m); return host.confirmAnswer; },
   };
   vm.createContext(ctx);
