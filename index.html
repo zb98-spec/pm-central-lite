@@ -226,7 +226,8 @@ td input,td select{width:100%}
 .schr.sum{font-weight:600}.schr.sel{background:var(--k12)}.schr .ord{display:inline-block;min-width:15px;margin-right:3px;border-radius:8px;background:#3b5998;color:#fff;font-size:10px;text-align:center}
 .schr .flag{color:#b45309;font-weight:400}
 .schr .chev{display:inline-block}
-.schr .calc,#card input[data-calc]{color:#8a93a6;font-weight:400}
+.schr .calc,#card input[data-calc]{color:#8a93a6;font-weight:400;font-style:italic}
+.schr [data-cell]{align-self:stretch;min-height:20px}#aerr:empty{display:none}
 .schr input.sed{font-size:12px;height:22px;width:100%;box-sizing:border-box;margin:0;padding:0 2px;cursor:text}
 .schr .nm:has(.sed){display:flex;align-items:center}.schr .nm .sed{flex:1;min-width:0}
 .schr input.sed[type=date]{width:112px;justify-self:end;position:relative;z-index:1}
@@ -2284,7 +2285,7 @@ function render() {
   const two = S.panes.length > 1 && S.tab !== 'ov', stk = two && !!S.panes[0].stackV;
   $('[data-act=split]').classList.toggle('on', two && !stk); $('[data-act=stackv]').classList.toggle('on', stk); main.classList.toggle('col', stk);
   const ed = main.querySelector('.ed, .sed');
-  if (ed) { ed.focus(); ed.select(); }
+  if (ed) { ed.focus(); ed.select(); ed.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   else if (!holdGuide) main.querySelector(`[data-pane="${S.fp || 0}"] .wrap`)?.focus({ preventScroll: true }); // a Guide field being left keeps the focus where it went
   S.panes.forEach((p, i) => { if (p.sel !== p._seen) { main.querySelector(`[data-pane="${i}"] .sel`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); p._seen = p.sel; } });
 }
@@ -2658,9 +2659,18 @@ async function run(act, a) {
 }
 if (typeof localStorage !== 'undefined') { const h = document.documentElement; if (localStorage.getItem('pmclDark') === '1') h.classList.add('dark');
   document.addEventListener('click', e => { if (e.target.id === 'dk') localStorage.setItem('pmclDark', h.classList.toggle('dark') ? '1' : '0'); }); }
+let firstCell = null; // the first click can open the Details bar, which moves the rows before the second click lands
 document.addEventListener('click', e => { // the File menu closes after a pick or a click elsewhere
   document.querySelectorAll('header .menu[open]').forEach(m => { if (!m.contains(e.target) || e.target.closest('button')) m.open = false; });
-  const a = e.target.closest('[data-act]');
+  const a = e.target.closest('[data-act]'), was = firstCell;
+  firstCell = null;
+  if (e.detail === 2 && was && !(e.ctrlKey || e.metaKey || e.shiftKey)) { // act on the row first clicked, whatever is under the pointer now
+    S.panes[was.pane].act = was.id;
+    if (was.k) { schEdit = { ...was }; return render(); }
+    render(); return openActCard(was.id);
+  }
+  if (e.detail === 1 && a?.dataset.act === 'schsel' && plan().acts.some(x => x.id === a.dataset.id))
+    firstCell = { pane: +a.closest('[data-pane]').dataset.pane, id: a.dataset.id, k: e.target.closest('[data-cell]')?.dataset.cell };
   if (!a || /^(SELECT|INPUT)$/.test(a.tagName) || e.target.tagName === 'INPUT') return;
   if (detailClick(a)) return;
   // Double-click on an element starts a rename. The first click already re-rendered the pane (so the browser
