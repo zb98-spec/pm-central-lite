@@ -1456,5 +1456,20 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     h = html(); assert(h.includes('By unit against baseline 1') && h.includes('<td>Unit 2<td>') === false && h.includes('<td>Unit 2</td><td>Fab</td>') && h.includes('+2d'));
   });
 
+  await run('line of balance: a series per repeated activity, unit bars with hover titles, pages for print, a message when nothing repeats', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const acts = "[{ id: 'a', p: '', name: 'Fab <1>', kind: 'bar', start: '2027-01-04', dur: '5', repeat: { chain: { type: 'FS' } } }, { id: 'b', p: '', name: 'Ship', kind: 'bar', dur: '2', repeat: {} }, { id: 'c', p: '', name: 'Once', kind: 'bar', start: '2027-01-04', dur: '2' }]";
+    p.ev(`S.plan = { ...emptyPlan(), units: { count: 16 }, acts: ${acts}, ties: [{ id: 't', from: 'a', to: 'b', type: 'FS', lag: 0 }] }`);
+    const h = p.ev('lobHTML(S.plan, planSchedule(S.plan), { width: 800 })');
+    assert.equal((h.match(/<circle|stroke-width="5"/g) || []).length, 32, 'a bar per unit of each repeated activity');
+    assert(h.includes('Fab &lt;1&gt;, Unit 16') && h.includes('2  Ship') && !h.includes('Once') && !/NaN|undefined/.test(h));
+    const pages = o => p.ev(`lobPages(S.plan, planSchedule(S.plan), ${o})`);
+    assert.equal(pages('{ width: 960 }').length, 1);
+    assert(!pages('{ width: 960 }')[0].includes('var('), 'literal colours for print');
+    assert.equal(pages('{ width: 960, height: 250 }').length, 2);
+    p.ev('S.plan.units = { count: 1 }');
+    assert(p.ev('lobHTML(S.plan, planSchedule(S.plan), {})').includes('Nothing repeats per unit'));
+  });
+
   finish();
 })();
