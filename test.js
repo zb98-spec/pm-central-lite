@@ -1624,4 +1624,60 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   assert(L.planPending(more).some(x => x.item === 'units' && x.field === 'count'));
   assert.deepEqual(L.rejectPlan(more).units, series.units);
 }
+// Project and system milestones (DEV_PLAN_LEVEL2 section 5)
+{
+  const L = require('./logic.js'), { msFor, msTarget, scopeStrays, setMsScope, releaseMilestones, dropMilestone, previewMsLinks, applyMsLinks, msOfficial } = L;
+  const ms = () => [{ id: 'p', name: 'Mech complete', target: '2027-01-08' }, { id: 'a', name: 'A ready', systemId: 'A', rollsInto: 'p' }, { id: 'b', name: 'B ready', systemId: 'B', rollsInto: 'p', perUnit: '1', targets: { 1: '2027-01-05', 2: '2027-01-12' } }];
+  const act = (id, o) => ({ id, p: '', name: id, kind: 'ms', ...o });
+  const S = () => ({ milestones: ms(), systems: [{ id: 'A', name: 'A', nodes: [{ ...N('d', '', 'd'), ms: 'a', plannedFinish: '2027-01-20' }], baselines: [] }, { id: 'B', name: 'B', nodes: [], baselines: [] }],
+    plan: { units: { count: 2 }, holidays: [], ties: [], acts: [act('ra', { milestoneId: 'a', start: '2027-01-11' }), act('rb', { milestoneId: 'b', start: '2027-01-06' }), act('rp', { milestoneId: 'p', start: '2027-01-04' })] } });
+  assert.deepEqual(validate(S()), []);
+  const bad = (f, re) => { const x = S(); f(x); assert(validate(x).some(e => re.test(e)), `${re}: ${validate(x)}`); };
+  bad(x => { x.milestones[1].systemId = 'zz'; }, /system that does not exist/);
+  bad(x => { x.milestones[0].rollsInto = 'a'; }, /only a system milestone/);
+  bad(x => { x.milestones[1].rollsInto = 'b'; }, /roll into a project/);
+  bad(x => { x.milestones[1].rollsInto = 'zz'; }, /roll into a project/);
+  bad(x => { x.milestones[2].perUnit = 'yes'; }, /perUnit/);
+  bad(x => { x.milestones[2].targets = { 3: '2027-01-05' }; }, /unit that does not exist/);
+  bad(x => { x.milestones[2].targets = { 1: 'soon' }; }, /bad target date for unit/);
+  bad(x => { x.milestones[2].targets = []; }, /malformed/);
+  bad(x => { x.systems[0].nodes[0].ms = 'b'; }, /another system's milestone/);
+  assert.deepEqual(msFor(S(), 'A').map(m => m.id), ['p', 'a']);
+  assert.equal(msTarget(S().milestones[2]), '2027-01-12');
+
+  // the latest feeder drives the project date; the tagged deliverable finishes after it
+  const sc = { dates: { ra: { finish: '2027-01-11' }, rb: { finish: '2027-01-13', summary: true }, 'rb~1': { finish: '2027-01-06' }, 'rb~2': { finish: '2027-01-13' }, rp: { finish: '2027-01-04' } } };
+  let f = msOfficial(S(), sc);
+  assert.deepEqual([f.p.date, f.p.by, f.p.days, f.p.late, f.p.tagged], ['2027-01-13', 'b', 3, true, '2027-01-20']);
+  assert.deepEqual(f.b.units, { 1: '2027-01-06', 2: '2027-01-13' });
+  assert.deepEqual([f.b.date, f.a.date, f.a.late, f.p.units], ['2027-01-13', '2027-01-11', true, undefined]);
+  const pu = S(); pu.milestones[0].perUnit = '1';
+  assert.deepEqual(msOfficial(pu, sc).p.units, { 1: '2027-01-11', 2: '2027-01-13' }, 'a once-only feeder holds back every unit');
+  f = msOfficial(S()); // the date engine itself: every row happens once
+  assert.deepEqual([f.p.date, f.p.by, f.b.units], ['2027-01-11', 'a', { 1: '2027-01-06', 2: '2027-01-06' }]);
+  const none = S(); delete none.plan.acts[0].start;
+  assert.deepEqual([msOfficial(none).p.missing, msOfficial(none).a.date], [1, '']);
+
+  let x = S();
+  assert.equal(scopeStrays(x, 'a', 'B').length, 1);
+  setMsScope(x, 'p', 'A'); assert.deepEqual([x.milestones[1].rollsInto, x.milestones[2].rollsInto], [undefined, undefined]);
+  x = S(); assert.deepEqual(releaseMilestones(x, 'A').map(m => m.id), ['a']); x.systems.shift(); assert.deepEqual(validate(x), []);
+  x = S(); dropMilestone(x, 'p'); assert.deepEqual(validate(x), []); assert.equal(x.plan.acts[2].milestoneId, undefined);
+  x = S(); dropMilestone(x, 'a'); assert.deepEqual(validate(x), []); assert.equal(x.systems[0].nodes[0].ms, undefined);
+
+  // linking rows to the list by name; a row's system comes from the rows above it
+  x = S();
+  x.plan.acts = [{ id: 'top', p: '', name: 'A', kind: 'bar', systemId: 'A' }, act('1', { p: 'top', name: ' a READY' }), act('2', { name: 'mech complete' }), act('3', { name: 'A ready' }), act('4', { name: 'New one' }), act('5', { name: 'new one' }), act('6', { milestoneId: 'p' })];
+  const before = JSON.stringify(x), pre = previewMsLinks(x);
+  assert.deepEqual(pre.links.map(l => [l.actId, l.milestoneId]), [['1', 'a'], ['2', 'p']]);
+  assert.deepEqual(pre.adds, [{ name: 'A ready', actIds: ['3'] }, { name: 'New one', actIds: ['4', '5'] }]);
+  let k = 0; const got = applyMsLinks(x, pre, () => 'new' + ++k);
+  assert.equal(JSON.stringify(x), before, 'the state passed in is not changed');
+  assert.deepEqual(got.plan.acts.slice(1).map(a => a.milestoneId), ['a', 'p', 'new1', 'new2', 'new2', 'p']);
+  assert.deepEqual(previewMsLinks({ ...x, ...got }), { links: [], adds: [] });
+
+  // the fields survive a data file and an export
+  assert.deepEqual(L.readFile(L.writeFile(S())).milestones, ms());
+  assert.deepEqual(L.readFile(L.exportText(S(), 'now')).milestones, ms());
+}
 console.log('all tests passed');

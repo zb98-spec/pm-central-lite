@@ -395,10 +395,6 @@ function validate(S) {
   if (!S.systems.length) return ['state needs at least one system'];
   const msIds = new Set(Array.isArray(S.milestones) ? S.milestones.map(m => m && m.id) : []);
   for (const m of Array.isArray(S.milestones) ? S.milestones : []) if (m?.target && !(typeof m.target === 'string' && isDate(m.target))) bad.push(`milestone "${m.name}" has a bad target date (${m.target})`);
-  for (const m of Array.isArray(S.milestones) ? S.milestones : []) {
-    if (m?.perUnit !== undefined && m.perUnit !== '1') bad.push(`milestone "${m.name}": perUnit must be '1' or left out`);
-    if (m?.targets !== undefined && !(isPlain(m.targets) && Object.entries(m.targets).every(([n, d]) => isUnit(+n) && typeof d === 'string' && isDate(d)))) bad.push(`milestone "${m.name}" has bad per-unit target dates`);
-  }
   for (const s of S.systems) {
     if (!s || typeof s !== 'object') { bad.push('a system is not an object'); continue; }
     if (!Array.isArray(s.nodes)) bad.push(`${s.name}: has no nodes list`);
@@ -411,6 +407,7 @@ function validate(S) {
       else { checkNodes(`${s.name}, baseline ${b.rev}`, b.nodes, msIds, bad, false); checkExtras(`${s.name}, baseline ${b.rev}`, b, b.nodes, bad); }
     }
   }
+  checkMilestones(S, bad);
   checkPeople(S, bad);
   checkPlan(S.plan, bad);
   const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), ones = v => isObj(v) && Object.values(v).every(x => x === '1');
@@ -796,7 +793,8 @@ function stampActuals(prevSystems, nextSystems, today) {
 const finishOf = n => (n.status === 'Complete' && n.actualFinish) || n.plannedFinish || '';
 function msForecast(S, m) {
   const f = S.systems.flatMap(s => s.nodes.filter(n => n.t === 'd' && n.ms === m.id).map(finishOf)).filter(Boolean).sort().at(-1) || '';
-  return { forecast: f, late: !!(f && m.target && f > m.target), days: f && m.target ? Math.round((Date.parse(f) - Date.parse(m.target)) / 864e5) : null };
+  const t = msTarget(m);
+  return { forecast: f, late: !!(f && t && f > t), days: f && t ? Math.round((Date.parse(f) - Date.parse(t)) / 864e5) : null };
 }
 
 // Every system meets the same milestones on its own dates. A system's date for a milestone is the latest finish of its deliverables tagged with it
@@ -805,11 +803,11 @@ function msBySystem(S) {
   const ms = S.milestones || [], gap = (t, f) => (t && f ? Math.round((Date.parse(f) - Date.parse(t)) / 864e5) : null);
   const rows = (S.systems || []).map(sys => ({ sys, cells: ms.map(m => {
     const d = sys.nodes.filter(n => n.t === 'd' && n.ms === m.id), forecast = d.map(finishOf).filter(Boolean).sort().at(-1) || '', nDone = d.filter(n => n.status === 'Complete').length;
-    return { n: d.length, nDone, forecast, done: d.length > 0 && nDone === d.length, days: gap(m.target, forecast) };
+    return { n: d.length, nDone, forecast, done: d.length > 0 && nDone === d.length, days: gap(msTarget(m), forecast) };
   }) }));
   const project = ms.map((m, j) => {
     const cs = rows.map(r => r.cells[j]).filter(c => c.n), forecast = cs.map(c => c.forecast).filter(Boolean).sort().at(-1) || '';
-    return { n: cs.length, forecast, done: cs.length > 0 && cs.every(c => c.done), days: gap(m.target, forecast), by: (forecast && rows.find(r => r.cells[j].forecast === forecast)?.sys.name) || '' };
+    return { n: cs.length, forecast, done: cs.length > 0 && cs.every(c => c.done), days: gap(msTarget(m), forecast), by: (forecast && rows.find(r => r.cells[j].forecast === forecast)?.sys.name) || '' };
   });
   return { ms, rows, project };
 }
@@ -1718,6 +1716,112 @@ function rejectPlan(plan) {
   return P;
 }
 
+// ---- Project and system milestones (DEV_PLAN_LEVEL2 section 5). milestone = {id, name, ..., target?, systemId? (absent = project),
+// rollsInto? (project milestone, system milestones only), perUnit?: '1', targets?: {unit: date}}. Level 2 milestone rows link by act.milestoneId. ----
+const stateUnits = S => (Number.isInteger(S.plan?.units?.count) && S.plan.units.count > 0 ? S.plan.units.count : 1);
+const latestOf = list => list.filter(Boolean).sort().at(-1) || '';
+// The full-plant target: of a per-unit milestone the latest unit's
+function msTarget(m) { return (m.perUnit && latestOf(Object.values(m.targets || {}))) || m.target || ''; }
+function checkMilestones(S, bad) {
+  const list = (Array.isArray(S.milestones) ? S.milestones : []).filter(Boolean), byId = new Map(list.map(m => [m.id, m]));
+  const systems = (S.systems || []).filter(Boolean), sysIds = new Set(systems.map(s => s.id)), count = stateUnits(S);
+  for (const m of list) {
+    const ml = `milestone "${m.name}"`;
+    if (m.systemId !== undefined && !sysIds.has(m.systemId)) bad.push(`${ml}: belongs to a system that does not exist (${m.systemId})`);
+    if (m.rollsInto !== undefined) {
+      const to = byId.get(m.rollsInto);
+      if (!m.systemId) bad.push(`${ml}: only a system milestone can roll into another`);
+      else if (!to || to.systemId) bad.push(`${ml}: must roll into a project milestone that exists`);
+    }
+    if (m.perUnit !== undefined && m.perUnit !== '1') bad.push(`${ml}: perUnit must be '1' or absent`);
+    if (m.targets === undefined) continue;
+    if (!m.targets || typeof m.targets !== 'object' || Array.isArray(m.targets)) { bad.push(`${ml}: unit targets are malformed`); continue; }
+    for (const [n, d] of Object.entries(m.targets)) {
+      if (!/^[1-9]\d*$/.test(n) || +n > count) bad.push(`${ml}: has a target for a unit that does not exist (${n})`);
+      if (!(typeof d === 'string' && isDate(d))) bad.push(`${ml}: bad target date for unit ${n} (${d})`);
+    }
+  }
+  // current nodes only; a tag naming no milestone at all is reported by checkNodes
+  for (const s of systems) for (const n of Array.isArray(s.nodes) ? s.nodes : []) {
+    const m = n && byId.get(n.ms);
+    if (m?.systemId && m.systemId !== s.id) bad.push(`${s.name}: "${n.name}" is tagged with another system's milestone "${m.name}"`);
+  }
+}
+// The milestones a system's deliverables may be tagged with: the project's and its own
+const msFor = (S, sysId) => (S.milestones || []).filter(m => !m.systemId || m.systemId === sysId);
+// The tags that would have to go if milestone msId belonged to system sysId ('' = project: none)
+const scopeStrays = (S, msId, sysId) => (sysId ? S.systems.filter(s => s.id !== sysId).flatMap(s => s.nodes.filter(n => n.ms === msId).map(node => ({ sys: s, node }))) : []);
+// Makes a milestone a system's (or with '' the project's), dropping what the new scope does not allow. Changes S; ask first when scopeStrays is not empty.
+function setMsScope(S, msId, sysId) {
+  const m = (S.milestones || []).find(x => x.id === msId);
+  if (!m) return;
+  for (const { node } of scopeStrays(S, msId, sysId)) delete node.ms;
+  if (sysId) { m.systemId = sysId; for (const f of S.milestones) if (f.rollsInto === msId) delete f.rollsInto; }
+  else { delete m.systemId; delete m.rollsInto; }
+}
+// A system's own milestones. Before deleting the system, releaseMilestones makes them project milestones (nothing is lost); it returns them.
+const systemMilestones = (S, sysId) => (S.milestones || []).filter(m => m.systemId === sysId);
+function releaseMilestones(S, sysId) {
+  const own = systemMilestones(S, sysId);
+  for (const m of own) setMsScope(S, m.id, '');
+  return own;
+}
+// Deletes a milestone and every reference to it: current tags, feeders' rollsInto, Level 2 row links. Changes S.
+function dropMilestone(S, msId) {
+  S.milestones = (S.milestones || []).filter(m => m.id !== msId);
+  for (const m of S.milestones) if (m.rollsInto === msId) delete m.rollsInto;
+  for (const s of S.systems) for (const n of s.nodes) if (n.ms === msId) delete n.ms;
+  for (const a of S.plan?.acts || []) if (a.milestoneId === msId) delete a.milestoneId;
+}
+// Level 2 milestone rows not linked to the list, matched by name (case and outer spaces ignored): a row under a system takes that
+// system's milestone first, then a project one; never another system's. links: [{actId, name, milestoneId}];
+// adds: [{name, actIds}] = new project milestones, one per name.
+function previewMsLinks(S) {
+  const list = S.milestones || [], ids = new Set(list.map(m => m.id)), acts = S.plan?.acts || [], byId = new Map(acts.map(a => [a.id, a]));
+  const key = v => String(v || '').trim().toLowerCase(), links = [], adds = new Map();
+  const systemOf = a => { for (let x = a, i = 0; x && i <= MAX_DEPTH; x = byId.get(x.p), i++) if (x.systemId) return x.systemId; return ''; };
+  for (const a of acts) {
+    if (a.kind !== 'ms' || ids.has(a.milestoneId)) continue;
+    const sys = systemOf(a), same = list.filter(m => key(m.name) === key(a.name)), m = same.find(x => sys && x.systemId === sys) || same.find(x => !x.systemId);
+    if (m) { links.push({ actId: a.id, name: actName(a), milestoneId: m.id }); continue; }
+    const k = key(a.name) || a.id;
+    (adds.get(k) || adds.set(k, { name: actName(a).trim(), actIds: [] }).get(k)).actIds.push(a.id);
+  }
+  return { links, adds: [...adds.values()] };
+}
+// Applies a preview. Returns new {milestones, plan}; S is not changed.
+function applyMsLinks(S, preview, mkId) {
+  const milestones = copy(S.milestones || []), plan = { ...emptyPlan(), ...copy(S.plan || {}) };
+  const to = new Map(preview.links.map(l => [l.actId, l.milestoneId]));
+  for (const add of preview.adds) { const id = mkId(); milestones.push({ id, name: add.name }); for (const a of add.actIds) to.set(a, id); }
+  for (const a of plan.acts) if (to.has(a.id)) a.milestoneId = to.get(a.id);
+  return { milestones, plan };
+}
+// The official forecast of every milestone, from the Level 2 dates in sc (a planSchedule result; instance ids are <actId>~<n>).
+// {msId: {date (full plant, '' = none), units?: {n: date} (per-unit milestones), rows: [actId], feeders: [msId], by: feeder msId that
+// drives the date or '', missing: linked rows with no date, target, days: working days after target (+ = late) or null,
+// tagged: latest finish of the tagged deliverables, late: tagged is after date}}. A project milestone is the latest of its own rows and its feeders.
+function msOfficial(S, sc = planSchedule(S.plan)) {
+  const list = S.milestones || [], count = stateUnits(S), cal = planCalendar(S.plan?.holidays), inst = {};
+  for (const [id, d] of Object.entries(sc.dates)) { const x = /^(.+)~(\d+)$/.exec(id); if (x) (inst[x[1]] ||= {})[x[2]] = d.finish; }
+  const units = Array.from({ length: count }, (_, i) => i + 1);
+  const own = new Map(list.map(m => {
+    const rows = (S.plan?.acts || []).filter(a => a.kind === 'ms' && a.milestoneId === m.id), full = a => sc.dates[a.id]?.finish;
+    // a row that happens once counts for every unit
+    return [m.id, { rows: rows.map(a => a.id), date: latestOf(rows.map(full)), missing: rows.filter(a => !full(a)).length,
+      units: Object.fromEntries(units.map(n => [n, latestOf(rows.map(a => (inst[a.id] ? inst[a.id][n] : full(a))))])) }];
+  }));
+  return Object.fromEntries(list.map(m => {
+    const me = own.get(m.id), feeders = list.filter(f => f.rollsInto === m.id), fed = feeders.map(f => own.get(f.id));
+    const date = latestOf([me.date, ...fed.map(f => f.date)]), target = msTarget(m), tagged = latestOf([m, ...feeders].map(x => msForecast(S, x).forecast));
+    const out = { date, rows: me.rows, feeders: feeders.map(f => f.id), by: (date && feeders.find(f => own.get(f.id).date === date)?.id) || '',
+      missing: fed.reduce((c, f) => c + f.missing, me.missing), target, days: date && target ? planDays(cal, target, date) : null, tagged, late: !!date && tagged > date };
+    // a feeder that is not per unit holds back every unit
+    if (m.perUnit) out.units = Object.fromEntries(units.map(n => [n, latestOf([me.units[n], ...feeders.map((f, i) => (f.perUnit ? fed[i].units[n] : fed[i].date))])]).filter(([, d]) => d));
+    return [m.id, out];
+  }));
+}
+
 // ---- Guide side bar: the steps for building a project from scratch. Each step ticks itself from the data. ----
 const guidePlural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 function guideSteps(S) {
@@ -1881,4 +1985,4 @@ function monthlyItems(S, today) {
   return grouped({ reports: 'Contract reports this month', miles: 'Milestones late or due in 30 days', bases: 'Changes since baseline' }, g);
 }
 const checkItems = (mode, S, today) => ({ daily: dailyItems, weekly: weeklyItems, monthly: monthlyItems }[mode])(S, today);
-if (typeof module !== 'undefined') module.exports = { unitCount, unitName, instName, rowOf, unitOf, setRepeat, setUnit, setUnits, unitDrops, syncUnitRows, expandUnits, dateLocked, applyDateEdit, duplicateNode, searchItems, MIGRATIONS, MAX_CHAIN, chainLen, chainProblem, linkProblem, statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan , flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom};
+if (typeof module !== 'undefined') module.exports = { unitCount, unitName, instName, rowOf, unitOf, setRepeat, setUnit, setUnits, unitDrops, syncUnitRows, expandUnits, dateLocked, applyDateEdit, duplicateNode, searchItems, MIGRATIONS, MAX_CHAIN, chainLen, chainProblem, linkProblem, statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan, flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom, msTarget, msFor, scopeStrays, setMsScope, systemMilestones, releaseMilestones, dropMilestone, previewMsLinks, applyMsLinks, msOfficial };
