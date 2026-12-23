@@ -21,7 +21,7 @@ const ALNUM = 'abcdefghijklmnopqrstuvwxyz0123456789';
 function openDb(ctx) {
   const file = ctx.file || defaultFile();
   // Live data is refused unless the MCP is started with PMCL_MCP_ALLOW_LIVE=1 (set that only after ship).
-  if (store.sameFile(file, LIVE_FILE) && !process.env.PMCL_MCP_ALLOW_LIVE) fail('This is the live database. The MCP refuses it unless PMCL_MCP_ALLOW_LIVE=1 is set.');
+  if (store.isInside(file, path.dirname(LIVE_FILE)) && !process.env.PMCL_MCP_ALLOW_LIVE) fail('This is the live database. The MCP refuses it unless PMCL_MCP_ALLOW_LIVE=1 is set.');
   try { return { file, db: store.open(file, { allowMigrate: false }) }; } // an older db is not migrated from here (use cli.js in the dev folder)
   catch (e) { fail(e.message); }
 }

@@ -9,7 +9,7 @@ app.setPath('userData', process.env.PMCL_DATA || (app.isPackaged ? live : dev));
 // Older databases are migrated by the packaged app only when PMCL_ALLOW_MIGRATE is set (#36). A dev run migrates its own copy,
 // but not the live folder (PMCL_DATA can point there).
 const projects = require('./projects'), root = app.getPath('userData'); // the data folder: projects.json, the main project's pmcl.db and backups, and projects/
-const liveDb = path.join(live, 'pmcl.db');
+const liveDb = path.join(live, 'pmcl.db'); // what a first dev run copies
 app.whenReady().then(() => {
   let db = null, file = '', cur = null, last = null, saves = 0, win = null; // the open project (none while the home screen shows)
   try { // startup: any failure here is shown, not thrown (#24)
@@ -41,7 +41,7 @@ app.whenReady().then(() => {
     if (!p) throw new Error('No such project.');
     const f = projects.fileOf(root, p);
     fs.mkdirSync(path.dirname(f), { recursive: true });
-    const allowMigrate = !!process.env.PMCL_ALLOW_MIGRATE || (!app.isPackaged && !store.sameFile(f, liveDb)); // the file, not the folder (#20)
+    const allowMigrate = !!process.env.PMCL_ALLOW_MIGRATE || (!app.isPackaged && !store.isInside(f, live)); // every project in the live folder is live data (#20, #74)
     backup(f, 'daily');
     const d = store.open(f, { allowMigrate }), text = store.storedText(d); // a refusal throws here: the home screen shows it and no project is open
     closeProject();

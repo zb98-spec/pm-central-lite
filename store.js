@@ -25,8 +25,13 @@ const canonical = p => {
   const f = path.join(d, path.basename(abs));
   try { return fs.realpathSync(f); } catch { return f; }
 };
-// True when a and b are the same file. The live guard (#20) uses this: a copy folder whose pmcl.db links to live data is live data.
-const sameFile = (a, b) => canonical(a) === canonical(b);
+// True when the file really is inside the folder. The live guard (#20, #74) uses this: every project in the live folder is live data,
+// and so is a copy whose pmcl.db links into it.
+const isInside = (file, dir) => {
+  let d = path.resolve(dir); try { d = fs.realpathSync(d); } catch {}
+  const rel = path.relative(d, canonical(file));
+  return !!rel && rel.split(path.sep)[0] !== '..' && !path.isAbsolute(rel);
+};
 const SCHEMA = '8', TABLES = ['meta', 'systems', 'nodes', 'baselines', 'baseline_nodes', 'changes'];
 
 // Current layout (schemas 7 and 8), used for a new database and by migrateV5 (create-if-not-exists: only the new table is added on an older db).
@@ -273,4 +278,4 @@ function saveFromPage(db, json, base) {
   return { ok, json: storedText(db) };
 }
 
-module.exports = { open, load, save, saveIf, commitGuarded, GuardError, saveFromPage, storedText, revision, fingerprint, dataFolder, sameFile };
+module.exports = { open, load, save, saveIf, commitGuarded, GuardError, saveFromPage, storedText, revision, fingerprint, dataFolder, isInside };

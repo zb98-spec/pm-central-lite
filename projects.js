@@ -4,15 +4,28 @@
 const fs = require('fs'), path = require('path');
 const REG = 'projects.json', MAIN = { id: 'main', name: 'Main project', dir: '.' };
 
+// The list file as written: {entries, ok}. ok is false when it is damaged (not JSON, or an entry that is not a project).
+const stored = root => {
+  let text; try { text = fs.readFileSync(path.join(root, REG), 'utf8'); } catch (e) { return { entries: [], ok: e.code === 'ENOENT', missing: true }; }
+  try {
+    const all = JSON.parse(text.replace(/^\uFEFF/, '')).projects; // Notepad adds a BOM
+    const entries = all.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.dir === 'string');
+    return { entries, ok: entries.length === all.length };
+  } catch { return { entries: [], ok: false }; }
+};
 const read = root => {
-  let r; try { r = JSON.parse(fs.readFileSync(path.join(root, REG), 'utf8')); } catch { /* none yet, or unreadable: start from the main project alone */ }
-  const list = Array.isArray(r?.projects) ? r.projects.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.dir === 'string') : [];
+  const { entries: list, ok, missing } = stored(root);
   if (!list.some(p => p.dir === '.')) list.unshift({ ...MAIN });
+  if (!ok || missing) { // a damaged or lost list: the project folders on disk are still listed, under their folder names (#75)
+    let dirs = []; try { dirs = fs.readdirSync(path.join(root, 'projects'), { withFileTypes: true }).filter(d => d.isDirectory()); } catch { /* no projects yet */ }
+    for (const { name } of dirs) if (!list.some(p => p.id === name || path.basename(p.dir) === name)) list.push({ id: name, name, dir: path.join('projects', name) });
+  }
   return list;
 };
 const write = (root, list) => {
   fs.mkdirSync(root, { recursive: true });
   const f = path.join(root, REG), tmp = f + '.tmp';
+  if (!stored(root).ok) fs.copyFileSync(f, `${f}.damaged-${Date.now()}`); // kept: it may hold names that can be typed back
   fs.writeFileSync(tmp, JSON.stringify({ projects: list }, null, 1)); fs.renameSync(tmp, f); // a half-written list is never seen
 };
 const list = root => read(root);
