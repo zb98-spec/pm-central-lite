@@ -80,3 +80,16 @@ Smaller ones: units are named Unit 1 to N and can be renamed; copy and paste kee
 
 ## Agents
 Per phase: one builder, then a reviewer and an app tester side by side. Builders run in parallel only where they touch different code (phase 4: engine and Settings; phase 5: line of balance apart from the other views). Agents use scratch data only and do not commit, merge or push.
+
+## Shared data shapes (all builders follow these)
+All optional; absent means today's behaviour. All in the JSON of `plan` or `milestones`: no table changes, no schema bump (ships with schema 9).
+- `plan.units = {count, names?: [text]}`: count 1-64, absent = 1. Unit n is 1-based.
+- `act.repeat = {chain?: {type: 'FS'|'SS', lag}, lines?: n}`: the row happens once per unit. `chain` = unit n also follows unit n-1 of this row; `lines` = unit n follows unit n-lines (FS, chain lag). "Previous task, same unit" is just the row's ordinary ties. A group (row with rows under it) may have `repeat`: it moves as one block; no `repeat` inside it.
+- `act.unit = {"2": {dur?, lag?, notBefore?}}`: changes for one unit.
+- `tie.units`: `'same'` (default, repeated to repeated) | `'all'` (default, once to repeated) | `'first'` | `'last'` (default, repeated to once) | a unit number. `tie.offset` (whole number, with 'same'): unit n follows unit n-offset.
+- Instances are derived, never stored: id `<actId>~<n>`. `planSchedule(plan)` expands inside and returns `dates`/`issues` for instance ids, and for the row's own id the roll-up of its instances (`summary: true`). Existing callers keep working.
+- Opportunity and risk ops may carry `units: [n, ...]` (absent = all). New op `{op: 'chain', act, chain?, lines?, units?}` (series to parallel: no chain, no lines).
+- `milestone.systemId?` (absent = project milestone), `milestone.rollsInto?` (project milestone id, system milestones only), `milestone.perUnit?: '1'`, `milestone.targets?: {"2": date}` (per unit; full plant = latest).
+- Every Level 2 milestone row (`kind: 'ms'`) has `milestoneId`; a row for a per-unit milestone happens once per unit. A roll-up is the latest of its feeders (same result as FS ties).
+- Lowering the unit count: warn, then drop `act.unit`, `targets` and chosen-unit references above it.
+- `validate()` checks every field above.
