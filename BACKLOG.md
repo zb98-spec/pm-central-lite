@@ -10,10 +10,7 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 - [ ] Windows installer: `npm run dist:win` on a Windows machine or GitHub Actions; check `node:sqlite` works in that build
 - [ ] Windows package check in the workflow: stamp the version into dist-browser, hash the files, test the unzipped copy in Chrome on Windows, and block the ship until it passes on the same hash
 
-### Priority 1: baseline storage
-- [ ] Performance: store baselines as changes from the previous baseline, not full copies. **Schema change**: approve? (Related to the write cost in ERROR_LOG #59, but a different fix)
-
-### Priority 2: planning
+### Priority 1: planning
 - [ ] Review the Critical path, Schedule and Flow views; they can probably be combined into one if packaged properly
 - [ ] Milestone passing criteria, readable by the MCP (description and goal shipped in v0.6.0). Which fields, and who checks them?
 - [ ] Mini schedules inside each deliverable (its own steps and durations) that work out its planned finish date
@@ -21,10 +18,10 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 - [ ] Critical path: link types and lag (SS, FF, +/- days), and a "level of effort" flag that keeps an item off the path (ERROR_LOG #68)
 - [ ] Critical path: baseline bars under the current ones, and milestone forecast vs the last baseline's forecast (slip in days)
 
-### Priority 3: reporting
+### Priority 2: reporting
 - [ ] Excel (.xlsx) export (needs a library; ask first) and a monthly snapshot (with a reminder at start when none was taken) so past reports can be reproduced. Approve one, or CSV only?
 
-### Priority 4: budget and progress
+### Priority 3: budget and progress
 - [ ] Budget per deliverable with rollups by WBS element, milestone, contract or Level 2 system (also budget, commitments, changes, forecast). Open: which rollups, and how are gaps handled?
 - [ ] Rules of credit for progress (earned value = budget x credit). Open: which rules (0/50/100, milestone-based, other)?
 
@@ -62,7 +59,7 @@ Layout is the full checklist; steps are fixed; autofill always previews and fill
 - [ ] Test: the Schedule nesting limit of 12 (`validate`, edit, move, paste; a parent loop still reports as a cycle) (ERROR_LOG #73)
 - [ ] Test: the move/reparent refusals in `index.html` (only the basic move is covered)
 - [ ] MCP: milestone criteria tool and "not updated" query (what must they report?), try with a real MCP client, and decide: keep MCP, `cli.js`, or both? Live data stays refused unless `PMCL_MCP_ALLOW_LIVE=1`. Adding the MCP SDK needs approval
-- [ ] Performance: save path is the measured limiter (182 ms for a one-node save at 5,344 nodes); then time `render()` at 5,000 items; undo keeps 100 full-state strings
+- [ ] Performance: save path is the measured limiter (about 0.21 s for a one-node save at 5,344 nodes with 2 baselines, 0.72 s with 24; `npm run bench -- 24`); then time `render()` at 5,000 items; undo keeps 100 full-state strings
 - [ ] Clean up the Baselines page
 - [ ] Clean up the Interfaces page; it can probably be combined with other information
 - [ ] Resources: organization breakdown reflects the Level 1 breakdown, so it is clear which resources a task can pull from (design first)
@@ -88,29 +85,25 @@ Layout is the full checklist; steps are fixed; autofill always previews and fill
   - Declined cards move to History with approved ones when a baseline is rolled
   - Compare shows the what-if against the working schedule, with a switch to the official baseline
 
-## Hand checks (built and shipped; tick when tried)
-On the Mac, installed app:
-- [ ] Home screen: "Main project" has your data; Open, + New project, Rename, Projects button; a new project gets its own backups
-- [ ] A database with schema 99 opened from the home screen shows a readable error and opens nothing (ERROR_LOG #24)
-- [ ] Settings: Project and System tabs, project start per system, status date, holidays (a bad line keeps it open), dark mode; click outside saves, Cancel discards
-- [ ] Details side bar starts at the top for a new item and keeps its place on a redraw
-- [ ] Milestones: Edit milestones pop-up; matrix current after closing; same button in the Schedule tab's Milestones view; by-system dates match the tagging ("met" only when all Complete)
-- [ ] WBS level stepper and Focus in tree and diagram; Focus follows a click
-- [ ] Overview: minimize buttons at top left of the right-hand boxes, all six meet in the middle
-- [ ] Schedule: a card clicked once switches, double-clicked opens (closed cards too); row and month lines and row highlight on Critical path, Schedule and Flow
-- [ ] System bar on every tab and with two views; Flow inside Deliverables
-- [ ] Lists filled on first use, by mouse and keyboard: Critical path type-ahead (add, refuse a loop), Deliverables WBS parent, Resources Reports to, Contracts + link (ERROR_LOG #66, #70-72)
-- [ ] P6 ID column and card field; Guide checklist ticks, Daily/Weekly/Monthly folding (Minimize all, Show all), status report PDF
-- [ ] Open `samples/reactor-project.json` (File > Import JSON, in a new project): four systems, Schedule, Critical path, Details bar
+## Hand checks (built; tick when tried)
+On 2026-12-23 the rest of the list was run on the feature/sprint-cleanup dev build, driven by script on a copy of the Reactor sample. Still to try by hand on the Mac:
+- [ ] Dropdowns opened by mouse show their full list: Deliverables WBS parent, Resources Reports to, Contracts + link (the filling was checked, not the popup); add a predecessor on Critical path
+- [ ] PDFs and files through the real save and open dialogs: schedule PDF, status report PDF, Save PNG, CSV, File > Import JSON
+- [ ] Settings: project start per system
+- [ ] Milestones by system: dates match the tagging ("met" only when all Complete)
+- [ ] Schedule: closed cards; Guide checklist ticks
+- [ ] Installed app, after the next ship: your own data opens, Restore a backup lists your backups
 
 On Windows:
-- [ ] All of the above, plus both PDFs, the drop card and the header
+- [ ] Everything above, plus the drop card, the header, search, Duplicate and Restore a backup
 - [ ] First launch shows the home screen; `projects\<name>` appears under `%APPDATA%\pm-central-lite`; switching projects, no data crosses over
 - [ ] An older-schema database is refused with a message, and migrates with a backup under `PMCL_ALLOW_MIGRATE=1`
 - [ ] `node cli.js projects` and `PMCL_PROJECT` in PowerShell
 - [ ] Chrome package: pick a data file, save, see an outside edit reload, open an older `schemaVersion` file, Export/Import JSON, dark mode and Guide state per browser profile
 
 ## Done
+- [x] Baselines stored as differences, schema 9 (feature/sprint-cleanup, not shipped)
+- [x] Search across all systems, Duplicate (Ctrl/Cmd+D), Restore a backup inside the Electron app (feature/sprint-cleanup, not shipped)
 - [x] Ship steps back up and migrate every project; docs and backlog cleanup, old dev plans removed (feature/sprint-cleanup)
 - [x] Guide side bar: new-project checklist, daily, weekly and monthly lists, status date, status report PDF (v0.12.0, feature/guide-sidebar)
 - [x] Critical path tab Gantt chart (v0.10.0, feature/critical-path)
@@ -161,15 +154,12 @@ On Windows:
 ## Proposed (for review)
 Not yet approved. S = small, M = medium.
 
-- [ ] [S] Search across all systems: find a WBS element or deliverable by name or code and jump to it
-- [ ] [S] Duplicate the selected element or deliverable with its children and fields (Ctrl+D)
 - [ ] [M] Multi-select for move, delete and milestone tagging
 - [ ] [S] Status roll-up on each WBS element: count of deliverables by status
 - [ ] [S] Owner workload: a count per person by role across all systems
 - [ ] [M] Resource loading: deliverables in progress per person per week, with an over-allocation flag
 - [ ] [S] Data health panel: validation problems, dangling milestone tags, leaf WBS elements with no deliverables, items with no owner or acceptance criteria
 - [ ] [M] Restore a deleted element or deliverable from the last baseline
-- [ ] [M] Restore a backup from inside the app, after a confirm
 - [ ] [M] Cut and paste a WBS branch into another system
 - [ ] [M] Compare two systems side by side
 - [ ] [M] RACI view by person and role, printable

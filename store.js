@@ -311,4 +311,29 @@ function saveFromPage(db, json, base) {
   return { ok, json: storedText(db) };
 }
 
-module.exports = { open, load, save, saveIf, commitGuarded, GuardError, saveFromPage, storedText, revision, fingerprint, dataFolder, isInside };
+// The backups beside a database, newest first.
+function listBackups(file) {
+  const dir = path.join(path.dirname(file), 'backups');
+  let names = []; try { names = fs.readdirSync(dir).filter(f => f.endsWith('.db')); } catch { return []; }
+  return names.map(name => { const st = fs.statSync(path.join(dir, name)); return { name, date: st.mtime.toISOString(), size: st.size, auto: name.startsWith('pmcl-auto-') }; })
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+// Puts the data of one backup into the open database. The backup is read from a temporary copy (so an older one can be brought up
+// to date without touching it), checked, and written over the current data after that is backed up. The database file is not replaced.
+function restoreBackup(db, file, name) {
+  if (!listBackups(file).some(b => b.name === name)) throw new Error('No such backup.');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcl-restore-'));
+  try {
+    const copy = path.join(tmp, 'pmcl.db');
+    fs.copyFileSync(path.join(path.dirname(file), 'backups', name), copy);
+    const from = open(copy);
+    let S; try { S = load(from); } finally { from.close(); }
+    if (!S) throw new Error('That backup holds no data. Nothing was changed.');
+    const bad = validate(S);
+    if (bad.length) throw new Error('That backup has problems, nothing was changed:\n' + bad.slice(0, 5).join('\n'));
+    backup(file, 'restore');
+    save(db, S);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+
+module.exports = { listBackups, restoreBackup, open, load, save, saveIf, commitGuarded, GuardError, saveFromPage, storedText, revision, fingerprint, dataFolder, isInside };

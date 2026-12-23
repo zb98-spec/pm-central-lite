@@ -292,11 +292,13 @@ td input,td select{width:100%}
   <button data-act="tab" data-v="cp">Critical path</button>
   <button data-act="tab" data-v="sch">Schedule</button>
   <span class="sp"></span>
+  <input id="find" type="search" list="findl" placeholder="Find an item…" aria-label="Find a WBS element or deliverable in any system" title="Search all systems by name or code (Ctrl/Cmd+F)" style="width:190px"><datalist id="findl"></datalist>
   <button data-act="split">Side by side</button><button data-act="stackv" title="Two views, one above the other (good for the Schedule chart)">Stacked</button>
   <details class="menu"><summary>File ▾</summary><div>
   <button data-act="schpdf" id="filepdf" title="Print the schedule and what-if schedules to a PDF" hidden>Export schedule PDF…</button>
   <button data-act="export" title="Save the whole project as a JSON file">Export JSON…</button>
   <button data-act="import" title="Replace the whole project with a JSON file (a backup is written first)">Import JSON…</button>
+  <button data-act="restore" id="filerestore" title="Go back to an earlier copy of this project" hidden>Restore a backup…</button>
 </div></details>
   <button data-act="home" id="pbtn" title="Switch project, or start a new one" hidden>Projects</button>
   <button data-act="settings" title="Project and system settings">Settings</button>
@@ -306,6 +308,7 @@ td input,td select{width:100%}
 <button id="gtab" data-act="guide" title="Open the Guide" aria-label="Open or close the Guide">«</button>
 <dialog id="dlg"><form method="dialog"><p id="dl"></p><input id="di"> <button value="ok">OK</button> <button value="" formnovalidate>Cancel</button></form></dialog>
 <dialog id="pdlg"><form method="dialog"><h3 id="pdh" style="margin:0 0 8px"></h3><div id="pdb"></div><p><button value="save">Add person</button> <button value="" formnovalidate>Cancel</button></p></form></dialog>
+<dialog id="bdlg"><form method="dialog"><h3 style="margin:0 0 8px">Restore a backup</h3><div id="bdb" style="max-height:60vh;overflow:auto"></div><p><button value="">Close</button></p></form></dialog>
 <dialog id="card"><form method="dialog" id="cardform"><div id="cardbody"></div><p><button value="save">Save</button> <button value="cancel" formnovalidate>Cancel</button></p></form></dialog>
 <script src="logic.js"></script>
 <script>
@@ -478,6 +481,46 @@ function remove(p, id, always) {
   s.nodes = s.nodes.filter(n => !gone.has(n.id)); pruneLinks(s, gone); p.sel = null; commit();
 }
 const cur = p => sysOf(p).nodes.find(n => n.id === p.sel);
+function duplicate(p) {
+  const c = cur(p);
+  if (!c) return alert('Select a WBS element or deliverable to duplicate.');
+  p.sel = duplicateNode(sysOf(p), c.id, uid); commit();
+}
+// Search across systems: show the item on the WBS tab with its branch open.
+function findItem(label) {
+  const hit = searchItems(S.systems).find(x => x.label === label);
+  if (!hit) return false;
+  const q = S.panes[S.fp || 0] || S.panes[0], s = S.systems.find(x => x.id === hit.sys), byId = new Map(s.nodes.map(n => [n.id, n]));
+  S.tab = 'wbs'; q.sys = s.id; q.sel = hit.id; q._seen = null;
+  if (byId.get(hit.id).t === 'd') q.hideD = false;
+  for (let n = byId.get(byId.get(hit.id).p); n; n = byId.get(n.p)) delete q.collapsed[n.id];
+  if (q.focusBack) { q.focusId = hit.id; applyFocus(q, s); }
+  detail = { sys: s.id, id: hit.id };
+  render(); return true;
+}
+$('#find').addEventListener('focus', () => { $('#findl').innerHTML = searchItems(S.systems).map(x => `<option value="${esc(x.label)}"></option>`).join(''); }); // filled when used
+$('#find').addEventListener('change', e => { if (findItem(e.target.value)) { e.target.value = ''; e.target.blur(); } });
+document.addEventListener('keydown', e => {
+  if (!S || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.target.closest?.('dialog[open]')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'f') { e.preventDefault(); $('#find').focus(); }
+  else if (k === 'd' && S.tab === 'wbs' && e.target.classList?.contains('wrap')) { e.preventDefault(); S.fp = +e.target.closest('[data-pane]').dataset.pane; duplicate(S.panes[S.fp]); }
+});
+async function openRestore() {
+  try {
+    const list = await io.backups.list(), kb = n => `${Math.max(1, Math.round(n / 1024))} KB`;
+    $('#bdb').innerHTML = list.length ? `<table class="ctl"><tr><th>Saved</th><th>Kind</th><th>Size</th><th></th></tr>${list.map(b => `<tr><td>${esc(fmtWhen(b.date))}</td><td>${b.auto ? 'Automatic' : 'Daily, or before a change'}</td><td>${kb(b.size)}</td><td><button type="button" data-restore="${esc(b.name)}" data-when="${esc(fmtWhen(b.date))}">Restore</button></td></tr>`).join('')}</table>` : '<p class="empty">No backups yet.</p>';
+    $('#bdlg').showModal();
+  } catch (e) { alert('Could not list the backups: ' + e.message); }
+}
+$('#bdlg').addEventListener('click', async e => {
+  const b = e.target.closest?.('[data-restore]');
+  if (!b || !confirm(`Replace this project's data with the backup from ${b.dataset.when}?\n\nThe current data is backed up first, so this can be reversed here.`)) return;
+  if (saving) await saving; // a save in flight must not land on top of the restored data
+  const r = await io.backups.restore(b.dataset.restore);
+  if (!r.ok) return alert(r.error);
+  location.reload();
+});
 const addChild = p => { const c = cur(p); add(p, c ? c.id : '', 'w', null, true); };
 const addSib = p => { const c = cur(p); c ? add(p, c.p, c.t, c.id) : add(p, '', 'w'); };
 const addDel = p => { const c = cur(p); add(p, c ? (c.t === 'd' ? c.p : c.id) : '', 'd'); };
@@ -651,9 +694,9 @@ function wbsHTML(p, s) {
   return `<div class="tb">
     <button data-act="view" data-v="tree" ${p.view === 'tree' ? 'style="background:var(--k12)"' : ''}>Tree</button>
     <button data-act="view" data-v="map" ${p.view === 'map' ? 'style="background:var(--k12)"' : ''}>Diagram</button>
-    <span>|</span><button data-act="addc">+ Child</button><button data-act="addd">+ Deliverable</button>
+    <span>|</span><button data-act="addc">+ Child</button><button data-act="addd">+ Deliverable</button><button data-act="dup" title="Copy the selected item with everything under it (Ctrl/Cmd+D)">Duplicate</button>
     <span>|</span><span class="seg" title="Fold or open the WBS one level at a time, in the tree and the diagram ( [ and ] )"><button data-act="lvstep" data-v="-1">−</button><button class="lvnow" style="cursor:default;min-width:78px">${lvLabel(p, s)}</button><button data-act="lvstep" data-v="1">+</button></span><button data-act="focus" class="${p.focusBack ? 'on' : ''}" title="Show only the selected item, its path to the root and everything under it down to the stepper level; press again to go back">${p.focusBack ? 'Exit focus' : 'Focus on selection'}</button><button data-act="hided" style="${p.hideD ? 'background:var(--k12)' : ''}" title="Hides deliverables on this WBS page (the Deliverables tab is not affected)">${p.hideD ? 'Show deliverables' : 'Hide deliverables'}</button>${p.view === 'tree' ? `<button data-act="sum" style="${p.nosum ? '' : 'background:var(--k12)'}">Summary</button><button data-act="shared" style="${p.shared ? 'background:var(--k12)' : ''}">One root for all systems</button>` : `<button data-act="stack" style="${p.stack ? 'background:var(--k12)' : ''}">Stack all systems</button>`}
-    <span>|</span>${tagBox(p)}</div>
+    ${tagBox(p) && `<span>|</span>${tagBox(p)}`}</div>
     <div class="bodyrow"><div class="wrap" tabindex="0">${p.view === 'tree' ? treeHTML(p, s, I, B) : mapHTML(p, s, I, B)}</div>${p.view === 'tree' && !p.shared && !p.nosum ? summaryHTML(p, s, I) : ''}</div>
     <div class="hint">↑↓←→ move · F2/Enter rename · Tab add child · Shift+Enter add sibling · Del delete · drag onto a row/node to re-parent · L1–L6 WBS, L7 deliverables (can hang off any level) · select a deliverable to tag milestones</div>`;
 }
@@ -1835,7 +1878,7 @@ document.addEventListener('change', e => { if (e.target.id === 'cop') $('#copfie
 let schDrag = null;
 // Delete or Backspace on the Schedule tab deletes the selected row after a confirm (deleteAct asks)
 document.addEventListener('keydown', e => {
-  if (S.tab !== 'sch' || !/^(Delete|Backspace)$/.test(e.key) || e.metaKey || e.ctrlKey || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName) || e.target.closest?.('#card, dialog[open]')) return;
+  if (S?.tab !== 'sch' || !/^(Delete|Backspace)$/.test(e.key) || e.metaKey || e.ctrlKey || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName) || e.target.closest?.('#card, dialog[open]')) return;
   const p = S.panes[S.fp || 0];
   if (!p?.act || !plan().acts.some(a => a.id === p.act)) return;
   e.preventDefault();
@@ -1850,7 +1893,7 @@ function schPaste(p) {
   S.plan = r.plan; p.act = r.id; commit();
 }
 document.addEventListener('keydown', e => {
-  if (S.tab !== 'sch' || !(e.metaKey || e.ctrlKey) || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.closest?.('#card') || getSelection().toString()) return;
+  if (S?.tab !== 'sch' || !(e.metaKey || e.ctrlKey) || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.closest?.('#card') || getSelection().toString()) return;
   const k = e.key.toLowerCase(), p = S.panes[S.fp || 0];
   if (k === 'c' && p?.act) { e.preventDefault(); schCopy(p); } else if (k === 'v' && schClip) { e.preventDefault(); schPaste(p); }
 });
@@ -2222,6 +2265,8 @@ async function run(act, a) {
   switch (act) {
     case 'export': return io.exportCsv(`pm-central-${new Date().toISOString().slice(0, 10)}.json`, exportText(S, new Date().toISOString())); // exportCsv is a generic save-text-as-file
     case 'import': return importProject();
+    case 'restore': return openRestore();
+    case 'dup': return duplicate(p);
     case 'tab': S.tab = a.dataset.v; break;
     case 'guide': setGuide(!guideOpen); break;
     case 'gstep': guideSel = id; break;
@@ -2747,6 +2792,7 @@ async function importProject() {
 }
 
 (async () => {
+  if (io.backups) $('#filerestore').hidden = false; // the browser version has no backups folder to list
   if (io.projects) { // the Electron app: the home screen on every launch; after a switch the window reloads with a project already open
     const pr = (await io.projects.current())?.name || await homeScreen();
     $('#pbtn').hidden = false; $('#pbtn').textContent = 'Project: ' + (pr.length > 22 ? pr.slice(0, 21) + '…' : pr);

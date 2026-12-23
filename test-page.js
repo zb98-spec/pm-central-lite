@@ -29,6 +29,18 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.equal(p.ev("msName('zzz')"), '(deleted milestone)');
   });
 
+  await run('duplicate selects the copy; search opens the item on the WBS tab, in any system', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.panes[0].sel = 'w2'; duplicate(S.panes[0])");
+    const s = p.state();
+    assert.equal(s.systems[0].nodes.find(n => n.id === s.panes[0].sel).name, 'Sub B copy');
+    assert.equal(s.systems[0].nodes.length, 8, 'the element and its deliverable');
+    p.ev("S.tab = 'ov'; S.panes[0].collapsed = { w1: 1, w2: 1 }; S.panes[0].hideD = true");
+    assert.equal(p.ev("findItem('nothing like it')"), false);
+    assert.equal(p.ev("findItem(searchItems(S.systems).find(x => x.id === 'd1').label)"), true);
+    assert.equal(p.ev("S.tab + ' ' + S.panes[0].sel + ' ' + JSON.stringify(S.panes[0].collapsed) + S.panes[0].hideD"), 'wbs d1 {}false');
+  });
+
   // ---- Summary panel ----
   const sumHTML = (p, sel) => p.ev(`summaryHTML(${JSON.stringify({ sys: 's1', view: 'tree', collapsed: {}, sel, msf: '' })}, S.systems[0], info(S.systems[0].nodes))`);
   await run('summary panel: a WBS element counts its deliverables and groups them by milestone', async () => {

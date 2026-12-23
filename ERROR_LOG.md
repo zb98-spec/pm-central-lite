@@ -77,6 +77,7 @@ Found by code review. Severity: High = loses data or breaks a feature, Med = wro
 | 73 | Low | Schedule tab rows nested thousands deep overflow the stack (`planRows`, `info`, `roll` in `planSchedule` recurse by nesting depth; 3,000 deep fails). The tab is built for Level 1 and 2, so real data is a few levels. | Rows nest at most 12 deep: `validate()` and the schedule edit functions refuse more. 9d132a4 (feature/ui-changes) |
 | 74 | Med | The live-data guard compared only the main database, so another project in the live folder could be migrated (`cli.js`, dev run) or written by the MCP server if `PMCL_DATA` pointed there. | Anything inside the live folder is live (`store.isInside`). f0a67a1 (fix/project-guards) |
 | 75 | Med | A damaged `projects.json` listed only the main project, and opening it rewrote the list without the others (their data stayed on disk). | The project folders are listed from disk and the damaged file is kept. f0a67a1 (fix/project-guards) |
+| 76 | Low | A key press on the home screen (before a project was open) threw an error in two Schedule key handlers. Nothing was lost. | The handlers check that data is loaded (feature/sprint-cleanup, not shipped). |
 
 ## Open
 

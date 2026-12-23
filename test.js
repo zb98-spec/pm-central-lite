@@ -1368,6 +1368,48 @@ console.log('all tests passed');
   db = st.open(f); st.save(db, S); assert.deepEqual(st.load(db), S, 'repeated ids are kept whole'); db.close();
   fs2.rmSync(dir, { recursive: true, force: true });
 }
+{ // duplicate an item and search across systems
+  const L = require('./logic.js');
+  let i = 0; const uid = () => 'new' + ++i;
+  const s = { id: 's1', name: 'Sys', nodes: [{ id: 'w', p: '', t: 'w', name: 'A' }, { id: 'd1', p: 'w', t: 'd', name: 'One', status: 'Complete', actualFinish: '2027-01-04', p6id: 'P1', updated: 'x', manager: 'm' },
+    { id: 'x', p: '', t: 'd', name: 'Out' }, { id: 'd2', p: 'w', t: 'd', name: 'Two' }], cp: { links: [['d1', 'd2'], ['x', 'd1']] }, baselines: [] };
+  const top = L.duplicateNode(s, 'w', uid);
+  assert.deepEqual(s.nodes.map(n => n.id), ['w', 'new1', 'new2', 'new3', 'd1', 'x', 'd2'], 'the copy sits right after the original, its children in order');
+  const [c, c1, c2] = [top, 'new2', 'new3'].map(id => s.nodes.find(n => n.id === id));
+  assert(c.name === 'A copy' && c1.p === top && c2.p === top && c1.name === 'One' && c1.manager === 'm');
+  assert(c1.status === 'Not started' && !c1.p6id && !c1.actualFinish && !c1.updated, 'a copy starts fresh');
+  assert.deepEqual(s.cp.links, [['d1', 'd2'], ['x', 'd1'], ['new2', 'new3'], ['x', 'new2']], 'a copy keeps the predecessors of its original');
+  assert.deepEqual(L.validate({ milestones: [], systems: [s] }), []);
+  assert.equal(L.duplicateNode(s, 'zz', uid), null);
+  const two = [s, { id: 's2', name: 'Sys', nodes: [{ id: 'w9', p: '', t: 'w', name: 'A' }] }], found = L.searchItems(two);
+  assert.equal(new Set(found.map(x => x.label)).size, found.length, 'every label names one item');
+  assert(found.some(x => x.id === 'd1' && x.label === '1.1 One — Sys'));
+}
+
+{ // restore a backup: the data comes back, the current data is backed up first, an older backup is read through a copy
+  const os = require('os'), fs2 = require('fs'), path2 = require('path'), st = require('./store.js'), backup = require('./backup.js');
+  const dir = fs2.mkdtempSync(path2.join(os.tmpdir(), 'pmcl-rs-')), f = path2.join(dir, 'pmcl.db'), bdir = path2.join(dir, 'backups');
+  const S = name => ({ milestones: [], systems: [{ id: 's1', name, nodes: [], changes: [], baselines: [] }] });
+  const db = st.open(f); st.save(db, S('old'));
+  assert.deepEqual(st.listBackups(f), []);
+  backup(f, 'set'); st.save(db, S('new'));
+  const [b] = st.listBackups(f);
+  st.restoreBackup(db, f, b.name);
+  assert.equal(st.load(db).systems[0].name, 'old');
+  assert.equal(st.listBackups(f).length, 2, 'the data being replaced was backed up');
+  assert.throws(() => st.restoreBackup(db, f, '../pmcl.db'), /No such backup/);
+  fs2.writeFileSync(path2.join(bdir, 'junk.db'), 'not a database');
+  assert.throws(() => st.restoreBackup(db, f, 'junk.db'));
+  assert.equal(st.load(db).systems[0].name, 'old', 'a bad backup changes nothing');
+  const o = new (require('node:sqlite').DatabaseSync)(path2.join(bdir, b.name));
+  o.exec("alter table baselines drop column ids; update meta set value='8' where key='schema'"); o.close(); // a schema-8 backup
+  const bytes = fs2.readFileSync(path2.join(bdir, b.name));
+  st.save(db, S('newer')); st.restoreBackup(db, f, b.name);
+  assert.equal(st.load(db).systems[0].name, 'old');
+  assert.deepEqual(fs2.readFileSync(path2.join(bdir, b.name)), bytes, 'the backup file itself is not changed');
+  db.close(); fs2.rmSync(dir, { recursive: true, force: true });
+}
+
 { // later migrations (schema 9 and up): every step runs in order, each in its own transaction; a missing or failing step changes nothing; the file migrations cover every version
   const os = require('os'), fs2 = require('fs'), path2 = require('path'), st = require('./store.js'), L = require('./logic.js');
   const dir = fs2.mkdtempSync(path2.join(os.tmpdir(), 'pmcl-mig-')), f = path2.join(dir, 'pmcl.db');

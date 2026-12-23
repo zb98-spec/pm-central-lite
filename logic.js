@@ -226,6 +226,39 @@ function checkExtras(label, x, nodes, bad) {
 const copy = v => JSON.parse(JSON.stringify(v));
 const extrasOf = x => ({ ...(x.contracts?.length ? { contracts: copy(x.contracts) } : {}), ...(x.cp ? { cp: copy(x.cp) } : {}), ...(x.handoffs?.length ? { handoffs: copy(x.handoffs) } : {}) });
 // After items leave a system's WBS, drop every contract and critical-path link to them (so validate() stays clean).
+// Copies an item with everything under it, placed right after the original. A copy starts fresh: status Not started, no actual
+// dates, stamp or P6 ID (that would be a repeat). A copy waits on what its original waits on (predecessors, inside or outside the copy);
+// successors outside the copy are not given a second predecessor.
+function duplicateNode(s, id, uid) {
+  const top = s.nodes.find(n => n.id === id);
+  if (!top) return null;
+  const ids = new Map([[id, uid()]]);
+  for (let grew = true; grew;) { grew = false; for (const n of s.nodes) if (ids.has(n.p) && !ids.has(n.id)) { ids.set(n.id, uid()); grew = true; } }
+  const copies = s.nodes.filter(n => ids.has(n.id)).map(n => {
+    const c = { ...n, id: ids.get(n.id), p: n.id === id ? n.p : ids.get(n.p) };
+    for (const k of ['p6id', 'actualStart', 'actualFinish', 'updated']) delete c[k];
+    if (c.t === 'd') c.status = 'Not started';
+    if (n.id === id) c.name = `${c.name} copy`;
+    return c;
+  });
+  s.nodes.splice(s.nodes.indexOf(top) + 1, 0, ...copies);
+  const links = (s.cp?.links || []).filter(([, t]) => ids.has(t));
+  if (links.length) s.cp.links.push(...links.map(([f, t]) => [ids.get(f) ?? f, ids.get(t)]));
+  return ids.get(id);
+}
+// Every WBS element and deliverable of every system as {sys, id, label}; labels are unique, so a typed or picked one names one item.
+function searchItems(systems) {
+  const out = [], seen = new Map();
+  for (const s of systems) {
+    const I = info(s.nodes);
+    for (const n of dfs(I)) {
+      const base = `${I.code[n.id]} ${n.name} — ${s.name}`, k = (seen.get(base) || 0) + 1;
+      seen.set(base, k);
+      out.push({ sys: s.id, id: n.id, label: k > 1 ? `${base} (${k})` : base });
+    }
+  }
+  return out;
+}
 function pruneLinks(s, gone) {
   for (const c of s.contracts || []) {
     if (c.wbs) c.wbs = c.wbs.filter(id => !gone.has(id));
@@ -1503,4 +1536,4 @@ function monthlyItems(S, today) {
   return grouped({ reports: 'Contract reports this month', miles: 'Milestones late or due in 30 days', bases: 'Changes since baseline' }, g);
 }
 const checkItems = (mode, S, today) => ({ daily: dailyItems, weekly: weeklyItems, monthly: monthlyItems }[mode])(S, today);
-if (typeof module !== 'undefined') module.exports = { MIGRATIONS, MAX_CHAIN, chainLen, chainProblem, linkProblem, statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan , flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom};
+if (typeof module !== 'undefined') module.exports = { duplicateNode, searchItems, MIGRATIONS, MAX_CHAIN, chainLen, chainProblem, linkProblem, statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan , flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom};

@@ -88,6 +88,8 @@ app.whenReady().then(() => {
     } finally { view.destroy(); fs.rmSync(tmp, { force: true }); }
     return true;
   });
+  ipcMain.handle('backups:list', () => { need(); return store.listBackups(file); });
+  ipcMain.handle('backups:restore', wrap(name => { store.restoreBackup(need(), file, name); last = store.storedText(db); return {}; })); // the page reloads itself
   ipcMain.handle('backupNow', () => { need(); backup(file, 'import'); }); // the db copy goes in backups/ beside it, before an import replaces the data
   win = new BrowserWindow({ width: 1400, height: 900, title: 'PM-Central Lite', webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   win.removeMenu?.();
