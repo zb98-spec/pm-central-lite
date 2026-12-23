@@ -258,6 +258,12 @@ const OPP_OPS = ['dur', 'tieAdd', 'tieEdit', 'tieDel', 'actAdd', 'actDel'];
 const emptyPlan = () => ({ holidays: [], acts: [], ties: [], opps: [], changes: [], baselines: [] });
 const PLAN_LISTS = Object.keys(emptyPlan());
 // Problems in one set of activities and ties (the plan itself, or a baseline's copy)
+// Rows may nest MAX_DEPTH deep: the Schedule tab walks them recursively, and thousands deep overflows the stack (#73). 
+const MAX_DEPTH = 12, DEEP = `Rows can be nested at most ${MAX_DEPTH} deep.`;
+const tooDeep = acts => {
+  const up = new Map(acts.map(a => [a?.id, a?.p]));
+  return acts.some(a => { let p = a?.p, d = 1; while (p && p !== a.id && d <= MAX_DEPTH) { p = up.get(p); d++; } return p !== a?.id && d > MAX_DEPTH; }); // a loop is left to the cycle check
+};
 function checkSchedule(label, plan, bad) {
   const acts = plan.acts || [], ties = plan.ties || [], byId = new Map(), text = ['name', 'start', 'finish', 'dur', 'systemId', 'nodeId', 'milestoneId'];
   for (const a of acts) {
@@ -265,6 +271,7 @@ function checkSchedule(label, plan, bad) {
     if (byId.has(a.id)) bad.push(`${label}: duplicate activity id ${a.id}`);
     byId.set(a.id, a);
   }
+  if (tooDeep(acts)) { bad.push(`${label}: ${DEEP}`); return; } // before anything that recurses
   const parents = planParents(plan), tied = new Set(ties.map(t => t && t.to));
   for (const a of acts) {
     const al = `${label}, "${a.name ?? a.id}"`;
@@ -949,6 +956,7 @@ function editAct(plan, edit, mkId) {
   a.name = name; a.kind = edit.kind === 'ms' ? 'ms' : 'bar';
   if (edit.p === a.id || planUnder(P, a.id).includes(edit.p)) return { error: 'That would put a row under itself.' };
   a.p = edit.p || '';
+  if (tooDeep(P.acts)) return { error: DEEP };
   if (edit.level === 1 || edit.level === 2) a.level = edit.level; else delete a.level;
   for (const k of ['start', 'finish', 'dur']) { const v = String(edit[k] ?? '').trim(); if (v) a[k] = v; else delete a[k]; }
   if (a.kind === 'ms') { delete a.finish; delete a.dur; }
@@ -980,6 +988,7 @@ function moveAct(plan, id, pid, before = null, dropTies = false) {
   if (pid === id || planUnder(P, id).includes(pid)) return { error: 'That would put a row under itself.' };
   if (pid && pid !== a.p) { const e = clearParent(P, pid, clears, dropTies); if (e) return { error: e }; }
   a.p = pid || '';
+  if (tooDeep(P.acts)) return { error: DEEP };
   P.acts.splice(P.acts.indexOf(a), 1);
   const at = before ? P.acts.findIndex(x => x.id === before) : -1;
   P.acts.splice(at < 0 ? P.acts.length : at, 0, a);
@@ -1048,6 +1057,7 @@ function pasteActs(plan, clip, afterId, mkId) {
   P.acts.splice(i, 0, ...made);
   const ties = clip.ties.filter(t => map.has(t.from) || keep.has(t.from)).map(t => ({ ...copy(t), id: mkId(), from: map.get(t.from) || t.from, to: map.get(t.to) }));
   P.ties.push(...ties);
+  if (tooDeep(P.acts)) return { error: DEEP };
   return { plan: P, id: map.get(clip.root) };
 }
 // Holiday list typed as lines "YYYY-MM-DD name". Returns {holidays} or {error}.
