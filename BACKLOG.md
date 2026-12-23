@@ -42,7 +42,9 @@ Automated and OS-independent already: `test-win.js` (paths, backup names, CRLF/B
 - [ ] Schedule tab: show risks unmitigated or after mitigation (the toolbar switch was removed on 2026-12-22 so nothing in the chart depends on it; the cards still show their after-mitigation lines and the data is kept)
 - [ ] Check in the app: Focus follows a click; a Schedule card clicked once switches, double-clicked opens (also closed cards); the system bar on every tab and with two views; Flow inside Deliverables; row lines, month lines and row highlight on Critical path, Schedule and Flow
 
-- [x] Projects: one database per project in a managed folder, home screen on every launch, Projects button, `cli.js projects` and `PMCL_PROJECT` (feature/ui-changes; option A chosen 2026-12-22)
+- [ ] Projects: in the installed app, an "Upgrade this project? A backup is made first" button on the home screen for an older database (today it refuses without `PMCL_ALLOW_MIGRATE`)
+- [ ] Projects: the browser version remembers recent data files and offers them on a start screen
+- [ ] Projects: automated test for the open, new and switch code in `main.js`
 - [ ] Projects: a template for new projects (a new project starts empty for now)
 - [ ] Projects: delete or archive a project from the home screen (needs a confirm; nothing deletes data today)
 - [ ] Projects: the MCP server picks a project (today it uses the main project)
@@ -99,6 +101,7 @@ Automated and OS-independent already: `test-win.js` (paths, backup names, CRLF/B
 
 
 ## Done
+- [x] v0.13.0, not yet shipped (feature/ui-changes, fix/critical-path-limits, 2026-12-22): Projects (one database each, home screen on every launch, `cli.js projects`, `PMCL_PROJECT`), Details side bar, Settings in Project and System tabs saved on close, P6 ID column, system bar on every tab, Flow inside Deliverables, gridlines and row highlight, Guide section folding, Reactor sample, browser data files upgraded on load, critical path limits and large-list speed (ERROR_LOG #65-68, #70-72)
 - [x] v0.12.0 (feature/guide-sidebar, 2026-12-22): Settings button, Milestones by system (matrix, swimlane, dot plot) with an Edit milestones pop-up, WBS level stepper and Focus, Overview minimize, Baselines filters and Revert, stacked layout with linked zoom, copy/paste and drop-into on the Schedule tab
 - [x] Schedule tab: Level 1 and 2 bars, ties, milestones, opportunities with what-if sets, PDF export, own baselines, risk cards with Overview flags, Guide side bar, status report (feature/guide-sidebar, DEV_PLAN_2026-12-22)
 1. [x] Contracts tab (shipped in v0.10.0, feature/contracts-tab): per-system contracts, contract deliverables with contracted dates, reporting frequency and next report due, links to WBS elements and deliverables
