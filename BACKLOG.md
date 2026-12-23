@@ -5,7 +5,7 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 ## Next (by priority)
 
 ### Priority 0: Windows (end goal)
-1. [ ] Windows: run the app on Windows (ci/windows-build), measure startup, save and redraw on a large system against Mac, and fix what is slower
+1. [ ] Windows: run the app on Windows, measure startup, save and redraw on a large system against Mac, and fix what is slower
 2. [ ] Run `npm run bench` on Mac and Windows and compare (`bench.js` is in the repo)
 3. [ ] Windows installer: `npm run dist:win` on a Windows machine or GitHub Actions; check `node:sqlite` works in that build
 4. [ ] Add the Level 1 and 2 schedule calculation to bench.js, then time it and the Schedule tab redraw on Mac and Windows
@@ -28,14 +28,12 @@ Automated and OS-independent already: `test-win.js` (paths, backup names, CRLF/B
 - [ ] Overview: the right-hand boxes' minimize buttons sit at their top left, all six meet in the middle.
 - [ ] Decide: milestone dates from tagged deliverables (built) or a milestone row per system lane on the Schedule tab.
 - [ ] Decide: more in Settings (a stored project finish, schedule logic options); today finish is worked out and working days are fixed Mon-Fri.
-- [ ] Guide steps 3-7 (P6 and Project import, system suggestions, templates, CSV/Excel import, autofill) are not built.
 - [ ] fix/critical-path-limits: in the app, check the Critical path tab's type-ahead (add, refuse a loop), the WBS parent list on the Deliverables sheet, Reports to on Resources and + link on Contracts (open each with the mouse and the keyboard).
 - [ ] Windows: Schedule tab, both PDFs, drop card, Settings, Milestones views, header never run on Windows; run `npm run bench` there.
 - [ ] ERROR_LOG #24: start the app on a copy with schema 99 and open it from the home screen; expect the readable error on the home screen and nothing opened (since projects, the error no longer quits the app).
 - [ ] Clean up: delete the old DEV_PLAN_2026-12-22*.md files if not wanted.
 
 ### Asked 2026-12-22 (feature/ui-changes)
-- [ ] Check in the app after v0.13.0: home screen shows "Main project" with your data; Details bar starts at the top for a new item and keeps its place on a redraw
 - [ ] Decide: was #73 (deep Schedule nesting) the bug meant by "fix this first" on 2026-12-22? If not, describe the other one
 - [ ] Clean up: delete `~/Documents/PM-Central-backups/dev-before-refresh-2026-12-22-1909` when the old dev data is not wanted
 - [ ] Resources: make the organization breakdown reflect the Level 1 breakdown, so it is clear which resources can be pulled from for a task (design to settle first; see the question under Resources in the session notes)
@@ -52,7 +50,7 @@ Automated and OS-independent already: `test-win.js` (paths, backup names, CRLF/B
 - [ ] Projects: a template for new projects (a new project starts empty for now)
 - [ ] Projects: delete or archive a project from the home screen (needs a confirm; nothing deletes data today)
 - [ ] Projects: the MCP server picks a project (today it uses the main project)
-- [ ] Check in the app: the home screen on launch, Open, + New project, Rename, the Projects button, a new project's own backups; open the Reactor sample (samples/reactor-project.json, File > Import JSON) 
+- [ ] Check in the app: after v0.13.0: the home screen shows "Main project" with your data, the Details bar starts at the top for a new item and keeps its place on a redraw, Open, + New project, Rename, the Projects button, a new project's own backups; open the Reactor sample (samples/reactor-project.json, File > Import JSON) 
 - [ ] P6 ID: use `p6id` as the key when the P6 schedule import is built (Guide step 3); decide whether a repeat should be refused
 - [ ] Check in the app: Settings tabs, click outside saves, Cancel discards (dark mode too); P6 ID column and card field; Guide Daily/Weekly/Monthly sections fold (Minimize all, Show all)
 
@@ -80,28 +78,27 @@ Automated and OS-independent already: `test-win.js` (paths, backup names, CRLF/B
 2. [ ] Allow hiding columns in the deliverable table (an attempt on feature/hide-columns stopped before changing anything; not built). Open: per pane or whole app, and which columns?
 3. [ ] Performance: save path is the measured limiter (182 ms for a one-node save at 5,344 nodes: about five full-state passes; cache the stored text in main, diff against it). Then time `render()` at 5,000 items before windowing or row redraw; undo keeps 100 full-state strings
 4. [ ] Diagram zoom: buttons, mouse wheel or both; what range?
-5. [ ] Add new projects at the top level, and log out and log into a different project (open: is a project a system or a separate database file?)
-6. [ ] Multiple reviewers per deliverable (reviewer becomes a list of person ids; each must still differ from preparer and approver)
-7. [ ] Project planning guide: walks through what a new system needs before its first baseline (details to be worked out with the user when built)
-8. [ ] Backup retention: automatic copies keep the newest 10 and other copies the newest 30 (`backup.js`); decide if a different N is wanted
-9. [ ] Schedule tab: likelihood-weighted completion date from the open risk cards (before and after mitigation)
-10. [ ] Schedule tab: total float and critical path for FS, SS and FF ties with lag and holidays
-11. [ ] Schedule tab: health list (missing predecessor or successor, negative lag, long activities, passed finish dates)
-12. [ ] Schedule tab: data date, actual start and finish, remaining duration, variance from the last schedule baseline
-13. [ ] Schedule tab: link rows to deliverables and milestones, with one milestone list (needs its own plan)
-14. [ ] Risk cards: rate by likelihood and impact (worse of high cost and delay), in place of likelihood only
-15. [ ] Risk cards: contingency in dollars and days, shown against weighted open risk, with a shortfall flag
-16. [ ] Risk cards: finish date with 80% confidence from repeated runs, on request (builds on item 15; listed risks only)
-17. [ ] Scope: Scope and Acceptance criteria fields on WBS elements and deliverables (no schema change)
-18. [ ] Scope: require a note on baseline approval, pre-filled with the changed items so reasons can be typed
-19. [ ] Scope: list elements with no deliverables, owner or acceptance criteria
-20. [ ] Risk cards: trigger, response type and last-reviewed date, shown in the weekly check
-21. [ ] Changes: a reason, impact and approver on each change (extends the report's reasons)
-22. [ ] Schedule: run it in the Electron app on Mac and Windows, and try the decide-by import with a real P6 or Project file
-23. [ ] Schedule dev plan: check the assumptions under Questions to confirm
-24. [ ] Risk limits: Low under $50k and 5 working days, High over $250k or 20 days are placeholders; is 80% the confidence level?
-25. [ ] Budget: track cost by contract, by Level 2 system, or both (also covers budget, commitments, changes, forecast)
-26. [ ] Guide steps 3-7 not built: schedule imports (P6 and Project), system suggestions, templates, CSV/Excel import and autofill (DEV_PLAN_2026-12-22_guide.md)
+5. [ ] Multiple reviewers per deliverable (reviewer becomes a list of person ids; each must still differ from preparer and approver)
+6. [ ] Project planning guide: walks through what a new system needs before its first baseline (details to be worked out with the user when built)
+7. [ ] Backup retention: automatic copies keep the newest 10 and other copies the newest 30 (`backup.js`); decide if a different N is wanted
+8. [ ] Schedule tab: likelihood-weighted completion date from the open risk cards (before and after mitigation)
+9. [ ] Schedule tab: total float and critical path for FS, SS and FF ties with lag and holidays
+10. [ ] Schedule tab: health list (missing predecessor or successor, negative lag, long activities, passed finish dates)
+11. [ ] Schedule tab: data date, actual start and finish, remaining duration, variance from the last schedule baseline
+12. [ ] Schedule tab: link rows to deliverables and milestones, with one milestone list (needs its own plan)
+13. [ ] Risk cards: rate by likelihood and impact (worse of high cost and delay), in place of likelihood only
+14. [ ] Risk cards: contingency in dollars and days, shown against weighted open risk, with a shortfall flag
+15. [ ] Risk cards: finish date with 80% confidence from repeated runs, on request (builds on item 15; listed risks only)
+16. [ ] Scope: Scope and Acceptance criteria fields on WBS elements and deliverables (no schema change)
+17. [ ] Scope: require a note on baseline approval, pre-filled with the changed items so reasons can be typed
+18. [ ] Scope: list elements with no deliverables, owner or acceptance criteria
+19. [ ] Risk cards: trigger, response type and last-reviewed date, shown in the weekly check
+20. [ ] Changes: a reason, impact and approver on each change (extends the report's reasons)
+21. [ ] Schedule: run it in the Electron app on Mac and Windows, and try the decide-by import with a real P6 or Project file
+22. [ ] Schedule dev plan: check the assumptions under Questions to confirm
+23. [ ] Risk limits: Low under $50k and 5 working days, High over $250k or 20 days are placeholders; is 80% the confidence level?
+24. [ ] Budget: track cost by contract, by Level 2 system, or both (also covers budget, commitments, changes, forecast)
+25. [ ] Guide steps 3-7 not built: schedule imports (P6 and Project), system suggestions, templates, CSV/Excel import and autofill (DEV_PLAN_2026-12-22_guide.md)
 
 
 ## Done
@@ -146,10 +143,9 @@ Automated and OS-independent already: `test-win.js` (paths, backup names, CRLF/B
 3. [ ] Windows package check in the workflow: stamp the version into dist-browser, hash the files, test the unzipped copy in Chrome on Windows (smoke list), and block the ship until it passes on the same hash
 4. [ ] Diagram: print/PDF export of the tree and diagram; fit-to-screen
 5. [ ] Per-element history; optional fields on WBS elements (card with CAM and notes is partly built)
-6. [ ] Per-system files or a project picker, if one system is ever shared or archived
-7. [ ] Distribution: real app icon, About/menu entries, auto-update (electron-updater), Apple Silicon and code signing (ERROR_LOG #17, won't fix for now)
-8. [ ] Move the single `index.html` into separate JS/CSS files (about 2,800 lines)
-9. [ ] Cover the move/reparent logic of `index.html` with tests (it is not in `logic.js`)
+6. [ ] Distribution: real app icon, About/menu entries, auto-update (electron-updater), Apple Silicon and code signing (ERROR_LOG #17, won't fix for now)
+7. [ ] Move the single `index.html` into separate JS/CSS files (about 2,800 lines)
+8. [ ] Cover the move/reparent logic of `index.html` with tests (it is not in `logic.js`)
 
 ## Proposed (for review)
 Ideas from the Dec 2026 review, not yet approved. Sizes: S = small, M = medium.
