@@ -484,16 +484,17 @@ fs.rmSync(dir, { recursive: true, force: true });
 // store.dataFolder: live and dev folders are siblings under one app-data base (cli.js and mcp-tools.js use it)
 assert.equal(path.basename(store.dataFolder('pm-central-lite')), 'pm-central-lite');
 assert.equal(path.dirname(store.dataFolder('pm-central-lite')), path.dirname(store.dataFolder('pm-central-lite-dev')), 'live and dev share a base folder');
-// store.sameFile (#20): a link to the same file, or a folder reached through a link, is the same file; a different file is not
+// store.isInside (#20, #74): any file under the folder, or a link that leads there, is inside; a sibling folder is not
 {
-  const sd = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcl-same-'));
-  const real = path.join(sd, 'real.db'); fs.writeFileSync(real, 'x');
-  fs.mkdirSync(path.join(sd, 'copy')); fs.symlinkSync(real, path.join(sd, 'copy', 'pmcl.db'));
-  fs.symlinkSync(sd, path.join(sd, 'linkdir'));
-  assert(store.sameFile(path.join(sd, 'copy', 'pmcl.db'), real), 'a copy whose db links to the file is the same file');
-  assert(store.sameFile(path.join(sd, 'linkdir', 'real.db'), real), 'a folder reached through a link is the same folder');
-  assert(!store.sameFile(path.join(sd, 'other.db'), real), 'a different file is not the same');
-  assert(!store.sameFile(path.join(sd, 'nofolder', 'x.db'), real), 'a path that does not exist is not the same');
+  const sd = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcl-in-')), live = path.join(sd, 'live');
+  fs.mkdirSync(path.join(live, 'projects', 'x'), { recursive: true }); fs.mkdirSync(path.join(sd, 'live-dev'));
+  const real = path.join(live, 'pmcl.db'); fs.writeFileSync(real, 'x');
+  fs.symlinkSync(real, path.join(sd, 'live-dev', 'pmcl.db')); fs.symlinkSync(live, path.join(sd, 'linkdir'));
+  assert(store.isInside(real, live), 'the main project');
+  assert(store.isInside(path.join(live, 'projects', 'x', 'pmcl.db'), live), 'another project, not yet created');
+  assert(store.isInside(path.join(sd, 'live-dev', 'pmcl.db'), live), 'a copy whose db links into the folder');
+  assert(store.isInside(path.join(sd, 'linkdir', 'projects', 'x', 'pmcl.db'), live), 'a folder reached through a link');
+  assert(!store.isInside(path.join(sd, 'live-dev', 'other.db'), live), 'a sibling folder is not inside');
   fs.rmSync(sd, { recursive: true, force: true });
 }
 // logic.why(): the reason ok() is built on (the MCP shows it); ok() is exactly why() === null
@@ -1314,7 +1315,12 @@ console.log('all tests passed');
   assert.equal(pr.slug('???'), 'project'); assert(!/[<>:"|?*\\/]/.test(pr.slug('a<b>:c|d?e*f/g\\h')), 'folder names are legal on Windows');
   assert.equal(pr.update(root, 'second', { name: 'Third' }).name, 'Third'); assert.throws(() => pr.update(root, 'second', { name: 'Main project' }), /already a project/);
   assert(pr.touch(root, 'main').lastOpened, 'opening stamps the time'); assert.equal(pr.list(root).length, 4);
-  fs.writeFileSync(path.join(root, 'projects.json'), '{ not json'); assert.deepEqual(pr.list(root).map(p => p.id), ['main'], 'an unreadable list falls back to the main project');
+  const reg = path.join(root, 'projects.json'), kept = () => fs.readdirSync(root).filter(n => n.startsWith('projects.json.damaged-')).length;
+  fs.writeFileSync(reg, '\uFEFF' + fs.readFileSync(reg, 'utf8')); assert.equal(pr.list(root).find(p => p.id === 'second').name, 'Third', 'a BOM is not damage');
+  fs.writeFileSync(reg, '{ not json'); pr.touch(root, 'main');
+  assert.deepEqual(pr.list(root).map(p => p.id).sort(), ['main', 'reactor-unit-1', 'reactor-unit-1-2', 'second'], 'a damaged list still holds every project folder after it is rewritten (#75)');
+  assert.equal(kept(), 1, 'the damaged file is kept'); pr.touch(root, 'main'); assert.equal(kept(), 1, 'a good file is not copied');
+  fs.rmSync(reg); assert.equal(pr.list(root).length, 4, 'a lost list is rebuilt from the folders');
   fs.writeFileSync(path.join(root, 'projects.json'), JSON.stringify({ projects: [{ id: 'x', name: 'X', dir: '../outside' }] }));
   assert.throws(() => pr.fileOf(root, pr.get(root, 'x')), /outside the data folder/, 'a project cannot point out of the data folder'); assert.equal(pr.list(root)[0].id, 'main', 'main is always listed');
   fs.rmSync(root, { recursive: true, force: true });
