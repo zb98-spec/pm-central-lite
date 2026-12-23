@@ -77,6 +77,7 @@ td input,td select{width:100%}
 .msx{margin-bottom:12px}.msb button.on{background:var(--k2);color:var(--onnavy)}
 .msxt{border-collapse:collapse;width:100%}.msxt th,.msxt td{border:1px solid var(--k8);padding:6px 8px;text-align:center;vertical-align:middle}.msxt th{background:var(--k31)}.msxt .l{text-align:left}.msxt .d{font-weight:600}.msxt .v{font-size:11px}
 .msxt .late{background:var(--k38);color:var(--k25)}.msxt .watch{background:var(--k39);color:var(--k40)}.msxt .ok,.msxt .done{background:var(--k15);color:var(--k16)}.msxt .none{color:var(--k10)}.msxt .proj>*{border-top:3px solid var(--k2)}
+#card[data-kind=ms]{width:min(1150px,95vw)}.msxt tr.msu th,.msxt tr.msu td{font-weight:400;font-size:11px}
 .mstable textarea{width:100%;min-width:220px;font:inherit;font-size:12px}
 .sheetwrap{overflow:auto;max-height:calc(100vh - 230px);border:1px solid var(--k29);background:var(--k4)}
 .sheet{border-collapse:separate;border-spacing:0;font-size:12px;table-layout:fixed}
@@ -412,7 +413,8 @@ function refreshChanges() {
 function track() {
   let j = snap(), changed = false;
   if (hist.last !== null && j !== hist.last) {
-    const prev = JSON.parse(hist.last)[0];
+    const [prev, prevMs, , prevPlan] = JSON.parse(hist.last);
+    syncMsRows(S, { milestones: prevMs, plan: prevPlan }, uid); // Level 2 milestone rows and the milestone list stay in step
     stampActuals(prev, S.systems, localDay()); // status -> actual dates
     stampChanged(prev, S.systems, new Date().toISOString());
     S.systems.forEach(applySchedule); // durations and links -> planned dates (after the stamps: a date that moves by the logic alone is not an update)
@@ -665,8 +667,9 @@ const showSelect = p => `<label>Show <select data-act="msf"><option value="" ${!
 // Milestone dropdown for the selected deliverable (a deliverable has one milestone)
 const tagBox = (p) => {
   const c = cur(p);
-  if (!c || c.t !== 'd' || !S.milestones.length) return '';
-  return `<label class="tags">Milestone <select data-tagsel><option value="">(none)</option>${S.milestones.map(m => `<option value="${m.id}" ${c.ms === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>`;
+  const list = c?.t === 'd' ? msFor(S, sysOf(p).id) : [];
+  if (!list.length) return '';
+  return `<label class="tags">Milestone <select data-tagsel><option value="">(none)</option>${list.map(m => `<option value="${m.id}" ${c.ms === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>`;
 };
 
 // WBS depth: "level N" shows WBS levels 1 to N (the elements at level N are folded). The stepper and Focus work on the tree and the diagram alike.
@@ -792,7 +795,7 @@ function sheetHTML(I, W, ds, p, s) {
   if (p.colw && p.colw.length === SHEET_W.length - 1) p.colw.splice(4, 0, 110); // widths saved before the P6 ID column existed
   const colw = i => (p.colw && p.colw[i]) || SHEET_W[i];
   const parents = sel => parentOpts(I, sel), byId = new Map(s.nodes.map(n => [n.id, n]));
-  const msOpts = sel => `<option value="">(none)</option>` + S.milestones.map(m => `<option value="${m.id}" ${m.id === sel ? "selected" : ""}>${esc(m.name)}</option>`).join("");
+  const msOpts = sel => `<option value="">(none)</option>` + msFor(S, s.id).map(m => `<option value="${m.id}" ${m.id === sel ? "selected" : ""}>${esc(m.name)}</option>`).join("");
   const stOpts = sel => DELIV_STATUSES.map(x => `<option ${x === (sel || "Not started") ? "selected" : ""}>${x}</option>`).join("");
   const seen = new Set(), p6dup = new Set(); for (const n of s.nodes) if (n.p6id) (seen.has(n.p6id) ? p6dup : seen).add(n.p6id); // a P6 ID typed on two deliverables is flagged red
   const ctx = { I, parents, msOpts, stOpts, s, byId, p6dup };
@@ -850,26 +853,65 @@ function dcard(n, I, s) {
 }
 // ---- Milestones by system: the same milestones for every system, each with its own date; the project meets one when the last system does ----
 const MSV = [['matrix', 'Matrix'], ['lane', 'Swimlane'], ['dots', 'Dot plot']];
+// The official (Level 2) forecast next to the target; a per-unit milestone has a row per unit
+function msOfficialHTML() {
+  if (!S.milestones.length) return '';
+  const R = msOfficial(S), cal = planCalendar(S.plan?.holidays), N = unitCount(S.plan), pv = previewMsLinks(S);
+  const todo = pv.links.length + pv.adds.reduce((c, x) => c + x.actIds.length, 0), name = id => esc(S.milestones.find(m => m.id === id)?.name);
+  const scope = m => esc(m.systemId ? S.systems.find(s => s.id === m.systemId)?.name : 'Project');
+  const gap = d => (d === null ? '—' : d > 0 ? `<span class="cpr">${d} working days late</span>` : d < 0 ? `${-d} working days ahead` : 'on target');
+  const rows = S.milestones.map(m => {
+    const o = R[m.id], note = [o.by ? `driven by ${name(o.by)}` : o.feeders.length ? `${o.feeders.length} feeding` : '', !o.rows.length && !o.feeders.length ? 'no Level 2 row' : '', o.missing ? `${o.missing} row(s) with no date` : ''].filter(Boolean).join(' · ');
+    const late = o.late ? `<div class="clash">⚠ Tagged deliverables finish later: ${schDate(o.tagged)}</div>` : '';
+    const units = m.perUnit && N > 1 ? Array.from({ length: N }, (_, i) => {
+      const t = m.targets ? m.targets[i + 1] : i + 1 === N ? m.target : '', d = o.units?.[i + 1];
+      return `<tr class="msu"><th class="l">${esc(unitName(S.plan, i + 1))}<td><td>${schDate(t)}<td>${schDate(d) || '—'}<td>${gap(t && d ? planDays(cal, t, d) : null)}</tr>`;
+    }).join('') : '';
+    return `<tr data-msrow="${m.id}"><th class="l">${esc(m.name)}<td>${scope(m)}${m.rollsInto ? ` → ${name(m.rollsInto)}` : ''}<td>${schDate(o.target) || '—'}<td>${schDate(o.date) || '—'}<div class="lv">${note}</div>${late}<td>${gap(o.days)}</tr>${units}`;
+  }).join('');
+  return `<p style="margin:0 0 4px"><b>Official forecast (Level 2)</b>${todo ? ` <button data-act="mslink">Link ${todo} Level 2 milestone row(s)…</button>` : ''}</p>
+    <table class="msxt" style="margin-bottom:12px"><tr><th class="l">Milestone<th>Applies to<th>Target<th>Level 2 forecast<th>Against target</tr>${rows}</table>`;
+}
+let msShown = ''; // the preview on screen: Save applies that one, or shows it again when the data moved meanwhile
+function openMsLinkCard() {
+  const pv = previewMsLinks(S), m = id => S.milestones.find(x => x.id === id);
+  msShown = JSON.stringify(pv);
+  $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">Link Level 2 milestone rows</h3><div style="max-height:60vh;overflow:auto">
+    ${pv.links.length ? `<p>Matched by name:</p><ul>${pv.links.map(l => `<li>${esc(l.name)} → ${esc(m(l.milestoneId).name)} (${esc(m(l.milestoneId).systemId ? S.systems.find(s => s.id === m(l.milestoneId).systemId)?.name : 'Project')})</li>`).join('')}</ul>` : ''}
+    ${pv.adds.length ? `<p>Added to the milestone list as new project milestones:</p><ul>${pv.adds.map(x => `<li>${esc(x.name)}${x.actIds.length > 1 ? ` (${x.actIds.length} rows)` : ''}</li>`).join('')}</ul>` : ''}</div>
+    <p class="lv">Save applies this. Cancel changes nothing.</p>`;
+  card.dataset.kind = 'mslink'; card.returnValue = ''; card.showModal();
+}
+function saveMsLinks() {
+  const pv = previewMsLinks(S);
+  if (JSON.stringify(pv) !== msShown) return openMsLinkCard();
+  Object.assign(S, applyMsLinks(S, pv, uid)); commit();
+}
+// Rows that repeat only because their milestone was per unit happen once again
+function unrepeatRows(msId) {
+  for (const a of plan().acts) if (a.kind === 'ms' && a.milestoneId === msId && a.repeat && !Object.keys(a.repeat).length) { const r = setRepeat(S.plan, a.id, null); if (!r.error) S.plan = r.plan; }
+}
 function msByHTML(p) {
   const R = msBySystem(S), v = MSV.some(x => x[0] === p.msv) ? p.msv : 'matrix', today = localDay();
   const head = `<div class="tb msb" style="border:0;padding:0 0 6px"><b>Milestones by system</b><button data-act="msedit">Edit milestones…</button><span>${MSV.map(([k, l]) => `<button data-act="msv" data-v="${k}" class="${v === k ? 'on' : ''}">${l}</button>`).join('')}</span><span class="lv">A system's date is the latest finish of its deliverables tagged with the milestone; the project's is the last system's.</span></div>`;
+  const official = msOfficialHTML();
   if (!R.ms.length || !R.rows.length) return `<div class="msx">${head}<p class="empty">Add milestones below and tag deliverables with them on the WBS tab.</p></div>`;
   const tone = c => (c.done ? 'done' : c.days === null ? '' : c.days > 7 ? 'late' : c.days > 0 ? 'watch' : 'ok'), col = c => (c.done ? '#177a37' : c.days === null ? '#3b5998' : c.days > 7 ? '#b42318' : c.days > 0 ? '#d97706' : '#3b5998');
   const vt = d => (d === null ? '' : d > 0 ? `${d} days late` : d < 0 ? `${-d} days to spare` : 'on target');
   const cell = (c, ps) => (c.n ? `<td class="${tone(c)}" title="${c.nDone} of ${c.n} deliverables complete"><div class="d">${c.done ? '✓ ' : ''}${c.forecast ? schDate(c.forecast) : 'no date'}</div><div class="v">${c.done ? 'met' : vt(c.days)}${ps ? ' · ' + esc(ps) : ''}</div><div class="v">${c.nDone}/${c.n} done</div></td>` : '<td class="none">—</td>');
   let body;
   if (v === 'matrix') {
-    body = `<table class="msxt"><tr><th class="l">System</th>${R.ms.map(m => `<th>${esc(m.name)}<div class="lv">${m.target ? 'target ' + schDate(m.target) : 'no target'}</div></th>`).join('')}</tr>
+    body = `<table class="msxt"><tr><th class="l">System</th>${R.ms.map(m => `<th>${esc(m.name)}<div class="lv">${msTarget(m) ? 'target ' + schDate(msTarget(m)) : 'no target'}</div></th>`).join('')}</tr>
       ${R.rows.map(r => `<tr><th class="l">${esc(r.sys.name)}</th>${r.cells.map(c => cell(c)).join('')}</tr>`).join('')}
       <tr class="proj"><th class="l">Project (last system)</th>${R.project.map(c => cell(c, c.by)).join('')}</tr></table>`;
   } else {
-    const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5), all = [...R.ms.map(m => m.target), ...R.rows.flatMap(r => r.cells.map(c => c.forecast)), today].filter(Boolean).sort();
+    const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5), all = [...R.ms.map(msTarget), ...R.rows.flatMap(r => r.cells.map(c => c.forecast)), today].filter(Boolean).sort();
     const t0 = addDays(all[0], -14), t1 = addDays(all.at(-1), 21), W = Math.max(700, Math.floor((main.clientWidth || 1200) / cols()) - 60), L = v === 'lane' ? 110 : 200, X = d => L + days(t0, d) / Math.max(days(t0, t1), 1) * (W - L - 40);
     let g = '', H, head2 = '';
     const axis = (y0, y1) => { let s = ''; for (let d = t0.slice(0, 8) + '01'; d < t1; d = addDays(d, 32).slice(0, 8) + '01') s += `<line x1="${X(d)}" x2="${X(d)}" y1="${y0}" y2="${y1}" stroke="#d5d9e2" stroke-opacity=".6"/><text x="${X(d) + 3}" y="${y0 - 4}" font-size="10" fill="currentColor" opacity=".6">${new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' })}</text>`; return s; };
     if (v === 'lane') {
       H = 50 + (R.rows.length + 1) * 38 + 30; g = axis(30, H - 24);
-      R.ms.forEach(m => { if (m.target) g += `<line x1="${X(m.target)}" x2="${X(m.target)}" y1="34" y2="${H - 24}" stroke="currentColor" stroke-dasharray="4 3" opacity=".7"/><text x="${X(m.target) - 12}" y="${H - 8}" font-size="10" font-weight="700" fill="currentColor">${esc(clip(m.name, 12))}</text>`; });
+      R.ms.forEach(m => { const t = msTarget(m); if (t) g += `<line x1="${X(t)}" x2="${X(t)}" y1="34" y2="${H - 24}" stroke="currentColor" stroke-dasharray="4 3" opacity=".7"/><text x="${X(t) - 12}" y="${H - 8}" font-size="10" font-weight="700" fill="currentColor">${esc(clip(m.name, 12))}</text>`; });
       if (today >= t0 && today < t1) g += `<line x1="${X(today)}" x2="${X(today)}" y1="34" y2="${H - 24}" stroke="#e11d48" stroke-width="1.5"><title>Today</title></line>`;
       const lane = (name, cells, y, strong, ps) => { g += `<text x="6" y="${y + 4}" font-size="11" font-weight="${strong ? 700 : 600}" fill="currentColor">${esc(clip(name, 16))}</text><line x1="${L}" x2="${W - 20}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity="${strong ? .8 : .25}" stroke-width="${strong ? 2 : 1}"/>`;
         cells.forEach((c, j) => { if (c.forecast) g += strong ? `<rect x="${X(c.forecast) - 7}" y="${y - 7}" width="14" height="14" fill="${col(c)}"><title>Project · ${esc(R.ms[j].name)} · ${schDate(c.forecast)} · ${esc(c.by)}</title></rect>` : `<path d="M${X(c.forecast)} ${y - 8}l7 8l-7 8l-7-8z" fill="${col(c)}"><title>${esc(name)} · ${esc(R.ms[j].name)} · ${schDate(c.forecast)} · ${c.done ? 'met' : vt(c.days)}</title></path>`; }); };
@@ -877,16 +919,16 @@ function msByHTML(p) {
     } else {
       const RH = 62, pal = ['#3b5998', '#7f9bd1', '#d97706', '#8a5cf6', '#0d9488', '#be185d'];
       H = R.ms.length * RH + 50; g = axis(24, H);
-      R.ms.forEach((m, j) => { const y = 44 + j * RH, pj = R.project[j]; g += `<text x="6" y="${y + 4}" font-size="11" font-weight="600" fill="currentColor">${esc(clip(m.name, 26))}</text><text x="6" y="${y + 18}" font-size="10" fill="currentColor" opacity=".6">${m.target ? 'target ' + schDate(m.target) : 'no target'}</text><line x1="${L}" x2="${W - 20}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".2"/>`;
-        if (m.target) g += `<line x1="${X(m.target)}" x2="${X(m.target)}" y1="${y - 14}" y2="${y + 14}" stroke="currentColor" stroke-width="2"/>`;
-        if (m.target && pj.forecast) g += `<line x1="${X(m.target)}" x2="${X(pj.forecast)}" y1="${y}" y2="${y}" stroke="${pj.days > 0 ? '#b42318' : '#177a37'}" stroke-width="3"/>`;
+      R.ms.forEach((m, j) => { const y = 44 + j * RH, pj = R.project[j], t = msTarget(m); g += `<text x="6" y="${y + 4}" font-size="11" font-weight="600" fill="currentColor">${esc(clip(m.name, 26))}</text><text x="6" y="${y + 18}" font-size="10" fill="currentColor" opacity=".6">${t ? 'target ' + schDate(t) : 'no target'}</text><line x1="${L}" x2="${W - 20}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".2"/>`;
+        if (t) g += `<line x1="${X(t)}" x2="${X(t)}" y1="${y - 14}" y2="${y + 14}" stroke="currentColor" stroke-width="2"/>`;
+        if (t && pj.forecast) g += `<line x1="${X(t)}" x2="${X(pj.forecast)}" y1="${y}" y2="${y}" stroke="${pj.days > 0 ? '#b42318' : '#177a37'}" stroke-width="3"/>`;
         R.rows.forEach((r, i) => { const c = r.cells[j]; if (c.forecast) g += `<circle cx="${X(c.forecast)}" cy="${y + (i - (R.rows.length - 1) / 2) * 5}" r="5" fill="${pal[i % pal.length]}"><title>${esc(r.sys.name)} · ${schDate(c.forecast)}</title></circle>`; });
         if (pj.forecast) g += `<text x="${X(pj.forecast) + 10}" y="${y + 4}" font-size="11" font-weight="700" fill="currentColor">${schDate(pj.forecast)}${pj.by ? ' · ' + esc(pj.by) : ''}</text>`; });
       head2 = `<div class="lv">${R.rows.map((r, i) => `<span style="color:${pal[i % pal.length]}">● ${esc(r.sys.name)}</span>`).join(' &nbsp; ')}</div>`;
     }
     body = (v === 'dots' ? head2 : '<div class="lv">Dashed lines are targets; diamonds are systems, the square is the project (green met, blue on time, amber late by up to 7 days, red later).</div>') + `<svg width="${W}" height="${H}" style="color:inherit">${g}</svg>`;
   }
-  return `<div class="msx">${head}${body}</div>`;
+  return `<div class="msx">${head}${official}${body}</div>`;
 }
 function msHTML(p = {}) {
   return `<div class="pb">${msByHTML(p)}<p class="empty">Tag deliverables on the WBS tab: select a deliverable, then pick its milestone. Tags are not part of baseline diffs.</p></div>`;
@@ -894,9 +936,19 @@ function msHTML(p = {}) {
 const count = m => S.systems.reduce((c, s) => c + s.nodes.filter(n => n.t === 'd' && n.ms === m.id).length, 0);
 const field = (m, k) => `<textarea rows="2" data-ms-field="${k}" data-ms-id="${m.id}" placeholder="${k === 'goal' ? 'What success looks like' : 'What this milestone covers'}">${esc(m[k])}</textarea>`;
 const fcast = m => { const f = msForecast(S, m); return f.forecast ? `${esc(f.forecast)}${f.days != null ? ` <span class="${f.late ? 'cpr' : 'lv'}" style="margin:0">${f.late ? f.days + ' days late' : -f.days + ' days to spare'}</span>` : ''}` : '<span class="lv" style="margin:0">no planned finish yet</span>'; };
-const msEditHTML = () => `<h3 style="margin:0 0 8px">Edit milestones</h3><div style="max-height:60vh;overflow:auto"><table class="mstable"><tr><th>Milestone<th>Description<th>Goal<th>Target date<th>Forecast<th>Deliverables tagged<th></tr>
-    ${S.milestones.map(m => `<tr><td><input data-ms-name="${m.id}" value="${esc(m.name)}"><td>${field(m, 'description')}<td>${field(m, 'goal')}<td><input type="date" data-ms-target="${m.id}" value="${esc(m.target)}"><td>${fcast(m)}<td>${count(m)}<td><button data-act="delms" data-id="${m.id}">Delete</button></tr>`).join('')}
-    <tr><td><input class="newms" placeholder="New milestone name"><td><textarea class="newmsdesc" rows="2" placeholder="Description"></textarea><td><textarea class="newmsgoal" rows="2" placeholder="Goal"></textarea><td><td><td><td><button data-act="addms">Add milestone</button></tr></table></div>`;
+// Who a milestone belongs to, what a system milestone rolls into, and whether every unit has its own date
+const scopeCell = m => `<select data-ms-scope="${m.id}" title="Applies to"><option value="">Project (all systems)</option>${S.systems.map(s => `<option value="${s.id}" ${m.systemId === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
+  ${m.systemId ? `<label>Rolls into <select data-ms-roll="${m.id}"><option value="">(none)</option>${S.milestones.filter(x => !x.systemId).map(x => `<option value="${x.id}" ${m.rollsInto === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
+  <label><input type="checkbox" style="width:auto" data-ms-per="${m.id}" ${m.perUnit ? 'checked' : ''}> Per unit</label>`;
+const targetCell = m => {
+  const N = unitCount(S.plan);
+  if (!m.perUnit || N < 2) return `<input type="date" data-ms-target="${m.id}" value="${esc(msTarget(m))}">`;
+  return `<details ${m.targets ? 'open' : ''}><summary>Unit targets (full plant = latest)</summary>${Array.from({ length: N }, (_, i) => `<label>${esc(unitName(S.plan, i + 1))}<input type="date" data-ms-unit="${m.id}" data-n="${i + 1}" value="${esc(m.targets ? m.targets[i + 1] : i + 1 === N ? m.target : '')}"></label>`).join('')}
+    <label>Days apart<input type="number" step="1" class="msgap"></label><button type="button" data-act="msfill" data-id="${m.id}">Fill from unit 1</button></details>`;
+};
+const msEditHTML = () => `<h3 style="margin:0 0 8px">Edit milestones</h3><div style="max-height:60vh;overflow:auto"><table class="mstable"><tr><th>Milestone<th>Applies to<th>Description<th>Goal<th>Target date<th>Forecast<th>Deliverables tagged<th></tr>
+    ${S.milestones.map(m => `<tr><td><input data-ms-name="${m.id}" value="${esc(m.name)}"><td>${scopeCell(m)}<td>${field(m, 'description')}<td>${field(m, 'goal')}<td>${targetCell(m)}<td>${fcast(m)}<td>${count(m)}<td><button data-act="delms" data-id="${m.id}">Delete</button></tr>`).join('')}
+    <tr><td><input class="newms" placeholder="New milestone name"><td><td><textarea class="newmsdesc" rows="2" placeholder="Description"></textarea><td><textarea class="newmsgoal" rows="2" placeholder="Goal"></textarea><td><td><td><td><button data-act="addms">Add milestone</button></tr></table></div>`;
 function openMsCard() { $('#cardbody').innerHTML = msEditHTML(); card.dataset.kind = 'ms'; card.returnValue = ''; card.showModal(); }
 const msRefresh = () => { if (card.open && card.dataset.kind === 'ms') setTimeout(() => { $('#cardbody').innerHTML = msEditHTML(); }); };
 
@@ -1144,7 +1196,7 @@ function cpHTML(p, s) {
   const I = info(s.nodes), D = dfs(I).filter(n => n.t === 'd'), sc = schedule(s), links = s.cp?.links || [];
   if (p.cpsel && !D.some(n => n.id === p.cpsel)) p.cpsel = null;
   const byId = new Map(D.map(n => [n.id, n])), preOf = {}; for (const [f, t] of links) (preOf[t] ||= []).push(f); // predecessors by deliverable, built once (not a search per row)
-  const MS = S.milestones.filter(m => D.some(n => n.ms === m.id)).map(m => ({ m, ...msForecast(S, m) }));
+  const MS = S.milestones.filter(m => D.some(n => n.ms === m.id)).map(m => ({ m: { ...m, target: msTarget(m) }, ...msForecast(S, m) }));
   const msBox = MS.map(x => `<div class="cpm ${x.late ? 'late' : x.forecast && x.m.target ? 'ok' : ''}"><b>${esc(x.m.name)}</b>Target ${esc(x.m.target || '— (set it on the Milestones tab)')} · forecast ${esc(x.forecast || '—')}${x.days != null ? ` · ${x.late ? `<span class="cpr">${x.days} days late</span>` : `${-x.days} days to spare`}` : ''}</div>`).join('');
   const rows = D.filter(n => sc.ef[n.id]).sort((a, b) => (sc.es[a.id] < sc.es[b.id] ? -1 : sc.es[a.id] > sc.es[b.id] ? 1 : 0));
   const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
@@ -2195,7 +2247,7 @@ function statusHTML(S, today) {
   const items = ovItems(S, {}), from = addDays(today, -30), to = addDays(today, 30), P = { ...emptyPlan(), ...(S.plan || {}) };
   const day = d => (d ? schDate(d) : '—'), isDone = x => x.n.status === 'Complete';
   const table = (title, heads, rows, none) => `<h2>${title}</h2>${rows.length ? `<table><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : `<p>${none}</p>`}`;
-  const late = items.filter(x => isOverdue(x.n, today)), miles = [...(S.milestones || [])].sort((a, b) => (a.target || '9').localeCompare(b.target || '9')).map(m => ({ m, ...msForecast(S, m) }));
+  const late = items.filter(x => isOverdue(x.n, today)), miles = [...(S.milestones || [])].sort((a, b) => (msTarget(a) || '9').localeCompare(msTarget(b) || '9')).map(m => ({ m, ...msForecast(S, m) }));
   const sc = P.acts.length ? planSchedule(P) : null, cards = P.opps.filter(o => !o.archivedRev && !isClosed(o)).map(o => ({ o, d: decideInfo(P, o, sc || planSchedule(P), today).date }));
   const risks = cards.filter(c => c.o.kind === 'risk'), opps = cards.filter(c => c.o.kind !== 'risk');
   const due = ovCards(P, today), decisions = [...due.decisions, ...due.risks.filter(x => x.date < today), ...cards.filter(c => c.o.kind !== 'risk' && !c.d).map(c => ({ o: c.o, date: '' }))];
@@ -2223,7 +2275,7 @@ function statusHTML(S, today) {
   ${table('Behind the status date', ['Deliverable', 'System', 'Manager', 'Problem', 'Planned date'], behindItems(S, today).map(i => [esc(i.name), esc(i.where), esc(i.who || '—'), i.note, day(i.date)]), 'Nothing should have started or finished without being recorded.')}
   ${table('Changes to dates and scope, with reasons', ['Item', 'Where', 'Change', 'Reason'], keyChanges(S).map(c => { const r = g.reasons?.[c.key]; return [esc(c.name), esc(c.where), esc(c.what), r?.text ? esc(r.text) + (r.was === c.what ? '' : ' (written before the latest move)') : '<span class="late">No reason given</span>']; }), 'Nothing has moved since the baselines.')}
   <h2>Critical path (deliverables)</h2>${critical}
-  ${table('Milestones', ['Milestone', 'Target', 'Forecast', 'Variance'], miles.map(m => [esc(m.m.name), day(m.m.target), day(m.forecast), m.days === null ? '—' : m.late ? `<span class="late">${m.days} days late</span>` : 'On time']), 'No milestones.')}
+  ${table('Milestones', ['Milestone', 'Target', 'Forecast', 'Variance'], miles.map(m => [esc(m.m.name), day(msTarget(m.m)), day(m.forecast), m.days === null ? '—' : m.late ? `<span class="late">${m.days} days late</span>` : 'On time']), 'No milestones.')}
   ${table('Systems', ['System', 'Deliverables', ...STATUS_BUCKETS, 'Overdue', 'Changes since baseline'], S.systems.map(s => { const x = items.filter(i => i.s.id === s.id); return [esc(s.name), x.length, ...STATUS_BUCKETS.map(b => x.filter(i => statusOf(i.n) === b).length), x.filter(i => isOverdue(i.n, today)).length, s.baselines.length ? pendingOf(s).length : 'No baseline']; }), 'No systems.')}
   ${sc ? table(`Level 1 schedule (completion ${day(sc.finish)})`, ['Milestone', 'Date', 'Since last baseline'], majorMilestones(P, sc, P.baselines.at(-1)).map(m => [esc(m.name), day(m.date), m.dateChange === undefined ? '—' : m.dateChange ? `${Math.abs(m.dateChange)} working days ${m.dateChange > 0 ? 'later' : 'earlier'}` : 'No change']), 'No Level 1 milestones.') : ''}
   ${table('Completed in the last 30 days', ['Deliverable', 'System', 'Manager', 'Status', 'Finished'], items.filter(x => isDone(x) && x.n.actualFinish >= from).sort((a, b) => a.n.actualFinish.localeCompare(b.n.actualFinish)).map(x => [...deliv(x), day(x.n.actualFinish)]), 'None.')}
@@ -2382,7 +2434,7 @@ function openCard(p, n, s = sysOf(p)) {
     ? head + `<div class="cgrid">${name}<label>Control Account Manager (CAM)${pin(s, 'id="c_cam"', n.cam)}</label></div>` + notes + pdl(s)
     : head + (roleClash(n) ? '<p class="clash">Preparer, reviewer and approver should be three different people.</p>' : "") + pdl(s) + `<div class="cgrid">${name}${CARD_TEXT.map(([k, l]) => `<label>${l}${pin(s, `id="c_${k}"`, n[k])}</label>`).join("")}<label>P6 ID<input id="c_p6id" value="${esc(n.p6id)}" placeholder="P6 activity ID"></label><label>Duration (working days)<input type="number" min="1" step="1" id="c_dur" value="${esc(n.dur)}"></label>${CARD_DATES.map(([k, l]) => `<label>${l}<input type="date" id="c_${k}" value="${esc(n[k])}"${lockAttr(n, k)}></label>`).join("")}
       <label>Status<select id="c_status">${DELIV_STATUSES.map(x => `<option ${statusOf(n) === x ? "selected" : ""}>${x}</option>`).join("")}</select></label></div>
-      <label>Milestone<select id="cms"><option value="">(none)</option>${S.milestones.map(m => `<option value="${m.id}" ${n.ms === m.id ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></label>` + notes + (n.t === "d" ? `<p class="lv" style="margin:6px 0 0">Last updated: ${esc(fmtStamp(n.updated))}</p>` : "");
+      <label>Milestone<select id="cms"><option value="">(none)</option>${msFor(S, s.id).map(m => `<option value="${m.id}" ${n.ms === m.id ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></label>` + notes + (n.t === "d" ? `<p class="lv" style="margin:6px 0 0">Last updated: ${esc(fmtStamp(n.updated))}</p>` : "");
   card.dataset.kind = 'node'; card.dataset.sys = s.id; card.dataset.node = n.id;
   card.returnValue = ''; // a save from an earlier open must not make this Esc save too (#25)
   card.showModal(); $("#cname").select();
@@ -2397,7 +2449,7 @@ card.addEventListener("close", () => {
     document.documentElement?.classList.toggle('dark', setDark0); try { localStorage.setItem('pmclDark', setDark0 ? '1' : '0'); } catch {}
     return;
   }
-  if (card.returnValue === "save" || (card.dataset.kind === 'set' && card.returnValue === '')) ({ node: saveCard, hand: saveHandCard, act: saveActCard, drop: saveDropCard, hol: saveHolCard, set: saveSettings, ms: () => {}, opp: saveOppCard, pdf: savePdfCard }[card.dataset.kind] || saveCtCard)(); });
+  if (card.returnValue === "save" || (card.dataset.kind === 'set' && card.returnValue === '')) ({ node: saveCard, hand: saveHandCard, act: saveActCard, drop: saveDropCard, hol: saveHolCard, set: saveSettings, ms: () => {}, mslink: saveMsLinks, opp: saveOppCard, pdf: savePdfCard }[card.dataset.kind] || saveCtCard)(); });
 async function saveCard() {
   const s = S.systems.find(x => x.id === card.dataset.sys), n = s?.nodes.find(x => x.id === card.dataset.node);
   if (!n) return;
@@ -2421,6 +2473,8 @@ async function saveCard() {
   commit();
 }
 const ask = (msg, val) => new Promise(r => { $('#dl').textContent = msg; $('#di').value = val; dlg.returnValue = ''; dlg.onclose = () => r(dlg.returnValue === 'ok' ? $('#di').value.trim() : null); dlg.showModal(); $('#di').select(); });
+// A baseline may hold tags of a milestone since deleted or given to another system: they are dropped, or the save is refused
+const dropStrayTags = s => { const ok = new Set(msFor(S, s.id).map(m => m.id)); for (const n of s.nodes) if (n.ms && !ok.has(n.ms)) delete n.ms; };
 async function run(act, a) {
   const pe = a.closest('[data-pane]'), p = pe && S.panes[+pe.dataset.pane], id = a.dataset.id, s = p && sysOf(p);
   if (p) S.fp = +pe.dataset.pane;
@@ -2615,11 +2669,17 @@ async function run(act, a) {
     case 'delms': {
       const m = S.milestones.find(x => x.id === id);
       if (!m) return;
-      if (!confirm(`Delete milestone “${m.name}”? Deliverables keep their other tags; this tag is removed from all of them.`)) return;
-      S.milestones = S.milestones.filter(x => x !== m);
-      S.systems.forEach(x => x.nodes.forEach(n => { if (n.ms === m.id) delete n.ms; }));
+      if (!confirm(`Delete milestone “${m.name}”? Deliverables keep their other tags; this tag is removed from all of them. Level 2 rows stay, unlinked.`)) return;
+      unrepeatRows(m.id); dropMilestone(S, m.id);
       S.panes.forEach(q => { if (q.msf === m.id) q.msf = ''; });
       msRefresh(); break;
+    }
+    case 'mslink': return openMsLinkCard();
+    case 'msfill': {
+      const m = S.milestones.find(x => x.id === id), gap = a.closest('details').querySelector('.msgap').value, first = m?.targets?.[1];
+      if (!first || gap === '' || !Number.isInteger(+gap)) return alert('Enter the unit 1 target and the number of days between units first.');
+      m.targets = Object.fromEntries(Array.from({ length: unitCount(S.plan) }, (_, i) => [i + 1, addDays(first, i * +gap)]));
+      delete m.target; msRefresh(); break;
     }
     case 'newsys': {
       const nm = await ask('System name?', `System ${S.systems.length + 1}`);
@@ -2633,7 +2693,9 @@ async function run(act, a) {
     }
     case 'delsys':
       if (S.systems.length < 2) return alert('Keep at least one system.');
-      if (!confirm(`Delete system “${s.name}” and all its baselines?`)) return;
+      const own = systemMilestones(S, s.id).length;
+      if (!confirm(`Delete system “${s.name}” and all its baselines?${own ? ` Its ${own} milestone(s) become project milestones.` : ''}`)) return;
+      releaseMilestones(S, s.id);
       S.systems = S.systems.filter(x => x !== s); break;
     case 'snap': // approve: the pending changes become this baseline's changes, and the pending list is cleared
       s.baselines.push({ rev: s.baselines.length + 1, date: new Date().toISOString(), note: pe.querySelector('.note').value.trim(), nodes: JSON.parse(JSON.stringify(s.nodes)), changes: s.changes || [], ...extrasOf(s) });
@@ -2645,13 +2707,13 @@ async function run(act, a) {
       if (!b) return;
       if (await ask(`Revert “${s.name}” to baseline ${rev}? The working data is replaced with a copy of it. A backup is written first; Undo brings the data back. Baselines are kept. OK to continue?`, '') === null) return;
       try { await io.backupNow(exportText(S, new Date().toISOString())); } catch (e) { return alert('Backup failed, nothing was changed:\n' + e.message); }
-      restoreFrom(s, rev); p.sel = null; break;
+      restoreFrom(s, rev); dropStrayTags(s); p.sel = null; break;
     }
     case 'reject': { // back to the last baseline (undo brings the changes back)
       const last = s.baselines.at(-1), n = (s.changes || []).length;
       if (!last || !n) return;
       if (!confirm(`Reject ${n} pending change${n === 1 ? '' : 's'} in “${s.name}”? The data goes back to baseline ${last.rev}.`)) return;
-      s.nodes = JSON.parse(JSON.stringify(last.nodes)); delete s.contracts; delete s.cp; Object.assign(s, extrasOf(last)); break;
+      s.nodes = JSON.parse(JSON.stringify(last.nodes)); delete s.contracts; delete s.cp; Object.assign(s, extrasOf(last)); dropStrayTags(s); break;
     }
     default: return;
   }
@@ -2740,7 +2802,28 @@ document.addEventListener('change', e => {
     if (m) { if (v) m[t.dataset.msField] = v; else delete m[t.dataset.msField]; }
     return commit();
   }
-  if (t.dataset.msTarget !== undefined) { const m = S.milestones.find(x => x.id === t.dataset.msTarget); if (m) setOpt(m, 'target', t.value); return commit(); }
+  if (t.dataset.msTarget !== undefined) { const m = S.milestones.find(x => x.id === t.dataset.msTarget); if (m) { if (m.perUnit) delete m.targets; setOpt(m, 'target', t.value); } return commit(); }
+  const msId = t.dataset.msScope ?? t.dataset.msRoll ?? t.dataset.msPer ?? t.dataset.msUnit;
+  if (msId !== undefined) {
+    const m = S.milestones.find(x => x.id === msId);
+    if (!m) return;
+    if (t.dataset.msScope !== undefined) {
+      const tags = scopeStrays(S, m.id, t.value).length, fed = t.value ? S.milestones.filter(x => x.rollsInto === m.id).length : 0;
+      if ((tags || fed) && !confirm(`“${m.name}” becomes a system milestone.${tags ? ` Its tag is removed from ${tags} deliverable(s) in other systems.` : ''}${fed ? ` ${fed} milestone(s) no longer roll into it.` : ''} Continue?`)) return msRefresh(); // puts the list back
+      setMsScope(S, m.id, t.value); msRefresh();
+    } else if (t.dataset.msRoll !== undefined) setOpt(m, 'rollsInto', t.value);
+    else if (t.dataset.msPer !== undefined) {
+      if (t.checked) m.perUnit = '1';
+      else { setOpt(m, 'target', msTarget(m)); delete m.perUnit; unrepeatRows(m.id); }
+      msRefresh();
+    } else { // one unit's target; a single target typed before counts as the last unit's
+      const x = { ...(m.targets || (m.target ? { [unitCount(S.plan)]: m.target } : {})) };
+      setOpt(x, t.dataset.n, t.value);
+      if (Object.keys(x).length) m.targets = x; else delete m.targets;
+      delete m.target;
+    }
+    return commit();
+  }
   if (t.dataset.cpstart !== undefined) { const x = sysOf(p); x.cp = { ...(x.cp || {}) }; setOpt(x.cp, 'start', t.value); return commit(); }
   if (t.dataset.cpadd !== undefined) { // a predecessor typed or picked from the shared list ("1.2 Name", or just the code); loops and over-long chains are refused
     const v = t.value.trim(); t.value = ''; if (!v) return;

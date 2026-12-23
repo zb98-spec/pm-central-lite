@@ -1308,5 +1308,73 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert(!html.includes('undefined') && !html.includes('NaN'));
   });
 
+  // ---- Project and system milestones, and Level 2 rows ----
+  const change = (p, dataset, value, checked) => { p.fire('change', { target: { dataset, value, checked, tagName: 'INPUT', closest: () => null, classList: { contains: () => false } } }); };
+  const twoSys = async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.systems.push({ id: 's2', name: 'Other', nodes: [{ id: 'd9', p: '', t: 'd', name: 'X', ms: 'm1' }], baselines: [] }); resetHist()");
+    return p;
+  };
+  await run('system milestone: asks before removing tags; pickers offer only project and own milestones', async () => {
+    const p = await twoSys();
+    p.host.confirmAnswer = false;
+    change(p, { msScope: 'm1' }, 's1');
+    assert.equal(p.state().milestones[0].systemId, undefined, 'cancel changes nothing');
+    assert(p.host.confirms[0].includes('1 deliverable'));
+    p.host.confirmAnswer = true;
+    change(p, { msScope: 'm1' }, 's1');
+    assert.equal(p.state().milestones[0].systemId, 's1');
+    assert.equal(p.ev("S.systems[1].nodes[0].ms"), undefined);
+    assert(!p.ev("tagBox({ sys: 's2', sel: 'd9' })").includes('Design freeze'));
+    assert(p.ev("tagBox({ sys: 's1', sel: 'd1' })").includes('Design freeze'));
+    change(p, { msRoll: 'm1' }, 'm2');
+    assert.equal(p.state().milestones[0].rollsInto, 'm2');
+    assert.equal(p.ev('validate(S).join()'), '');
+    await p.ev(`run('delsys', {dataset:{}, closest:()=>({dataset:{pane:'0'}})})`);
+    assert.equal(p.state().systems.length, 1);
+    assert.equal(p.state().milestones[0].systemId, undefined, 'released to the project');
+    assert.equal(p.ev('validate(S).join()'), '');
+  });
+  await run('Level 2 rows: preview before linking; new and renamed rows stay in step; a deleted milestone stays deleted', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.plan = { ...emptyPlan(), acts: [{ id: 'r1', p: '', name: 'design freeze', kind: 'ms', start: '2027-02-01' }, { id: 'r2', p: '', name: 'Fuel load', kind: 'ms' }] }; resetHist()");
+    assert(p.ev('msByHTML(S.panes[0])').includes('Link 2 Level 2 milestone row(s)'));
+    p.ev('openMsLinkCard()');
+    assert(p.els['#cardbody'].innerHTML.includes('Fuel load') && p.state().plan.acts[0].milestoneId === undefined, 'shown, not applied');
+    p.ev('saveMsLinks()');
+    let s = p.state();
+    assert.equal(s.plan.acts[0].milestoneId, 'm1'); assert.equal(s.milestones.at(-1).name, 'Fuel load');
+    change(p, { msName: 'm1' }, 'Design locked');
+    assert.equal(p.state().plan.acts[0].name, 'Design locked');
+    p.ev("S.plan.acts[0].name = 'Freeze'; commit()");
+    assert.equal(p.state().milestones[0].name, 'Freeze');
+    p.ev("S.plan.acts.push({ id: 'r3', p: '', name: 'Turnover', kind: 'ms' }); commit()");
+    s = p.state();
+    assert.equal(s.milestones.at(-1).id, s.plan.acts[2].milestoneId);
+    const n = s.milestones.length;
+    await p.ev(`run('delms', ${A('m1')})`);
+    p.ev("S.plan.acts[0].start = '2027-02-02'; commit()");
+    assert.equal(p.state().milestones.length, n - 1, 'not re-created');
+    assert.equal(p.state().plan.acts[0].milestoneId, undefined);
+  });
+  await run('per unit milestone: unit targets, fill, repeating row with a diamond, forecast per unit', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.milestones[0].target = '2027-03-01'; S.plan = { ...emptyPlan(), units: { count: 3 }, acts: [{ id: 'r1', p: '', name: 'Design freeze', kind: 'ms', start: '2027-02-01', milestoneId: 'm1' }] }; resetHist()");
+    change(p, { msPer: 'm1' }, '', true);
+    assert.deepEqual(p.state().plan.acts[0].repeat, {});
+    assert(p.ev('msEditHTML()').includes('data-ms-unit="m1" data-n="3" value="2027-03-01"'));
+    change(p, { msUnit: 'm1', n: '1' }, '2027-02-01');
+    assert.deepEqual(p.state().milestones[0].targets, { 1: '2027-02-01', 3: '2027-03-01' });
+    await p.ev(`run('msfill', { dataset: { id: 'm1' }, closest: s => s === '[data-pane]' ? null : { querySelector: () => ({ value: '7' }) } })`);
+    assert.deepEqual(p.state().milestones[0].targets, { 1: '2027-02-01', 2: '2027-02-08', 3: '2027-02-15' });
+    assert.equal(p.ev('validate(S).join()'), '');
+    const h = p.ev('msByHTML(S.panes[0])');
+    assert(h.includes('Unit 3') && h.includes('10 working days ahead'), 'full plant against the last target');
+    assert(p.ev("ganttSVG(planRows(S.plan, {}), S.plan, planSchedule(S.plan), { t0: '2027-01-01', t1: '2027-04-01', px: 4 }).body").includes('l7 7l-7 7l-7-7z'));
+    change(p, { msPer: 'm1' }, '', false);
+    const s = p.state();
+    assert.equal(s.plan.acts[0].repeat, undefined); assert.equal(s.milestones[0].target, '2027-02-15');
+  });
+
   finish();
 })();

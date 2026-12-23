@@ -1711,6 +1711,17 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   assert.deepEqual(got.plan.acts.slice(1).map(a => a.milestoneId), ['a', 'p', 'new1', 'new2', 'new2', 'p']);
   assert.deepEqual(previewMsLinks({ ...x, ...got }), { links: [], adds: [] });
 
+  // after an edit: a renamed milestone or row renames the other; a new row joins the list; a row that lost its link does not
+  x = S();
+  x.plan.acts = [act('1', { name: 'Ready', milestoneId: 'p' }), act('2', { name: 'Gone' })];
+  const was = () => JSON.parse(JSON.stringify({ milestones: x.milestones, plan: x.plan }));
+  let w = was(); x.plan.acts[0].name = 'Ready 2'; x.plan.acts.push(act('3', { name: 'Fresh' }));
+  L.syncMsRows(x, w, () => 'f1');
+  assert.deepEqual([x.milestones[0].name, x.milestones.at(-1), x.plan.acts.map(a => a.milestoneId)], ['Ready 2', { id: 'f1', name: 'Fresh' }, ['p', undefined, 'f1']]);
+  w = was(); x.milestones[0].name = 'Ready 3'; x.milestones[0].perUnit = '1';
+  L.syncMsRows(x, w, () => 'f2');
+  assert.deepEqual([x.plan.acts[0].name, x.plan.acts[0].repeat], ['Ready 3', {}]);
+
   // the fields survive a data file and an export
   assert.deepEqual(L.readFile(L.writeFile(S())).milestones, ms());
   assert.deepEqual(L.readFile(L.exportText(S(), 'now')).milestones, ms());

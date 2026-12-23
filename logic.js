@@ -1850,6 +1850,28 @@ function applyMsLinks(S, preview, mkId) {
   for (const a of plan.acts) if (to.has(a.id)) a.milestoneId = to.get(a.id);
   return { milestones, plan };
 }
+// Keeps Level 2 milestone rows and the milestone list in step after an edit; was = {milestones, plan} before it. A renamed milestone
+// renames its rows and a renamed row its milestone; a new milestone row is linked by name or added to the list. A row that only lost
+// its link (its milestone was deleted) is left alone: previewMsLinks offers it. Rows of per-unit milestones repeat. Changes S.
+function syncMsRows(S, was, mkId) {
+  if (!S.plan?.acts?.length) return;
+  const before = new Map((was.plan?.acts || []).map(a => [a.id, a])), oldName = new Map((was.milestones || []).map(m => [m.id, m.name]));
+  const byId = new Map((S.milestones || []).map(m => [m.id, m])), fresh = new Set();
+  const renamed = new Set([...byId.values()].filter(m => oldName.has(m.id) && oldName.get(m.id) !== m.name).map(m => m.id));
+  for (const a of S.plan.acts) {
+    if (a.kind !== 'ms') continue;
+    const o = before.get(a.id), m = byId.get(a.milestoneId);
+    if (!a.milestoneId && o?.kind !== 'ms') fresh.add(a.id);
+    else if (m && o && o.milestoneId === m.id && o.name !== a.name && !renamed.has(m.id)) { m.name = a.name; renamed.add(m.id); }
+  }
+  for (const a of S.plan.acts) if (a.kind === 'ms' && renamed.has(a.milestoneId)) a.name = byId.get(a.milestoneId).name;
+  if (fresh.size) {
+    const p = previewMsLinks(S);
+    Object.assign(S, applyMsLinks(S, { links: p.links.filter(l => fresh.has(l.actId)), adds: p.adds.map(x => ({ ...x, actIds: x.actIds.filter(i => fresh.has(i)) })).filter(x => x.actIds.length) }, mkId));
+  }
+  const per = new Set((S.milestones || []).filter(m => m.perUnit).map(m => m.id));
+  if (S.plan.acts.some(a => a.kind === 'ms' && per.has(a.milestoneId) && !a.repeat)) S.plan = syncUnitRows(S.plan, S.milestones);
+}
 // The official forecast of every milestone, from the Level 2 dates in sc (a planSchedule result; instance ids are <actId>~<n>).
 // {msId: {date (full plant, '' = none), units?: {n: date} (per-unit milestones), rows: [actId], feeders: [msId], by: feeder msId that
 // drives the date or '', missing: linked rows with no date, target, days: working days after target (+ = late) or null,
@@ -1961,7 +1983,7 @@ function behindItems(S, date) {
 function keyChanges(S) {
   const out = [], P = { ...emptyPlan(), ...(S.plan || {}) }, prev = P.baselines.at(-1);
   if (prev && P.acts.length) for (const m of majorMilestones(P, planSchedule(P), prev)) if (m.dateChange) out.push({ key: 'pm:' + m.id, name: m.name, where: 'Level 1 milestone', what: `${prev.milestones.find(x => x.id === m.id).date} → ${m.date}` });
-  for (const m of S.milestones || []) { const f = msForecast(S, m); if (f.late) out.push({ key: 'ms:' + m.id, name: m.name, where: 'Milestone', what: `Forecast ${f.forecast}, target ${m.target}` }); }
+  for (const m of S.milestones || []) { const f = msForecast(S, m); if (f.late) out.push({ key: 'ms:' + m.id, name: m.name, where: 'Milestone', what: `Forecast ${f.forecast}, target ${msTarget(m)}` }); }
   for (const s of S.systems || []) {
     const last = s.baselines?.at(-1);
     if (!last) continue;
@@ -2028,7 +2050,7 @@ function monthlyItems(S, today) {
   for (const m of S.milestones || []) {
     const f = msForecast(S, m);
     const done = (S.systems || []).every(s => s.nodes.every(n => n.t !== 'd' || n.ms !== m.id || n.status === 'Complete')) && !!f.forecast;
-    if (!done && (f.late || (m.target && m.target <= addDays(today, 30)))) g.miles.push({ kind: 'ms', id: m.id, name: m.name, who: '', where: 'Milestone', date: m.target || '', note: f.late ? `Forecast ${f.forecast}, ${f.days} days after target` : `Target ${m.target}` });
+    if (!done && (f.late || (msTarget(m) && msTarget(m) <= addDays(today, 30)))) g.miles.push({ kind: 'ms', id: m.id, name: m.name, who: '', where: 'Milestone', date: msTarget(m), note: f.late ? `Forecast ${f.forecast}, ${f.days} days after target` : `Target ${msTarget(m)}` });
   }
   const P = { ...emptyPlan(), ...(S.plan || {}) };
   if (P.acts.length) {
@@ -2038,4 +2060,4 @@ function monthlyItems(S, today) {
   return grouped({ reports: 'Contract reports this month', miles: 'Milestones late or due in 30 days', bases: 'Changes since baseline' }, g);
 }
 const checkItems = (mode, S, today) => ({ daily: dailyItems, weekly: weeklyItems, monthly: monthlyItems }[mode])(S, today);
-if (typeof module !== 'undefined') module.exports = { unitCount, unitName, instName, rowOf, unitOf, setRepeat, setUnit, setUnits, unitDrops, syncUnitRows, expandUnits, dateLocked, applyDateEdit, duplicateNode, searchItems, MIGRATIONS, MAX_CHAIN, chainLen, chainProblem, linkProblem, statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan, flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom, msTarget, msFor, scopeStrays, setMsScope, systemMilestones, releaseMilestones, dropMilestone, previewMsLinks, applyMsLinks, msOfficial, planTops, linkActs, indentActs };
+if (typeof module !== 'undefined') module.exports = { unitCount, unitName, instName, rowOf, unitOf, setRepeat, setUnit, setUnits, unitDrops, syncUnitRows, expandUnits, dateLocked, applyDateEdit, duplicateNode, searchItems, MIGRATIONS, MAX_CHAIN, chainLen, chainProblem, linkProblem, statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan, flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom, msTarget, msFor, scopeStrays, setMsScope, systemMilestones, releaseMilestones, dropMilestone, previewMsLinks, applyMsLinks, msOfficial, syncMsRows, planTops, linkActs, indentActs };
