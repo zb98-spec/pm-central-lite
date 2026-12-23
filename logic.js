@@ -776,7 +776,7 @@ function msBySystem(S) {
   return { ms, rows, project };
 }
 
-// ---- Level 1 and 2 schedule (DEV_PLAN_2026-12-22): its own activities and ties, apart from the system WBS. ----
+// ---- Level 1 and 2 schedule: its own activities and ties, apart from the system WBS. ----
 // Working-day calendar, Mon-Fri less the holidays. Working days are numbered, so adding or comparing is arithmetic, not a day-by-day walk.
 // at(d) = number of the first working day on or after d; upTo(d) = of the last one on or before d; date(i) = the date of working day i.
 function planCalendar(holidays = []) {
@@ -1340,7 +1340,7 @@ function rejectPlan(plan) {
   return P;
 }
 
-// ---- Guide side bar (DEV_PLAN_2026-12-22_guide.md): the steps for building a project from scratch. Each step ticks itself from the data. ----
+// ---- Guide side bar: the steps for building a project from scratch. Each step ticks itself from the data. ----
 const guidePlural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 function guideSteps(S) {
   const P = S.plan || {}, acts = P.acts || [], systems = S.systems || [];
