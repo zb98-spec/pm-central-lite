@@ -1726,4 +1726,14 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   assert.deepEqual(L.readFile(L.writeFile(S())).milestones, ms());
   assert.deepEqual(L.readFile(L.exportText(S(), 'now')).milestones, ms());
 }
+{ // unit views: the rows of the by-unit and rolled-up lists, and the dates of the rows that only add others up
+  const L = require('./logic.js');
+  const P = { ...L.emptyPlan(), units: { count: 3 }, acts: [{ id: 'g', p: '', name: 'G', kind: 'bar' }, { id: 'a', p: 'g', name: 'A', kind: 'bar', start: '2027-01-04', dur: '5', repeat: { chain: { type: 'FS' } }, unit: { 2: { off: '1' } } }] };
+  const by = L.unitRows(P, { units: 'unit', uopen: { '~3': true } }), sc = L.spanDates(P, by, L.planSchedule(P));
+  assert.deepEqual(by.map(r => r.a.id), ['~1', 'g~1', 'a~1', '~3', 'g~3', 'a~3'], 'nothing happens once, and unit 2 is taken out');
+  assert.equal(by[2].a.start, undefined, 'a unit row carries no typed dates');
+  assert.deepEqual([sc.dates['~3'].start, sc.dates['g~3'].finish], ['2027-01-11', '2027-01-15']);
+  assert.deepEqual(L.unitRows(P, { uopen: { a: true } }).map(r => r.a.id), ['g', 'a', 'a~1', 'a~3']);
+  assert.deepEqual(L.unitRows(P, { units: 'unit', closed: { 'g~1': 1 } }).map(r => r.a.id), ['~1', 'g~1', '~3']);
+}
 console.log('all tests passed');

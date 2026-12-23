@@ -1271,6 +1271,68 @@ function planRows(plan, { lv1 = false, closed = {} } = {}) {
   walk('', 1);
   return out;
 }
+// planRows for a plan with units. o.units = 'unit' groups by unit: the rows that happen once ('~0'), then a section per unit ('~n')
+// holding the repeating rows of that unit. Otherwise rolled up: a repeating row opens into its units. A unit's row is a copy with the
+// instance id `<id>~<n>` and no typed dates. o.uopen = {key: bool} (sections and opened rows; only '~0' and '~1' start open), o.closed
+// as planRows (a group inside a section by its instance id). `of` on a row = the instances spanDates() adds up. .ties = the unit ties.
+function unitRows(plan, o = {}) {
+  const reps = unitCount(plan) > 1 ? repeatRoots(plan.acts || []) : new Map(), uopen = o.uopen || {};
+  if (!reps.size) return planRows(plan, o);
+  // rolled up with nothing opened needs no expanding, so a redraw costs what it did
+  if (o.units !== 'unit' && !Object.values(uopen).some(Boolean)) return planRows(plan, o).map(r => (r.kids || !reps.has(r.a.id) ? r : { ...r, open: false }));
+  const x = expandUnits(plan);
+  const all = planRows(plan), list = o.lv1 ? planRows(plan, { lv1: true }) : all, closed = o.closed || {};
+  const has = new Set([...x.rows.values()].flat()), units = Array.from({ length: unitCount(plan) }, (_, i) => i + 1);
+  const leaves = new Map(), once = new Set(); // row id -> repeating leaf rows at or under it; rows with something that happens once
+  for (let i = all.length - 1; i >= 0; i--) { // bottom up, so what is under a row is known before the row
+    const { a, kids } = all[i], mine = leaves.get(a.id) || leaves.set(a.id, []).get(a.id);
+    if (!kids) x.rows.has(a.id) ? mine.push(a.id) : once.add(a.id);
+    if (a.p) { (leaves.get(a.p) || leaves.set(a.p, []).get(a.p)).push(...mine); if (once.has(a.id)) once.add(a.p); }
+  }
+  const unit = (r, n, depth) => {
+    const { start, finish, dur, ...a } = r.a;
+    return { ...r, a: { ...a, id: `${a.id}~${n}`, level: levelOf(r.a, r.depth) }, depth };
+  };
+  const out = [];
+  if (o.units !== 'unit') {
+    for (const r of planRows(plan, o)) {
+      if (r.kids || !x.rows.has(r.a.id)) { out.push(r); continue; }
+      const open = !!uopen[r.a.id];
+      out.push({ ...r, open });
+      if (open) for (const n of units) if (has.has(`${r.a.id}~${n}`)) { const u = unit(r, n, r.depth + 1); u.a.name = unitName(plan, n); u.code = ''; out.push(u); }
+    }
+  } else for (const n of [0, ...units]) {
+    const inside = id => (n ? leaves.get(id).map(l => `${l}~${n}`).filter(i => has.has(i)) : []);
+    const mine = list.filter(r => (n ? inside(r.a.id).length : once.has(r.a.id)));
+    if (!mine.length) continue;
+    const key = `~${n}`, open = uopen[key] ?? n < 2;
+    out.push({ a: { id: key, name: n ? unitName(plan, n) : 'Once per plant', kind: 'bar', level: 1 }, depth: 1, code: '', kids: mine.length, open,
+      of: n ? mine.filter(r => !r.kids).map(r => `${r.a.id}~${n}`) : mine.filter(r => !r.kids && once.has(r.a.id)).map(r => r.a.id) });
+    if (!open) continue;
+    let hide = Infinity;
+    for (const r of mine) {
+      if (r.depth > hide) continue;
+      const row = n ? unit(r, n, r.depth + 1) : { ...r, depth: r.depth + 1 };
+      if (n && r.kids) row.of = inside(r.a.id);
+      hide = closed[row.a.id] ? r.depth : Infinity;
+      out.push(row);
+    }
+  }
+  out.ties = x.ties;
+  return out;
+}
+// A schedule result with the dates of the rows that only add others up (unit sections, and groups above a repeating row in them)
+function spanDates(plan, rows, sc) {
+  const list = rows.filter(r => r.of && !sc.dates[r.a.id]);
+  if (!list.length) return sc;
+  const cal = planCalendar(plan.holidays), dates = { ...sc.dates };
+  for (const r of list) {
+    let s = '', f = '';
+    for (const id of r.of) { const d = sc.dates[id]; if (!d) continue; if (!s || d.start < s) s = d.start; if (d.finish > f) f = d.finish; }
+    if (s) dates[r.a.id] = { start: s, finish: f, dur: Math.max(0, cal.upTo(f) - cal.at(s) + 1), summary: true };
+  }
+  return { ...sc, dates };
+}
 const planUnder = (plan, id) => { const I = info(plan.acts), out = [], w = x => (I.kids[x] || []).forEach(a => { out.push(a.id); w(a.id); }); w(id); return out; };
 const actName = a => a?.name || '(unnamed)';
 // A row that gets something under it loses what was typed on it; reports what, so the page can ask first
@@ -2060,4 +2122,4 @@ function monthlyItems(S, today) {
   return grouped({ reports: 'Contract reports this month', miles: 'Milestones late or due in 30 days', bases: 'Changes since baseline' }, g);
 }
 const checkItems = (mode, S, today) => ({ daily: dailyItems, weekly: weeklyItems, monthly: monthlyItems }[mode])(S, today);
-if (typeof module !== 'undefined') module.exports = { unitCount, unitName, instName, rowOf, unitOf, setRepeat, setUnit, setUnits, unitDrops, syncUnitRows, expandUnits, dateLocked, applyDateEdit, duplicateNode, searchItems, MIGRATIONS, MAX_CHAIN, chainLen, chainProblem, linkProblem, statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan, flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom, msTarget, msFor, scopeStrays, setMsScope, systemMilestones, releaseMilestones, dropMilestone, previewMsLinks, applyMsLinks, msOfficial, syncMsRows, planTops, linkActs, indentActs };
+if (typeof module !== 'undefined') module.exports = { unitRows, spanDates, unitCount, unitName, instName, rowOf, unitOf, setRepeat, setUnit, setUnits, unitDrops, syncUnitRows, expandUnits, dateLocked, applyDateEdit, duplicateNode, searchItems, MIGRATIONS, MAX_CHAIN, chainLen, chainProblem, linkProblem, statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan, flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom, msTarget, msFor, scopeStrays, setMsScope, systemMilestones, releaseMilestones, dropMilestone, previewMsLinks, applyMsLinks, msOfficial, syncMsRows, planTops, linkActs, indentActs };

@@ -1284,19 +1284,20 @@ function ganttSVG(rows, P, sc, o) {
     if (m === 1 || d === o.t0) months += `<text x="${x + 3}" y="13" font-size="11" font-weight="700" fill="#1f2a44">${d.slice(0, 4)}</text>`;
   }
   let body = '';
-  rows.forEach((r, i) => { if (o.sels?.includes(r.a.id)) body += `<rect x="0" y="${i * SCH_ROW}" width="${W}" height="${SCH_ROW}" fill="#dbe7ff"/>`; }); // the selected rows, across the chart
+  rows.forEach((r, i) => { if (o.sels?.includes(rowOf(r.a.id))) body += `<rect x="0" y="${i * SCH_ROW}" width="${W}" height="${SCH_ROW}" fill="#dbe7ff"/>`; }); // the selected rows, across the chart
   body += grid;
   rows.forEach((r, i) => {
     body += `<line x1="0" y1="${(i + 1) * SCH_ROW}" x2="${W}" y2="${(i + 1) * SCH_ROW}" stroke="#d3d8e1"/>`;
   });
   if (o.today && o.today >= o.t0 && o.today < o.t1) body += `<line x1="${X(o.today)}" y1="0" x2="${X(o.today)}" y2="${H}" stroke="#e11d48" stroke-width="1.5"><title>Today</title></line>`;
   const span = d => ({ x1: X(d.start), x2: X(d.finish) + (d.ms ? 0 : o.px) });
-  if (o.ties) for (const t of P.ties || []) {
+  if (o.ties) for (const t of rows.ties ? [...(P.ties || []), ...rows.ties.filter(t => unitOf(t.from) || unitOf(t.to))] : P.ties || []) {
     const a = sc.dates[t.from], b = sc.dates[t.to], ya = Y.get(t.from), yb = Y.get(t.to);
     if (!a || !b || ya === undefined || yb === undefined) continue;
     const x1 = t.type === 'SS' ? span(a).x1 : span(a).x2, x2 = t.type === 'FF' ? span(b).x2 : span(b).x1;
     const bend = t.type === 'SS' ? Math.min(x1, x2) - 7 : t.type === 'FF' ? Math.max(x1, x2) + 7 : x1 + 4;
-    body += `<path d="M${x1} ${ya}H${bend}V${yb}H${x2}" fill="none" stroke="${o.crit?.ties.has(t.id) ? '#b42318' : '#8a93a6'}" stroke-width="${o.crit?.ties.has(t.id) ? 2 : 1}" marker-end="url(#scha)"><title>${t.type}${t.lag ? (t.lag > 0 ? ' +' : ' ') + t.lag : ''}</title></path>`;
+    const red = o.crit?.ties.has(t.id) && o.crit.acts.has(t.from) && o.crit.acts.has(t.to);
+    body += `<path d="M${x1} ${ya}H${bend}V${yb}H${x2}" fill="none" stroke="${red ? '#b42318' : '#8a93a6'}" stroke-width="${red ? 2 : 1}" marker-end="url(#scha)"><title>${t.type}${t.lag ? (t.lag > 0 ? ' +' : ' ') + t.lag : ''}</title></path>`;
   }
   rows.forEach((r, i) => {
     const d = sc.dates[r.a.id], was = o.base?.dates[r.a.id], top = i * SCH_ROW;
@@ -1306,19 +1307,41 @@ function ganttSVG(rows, P, sc, o) {
       g += was.ms ? `<path d="M${b.x1} ${top + 6}l7 7l-7 7l-7-7z" fill="none" stroke="#667085" stroke-dasharray="2 2"/>`
         : `<rect x="${b.x1}" y="${top + 4}" width="${Math.max(b.x2 - b.x1, 3)}" height="18" rx="3" fill="#e4e7ec" fill-opacity=".55" stroke="#667085" stroke-dasharray="3 2"/>`;
     }
+    const m = o.marks?.get(r.a.id);
+    if (m) { // the milestone's target: an outline at its date
+      const x = X(m.target);
+      g += `<path class="tgt" d="M${x} ${top + 6}l7 7l-7 7l-7-7z" fill="none" stroke="#b45309" stroke-width="1.5"><title>Target ${schDate(m.target)}${m.date ? ` · official forecast ${schDate(m.date)}: ${offText(m.days)}` : ''}</title></path>`;
+    }
     if (d) {
       const b = span(d), w = Math.max(b.x2 - b.x1, 3);
       const hi = o.hi?.has(r.a.id), late = o.late?.has(r.a.id);
-      if (d.ms) g += `<path d="M${b.x1} ${top + 6}l7 7l-7 7l-7-7z" fill="${late || o.crit?.acts.has(r.a.id) ? '#b42318' : hi ? '#177a37' : '#1f2a44'}"/><text x="${b.x1 + 10}" y="${top + 17}" font-size="10" fill="#1f2430">${schDate(d.start)}</text>`;
+      if (d.ms) g += `<path d="M${b.x1} ${top + 6}l7 7l-7 7l-7-7z" fill="${late || o.crit?.acts.has(r.a.id) ? '#b42318' : hi ? '#177a37' : '#1f2a44'}"/><text x="${b.x1 + 10}" y="${top + 17}" font-size="10" fill="#1f2430">${schDate(d.start)}${m && m.days !== null ? ` <tspan font-weight="700" fill="${m.days > 0 ? '#b42318' : '#177a37'}">${m.days > 0 ? '+' : ''}${m.days}d</tspan>` : ''}</text>`;
       else if (d.summary) g += `<path d="M${b.x1} ${top + 8}h${w}v10l-5-4h${-(w - 10)}l-5 4z" fill="${late ? '#8f1c13' : o.crit?.acts.has(r.a.id) ? '#b42318' : hi ? '#0f5c28' : '#1f2a44'}"/>`;
       else g += `<rect x="${b.x1}" y="${top + 6}" width="${w}" height="14" rx="3" fill="${late || o.crit?.acts.has(r.a.id) ? '#b42318' : hi ? '#177a37' : levelOf(r.a, r.depth) === 1 ? '#3b5998' : '#7f9bd1'}"/>${w > 34 ? `<text x="${b.x1 + 5}" y="${top + 17}" font-size="10" fill="#fff">${d.dur}d</text>` : ''}`;
-      body += `<g data-act="schbar" data-id="${esc(r.a.id)}"><title>${esc(actName(r.a))}\n${schDate(d.start)}${d.ms ? '' : ` to ${schDate(d.finish)} · ${d.dur} working days`}</title>${g}</g>`;
+      body += `<g ${rowOf(r.a.id) ? `data-act="schbar" data-id="${esc(r.a.id)}"` : ''}><title>${esc(actName(r.a))}\n${schDate(d.start)}${d.ms ? '' : ` to ${schDate(d.finish)} · ${d.dur} working days`}</title>${g}</g>`;
     } else body += g;
-    if (LW) body += `<rect x="0" y="${top}" width="${LW - 2}" height="${SCH_ROW - 1}" fill="${o.late?.has(r.a.id) ? '#fdecea' : o.hi?.has(r.a.id) ? '#e6f4ea' : '#fff'}"/><text x="${4 + (r.depth - 1) * 12}" y="${top + 17}" font-size="11" font-weight="${r.kids ? 700 : 400}" fill="#1f2430">${esc(r.code + '  ' + clip(actName(r.a), 34 - r.depth * 2))}</text><text x="${LW - 128}" y="${top + 17}" font-size="10" fill="#475467">${d ? schDate(d.start) : ''}</text><text x="${LW - 64}" y="${top + 17}" font-size="10" fill="#475467">${d && !d.ms ? schDate(d.finish) : ''}</text>`;
+    if (LW) body += `<rect x="0" y="${top}" width="${LW - 2}" height="${SCH_ROW - 1}" fill="${o.late?.has(r.a.id) ? '#fdecea' : o.hi?.has(r.a.id) ? '#e6f4ea' : '#fff'}"/><text x="${4 + (r.depth - 1) * 12}" y="${top + 17}" font-size="11" font-weight="${r.kids ? 700 : 400}" fill="#1f2430">${esc(r.code + '  ' + clip(actName(r.a), 34 - r.depth * 2))}${o.reps?.has(r.a.id) ? ` ×${unitCount(P)}` : ''}</text><text x="${LW - 128}" y="${top + 17}" font-size="10" fill="#475467">${d ? schDate(d.start) : ''}</text><text x="${LW - 64}" y="${top + 17}" font-size="10" fill="#475467">${d && !d.ms ? schDate(d.finish) : ''}</text>`;
   });
   const defs = '<defs><marker id="scha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8a93a6"/></marker></defs>';
   return { head: months, body: defs + body, width: W, height: H };
 }
+// Level 2 milestone rows against their target: row id -> {target, date (official forecast), days (working days, + = late) | null}.
+// A unit's row takes that unit's target and forecast.
+function msMarks(P, sc, rows) {
+  const out = new Map(), ms = rows.filter(r => r.a.kind === 'ms' && r.a.milestoneId);
+  if (!ms.length || !S.milestones.some(m => msTarget(m))) return out;
+  const R = msOfficial({ ...S, plan: P }, sc), cal = planCalendar(P.holidays);
+  for (const r of ms) {
+    const m = S.milestones.find(x => x.id === r.a.milestoneId), o = R[m?.id], n = unitOf(r.a.id);
+    if (!o) continue;
+    const target = !n || !m.perUnit ? o.target : m.targets ? m.targets[n] : n === unitCount(P) ? m.target : '';
+    const date = !n ? o.date : o.units ? o.units[n] : sc.dates[r.a.id]?.finish;
+    if (target) out.set(r.a.id, { target, date: date || '', days: date ? planDays(cal, target, date) : null });
+  }
+  return out;
+}
+const offText = n => (n ? `${Math.abs(n)} working day${Math.abs(n) === 1 ? '' : 's'} ${n > 0 ? 'late' : 'ahead'}` : 'on target');
+const markSpan = marks => { const d = [...marks.values()].map(m => m.target).sort(); return { start: d[0], finish: d.at(-1) }; }; // so the chart reaches the targets
 // Editing in the row list: the open cell {pane, id, k: name|dur|start|finish, orig (what it showed), val?, bad?}
 let schEdit = null;
 const CELLS = ['name', 'dur', 'start', 'finish'];
@@ -1347,7 +1370,7 @@ function commitCell(next) {
     if (!error) S.plan = { ...P, acts: P.acts.map(x => (x === a ? na : x)) };
   }
   if (!error && next) {
-    const reps = repeated(plan()), cells = planRows(plan(), schOpts(p)).flatMap(r => CELLS.filter(k => !cellLocked(r.a, k, r.kids, tied(r.a.id), reps.has(r.a.id))).map(k => ({ pane: c.pane, id: r.a.id, k })));
+    const reps = repeated(plan()), cells = unitRows(plan(), schOpts(p)).filter(r => r.a.id === rowOf(r.a.id)).flatMap(r => CELLS.filter(k => !cellLocked(r.a, k, r.kids, tied(r.a.id), reps.has(r.a.id))).map(k => ({ pane: c.pane, id: r.a.id, k })));
     const to = cells[cells.findIndex(x => x.id === c.id && x.k === c.k) + next];
     if (to) { schEdit = to; p.act = to.id; }
   }
@@ -1359,7 +1382,7 @@ function ganttHTML(P, sc, rows, o) {
   const g = ganttSVG(rows, P, sc, o), tied = new Set((P.ties || []).map(t => t.to)), reps = repeated(P), units = unitCount(P);
   // one cell of a row: the editor when it is open, else the text, marked as editable and grey when worked out
   const cell = (r, k, text, value, calc, title = '') => {
-    const can = o.edit && !cellLocked(r.a, k, r.kids, tied.has(r.a.id), reps.has(r.a.id)), c = schEdit;
+    const can = o.edit && r.a.id === rowOf(r.a.id) && !cellLocked(r.a, k, r.kids, tied.has(r.a.id), reps.has(r.a.id)), c = schEdit;
     if (can && c && c.pane === o.pane && c.id === r.a.id && c.k === k) {
       c.orig ??= value;
       return `<input class="sed" data-sed="${k}" aria-label="${k === 'dur' ? 'Working days' : k}" type="${k === 'name' ? 'text' : k === 'dur' ? 'number' : 'date'}" ${k === 'dur' ? 'min="1" step="1"' : ''} value="${esc(c.val ?? value)}">`;
@@ -1367,9 +1390,9 @@ function ganttHTML(P, sc, rows, o) {
     return `<span ${can ? `data-cell="${k}"` : ''} class="${calc ? 'calc' : ''}" ${title ? `title="${esc(title)}"` : ''}>${text}</span>`;
   };
   const list = rows.map(r => {
-    const d = sc.dates[r.a.id], bad = sc.issues[r.a.id], was = o.base?.dates[r.a.id], gone = o.gone?.has(r.a.id), hi = o.hi?.has(r.a.id);
+    const d = sc.dates[r.a.id], bad = sc.issues[r.a.id], was = o.base?.dates[r.a.id], gone = o.gone?.has(rowOf(r.a.id)), hi = o.hi?.has(r.a.id);
     const moved = o.base && d && was ? planDays(o.cal, was.finish, d.finish) : 0;
-    const open = o.edit && schEdit?.pane === o.pane && schEdit.id === r.a.id;
+    const open = o.edit && schEdit?.pane === o.pane && schEdit.id === r.a.id, row = rowOf(r.a.id), own = row === r.a.id; // own: not a unit's row or section
     const day = (k, hide) => { const v = hide ? '' : (d ? d[k] : r.a[k]) || ''; return cell(r, k, schDate(v), v, v && !r.a[k], was && d && was[k] !== d[k] ? 'Was ' + schDate(was[k]) : ''); };
     const days = () => {
       const each = reps.has(r.a.id) && !r.kids; // a repeated row: the days of one unit (start and finish cover all of them)
@@ -1379,9 +1402,11 @@ function ganttHTML(P, sc, rows, o) {
     };
     const cells = o.compact ? `<span class="${moved < 0 ? 'good' : moved > 0 ? 'badc' : ''}" title="Working days the finish moves">${moved ? (moved > 0 ? '+' : '') + moved + 'd' : ''}</span>`
       : days() + day('start') + day('finish', r.a.kind === 'ms');
-    const n = o.sels?.indexOf(r.a.id) ?? -1;
-    return `<div class="schr ${r.kids ? 'sum' : ''} ${n >= 0 ? 'sel' : ''}" ${o.compact || gone ? '' : `data-act="schsel" data-id="${esc(r.a.id)}"`} ${o.drag && !gone && !open ? 'draggable="true"' : ''} style="${o.late?.has(r.a.id) ? 'background:#fdecea' : hi ? 'background:#e6f4ea' : ''}">
-      <span class="nm" style="padding-left:${(r.depth - 1) * (o.compact ? 9 : 14)}px" title="${esc(bad ? bad.msg : actName(r.a))}">${r.kids ? `<span class="chev" data-act="schtog" data-id="${esc(r.a.id)}">${o.closed?.[r.a.id] ? '▸' : '▾'}</span>` : '<span class="chev"></span>'}${n >= 0 && o.sels.length > 1 ? `<b class="ord">${n + 1}</b>` : ''}<span class="code">${r.code}</span>${reps.has(r.a.id) ? `<span class="rpt" title="Repeats per unit (${units} units)">×${units}</span>` : ''}${r.a.kind === 'ms' ? '◆ ' : ''}${gone ? `<s>${esc(actName(r.a))}</s> (removed)` : cell(r, 'name', esc(actName(r.a)), r.a.name || '', false)}${bad && !gone ? ` <span class="flag">⚠ ${esc(bad.msg)}</span>` : ''}</span>${cells}</div>`;
+    const n = o.sels?.indexOf(row) ?? -1;
+    const chev = r.open !== undefined ? `<span class="chev" data-act="schtog" data-id="${esc(r.a.id)}" data-u="${r.open ? 0 : 1}">${r.open ? '▾' : '▸'}</span>`
+      : r.kids ? `<span class="chev" data-act="schtog" data-id="${esc(r.a.id)}">${o.closed?.[r.a.id] ? '▸' : '▾'}</span>` : '<span class="chev"></span>';
+    return `<div class="schr ${r.kids ? 'sum' : ''} ${n >= 0 ? 'sel' : ''}" ${o.compact || gone || !row ? '' : `data-act="schsel" data-id="${esc(r.a.id)}"`} ${o.drag && own && !gone && !open ? 'draggable="true"' : ''} style="${o.late?.has(r.a.id) ? 'background:#fdecea' : hi ? 'background:#e6f4ea' : ''}">
+      <span class="nm" style="padding-left:${(r.depth - 1) * (o.compact ? 9 : 14)}px" title="${esc(bad ? bad.msg : actName(r.a))}">${chev}${n >= 0 && o.sels.length > 1 ? `<b class="ord">${n + 1}</b>` : ''}<span class="code">${r.code}</span>${reps.has(r.a.id) ? `<span class="rpt" title="Repeats per unit (${units} units)">×${units}</span>` : ''}${r.a.kind === 'ms' ? '◆ ' : ''}${gone ? `<s>${esc(actName(r.a))}</s> (removed)` : cell(r, 'name', esc(actName(r.a)), r.a.name || '', false)}${bad && !gone ? ` <span class="flag">⚠ ${esc(bad.msg)}</span>` : ''}</span>${cells}</div>`;
   }).join('');
   return `<div class="schw"><div class="schl"><div class="schh">${o.compact ? '<span>Activity</span><span>Moved</span>' : '<span>Activity</span><span>Days</span><span>Start</span><span>Finish</span>'}</div>${list}</div>
     <div class="schc"><svg class="hd" width="${g.width}" height="${SCH_HDR}">${g.head}</svg><svg width="${g.width}" height="${g.height}">${g.body}</svg></div></div>`;
@@ -1395,6 +1420,11 @@ function whatIf(base, baseSc, set) {
     const d = set.sc.dates[a.id], w = baseSc.dates[a.id];
     if (set.changed.has(a.id) || d?.start !== w?.start || d?.finish !== w?.finish) hi.add(a.id);
     if (d && (!w || d.finish > w.finish)) late.add(a.id);
+  }
+  for (const [id, d] of Object.entries(set.sc.dates)) if (unitOf(id)) { // the same, for each unit's row
+    const w = baseSc.dates[id];
+    if (set.changed.has(rowOf(id)) || d.start !== w?.start || d.finish !== w?.finish) hi.add(id);
+    if (!w || d.finish > w.finish) late.add(id);
   }
   return { view: { ...set.plan, acts }, hi, gone, late };
 }
@@ -1482,11 +1512,12 @@ function compareCol(p, key, P, sc, today) {
   const o = schOpts(p), ids = setsOf()[key], base = compareBase(P, o), baseSc = base === P ? sc : planSchedule(base);
   let set = setFor(P, ids, sc);
   if (base !== P) set = { ...set, gain: planGain(planCalendar(P.holidays), baseSc, set.sc, set.plan) }; // the figures are against what the chart shows
-  const w = whatIf(base, baseSc, set), rows = planRows(w.view, o), range = ganttRange([baseSc, set.sc], today);
+  const w = whatIf(base, baseSc, set), rows = unitRows(w.view, o), vsc = spanDates(w.view, rows, set.sc), was = spanDates(base, rows, baseSc);
+  const marks = msMarks(w.view, set.sc, rows), range = ganttRange([baseSc, set.sc, markSpan(marks)], today);
   const avail = (main.clientWidth || 1200) / cols() / 2 - 250, px = Math.max(1, Math.min(6, avail / ((Date.parse(range.t1) - Date.parse(range.t0)) / 864e5)));
   const chips = openOpps(P).filter(x => !isClosed(x)).map(x => `<button data-act="opptog" data-v="${key}" data-id="${esc(x.id)}" class="${x.kind === 'risk' ? 'risk ' : ''}${ids.includes(x.id) ? 'on' : ''}">${ids.includes(x.id) ? '☑' : '☐'} ${x.kind === 'risk' ? '⚠ ' : ''}${esc(x.name)}</button>`).join('');
   return `<div class="schcol" data-col="${key}"><div class="sum-box"><b>Set ${key.toUpperCase()}</b> ${setSummary(set, sc, base !== P)}<div class="opchk">${chips || 'No open cards'}</div></div>
-    <div class="schbody">${ganttHTML(w.view, set.sc, rows, { ...range, px, ties: !o.noties, today, closed: o.closed, base: baseSc, hi: w.hi, late: w.late, gone: w.gone, compact: true, cal: planCalendar(P.holidays) })}</div></div>`;
+    <div class="schbody">${ganttHTML(w.view, vsc, rows, { ...range, px, marks, ties: !o.noties, today, closed: o.closed, base: was, hi: w.hi, late: w.late, gone: w.gone, compact: true, cal: planCalendar(P.holidays) })}</div></div>`;
 }
 // ---- Schedule baseline control ----
 const PLAN_FIELDS = { residual: 'after-mitigation impact', realizeAs: 'impact applied when realized', actions: 'mitigating actions', likelihoodPct: 'likelihood', costLow: 'cost low', costHigh: 'cost high', p: 'parent row', dur: 'duration', start: 'start', finish: 'finish', kind: 'type', level: 'level', name: 'name', lag: 'lag', type: 'tie type', status: 'status', cost: 'cost', changes: 'schedule changes', risks: 'risks', archivedRev: 'moved to History', repeat: 'repeat per unit', unit: 'changes for single units', units: 'which unit', offset: 'unit offset', count: 'number of units', names: 'unit names' };
@@ -1504,6 +1535,18 @@ function cardRecord(o, d) {
     ${(o?.risks || []).map(r => `<br>• ${esc(r.desc || 'Risk')} ${r.likelihoodPct !== undefined ? `(${r.likelihoodPct}%, ${riskRating(r.likelihoodPct)})` : ''} ${r.mitigation ? '· ' + esc(r.mitigation) : ''}`).join('')}
     ${o?.applied ? `<br>Schedule: ${gainText(o.applied.gain.finish).toLowerCase()} when approved` : ''}</p></details>`}`;
 }
+// Each unit's finish against the last baseline, for the rows that repeat: only the ones that differ
+function unitBaseHTML(P, b) {
+  const base = compareBase(P, { vsBase: true });
+  if (unitCount(P) < 2 && unitCount(base) < 2) return '';
+  const sc = planSchedule(P), was = planSchedule(base), list = [], cal = planCalendar(P.holidays);
+  for (const id of new Set([...Object.keys(was.dates), ...Object.keys(sc.dates)])) {
+    const n = unitOf(id), a = n && (P.acts.find(x => x.id === rowOf(id)) || base.acts.find(x => x.id === rowOf(id))), x = was.dates[id]?.finish, y = sc.dates[id]?.finish;
+    if (a && x !== y && !P.acts.some(q => q.p === a.id)) list.push({ a, n, x, y });
+  }
+  list.sort((q, r) => q.n - r.n);
+  return `<details class="ubase"><summary><b>By unit against baseline ${b.rev}</b> · ${list.length} unit finish date(s) differ</summary>${list.length ? `<table><tr><th>Unit</th><th>Activity</th><th>Baseline finish</th><th>Now</th><th>Working days</th></tr>${list.slice(0, 300).map(e => `<tr><td>${esc(unitName(P, e.n))}</td><td>${esc(actName(e.a))}</td><td>${schDate(e.x) || '—'}</td><td>${schDate(e.y) || '—'}</td><td>${e.x && e.y ? signed(planDays(cal, e.x, e.y)) : '—'}</td></tr>`).join('')}</table>${list.length > 300 ? `<p class="lv">and ${list.length - 300} more</p>` : ''}` : ''}</details>`;
+}
 function schBaseHTML(p, P) {
   const last = P.baselines.at(-1), nb = P.baselines.length, L = planPending(P, new Date().toISOString());
   const hist = [...P.baselines].reverse().map(b => {
@@ -1515,7 +1558,7 @@ function schBaseHTML(p, P) {
       <h4>Changes</h4>${b.rev > 1 ? planChangeTable(b.changes) : '<p class="empty">First baseline, nothing to compare.</p>'}</details>`;
   }).join('');
   return `<div class="pb"><h3>Schedule: working revision ${nb + 1}</h3>
-    <p>${last ? `Pending changes since baseline ${last.rev}: ${L.length}` : 'No schedule baseline yet.'}</p>${last ? planChangeTable(L) : ''}
+    <p>${last ? `Pending changes since baseline ${last.rev}: ${L.length}` : 'No schedule baseline yet.'}</p>${last ? planChangeTable(L) + unitBaseHTML(P, last) : ''}
     <input class="note" placeholder="Note (optional)" size="30"> <button data-act="schsnap" ${P.acts.length ? '' : 'disabled'}>Approve as baseline ${nb + 1}</button> <button data-act="schreject" ${last && L.length ? '' : 'disabled'} title="Puts the schedule back to the last baseline">Reject all changes</button>
     <h3>History</h3>${hist || '<p class="empty">No baselines yet.</p>'}</div>`;
 }
@@ -1525,12 +1568,16 @@ function schHTML(p) {
   if (p.act && !P.acts.some(a => a.id === p.act)) p.act = null;
   const zo = zoomOpts(p), flags = Object.keys(sc.issues).filter(id => !id.includes('~')).length, pxOf = () => zoomOpts(p).pxv || SCH_PX.m;
   const btn = (act, v, label, on) => `<button data-act="${act}" data-v="${v}" class="${on ? 'on' : ''}">${label}</button>`;
+  const units = unitCount(P), lob = units > 1 && o.units === 'lob' && !cmp, shown = units > 1 && o.units === 'unit' ? 'unit' : lob ? 'lob' : 'roll';
+  const reps = repeated(P), msPick = P.acts.filter(a => a.kind === 'ms').flatMap(a => (reps.has(a.id)
+    ? [[a.id, `${actName(a)} (last unit)`], ...Array.from({ length: units }, (_, i) => [`${a.id}~${i + 1}`, `${actName(a)} (${unitName(P, i + 1)})`])] : [[a.id, actName(a)]]));
   let tools = `<div class="tb">${cmp ? (P.baselines.length ? `<span>Compare with ${btn('schvs', '', 'Working schedule', !o.vsBase)}${btn('schvs', '1', 'Official baseline', o.vsBase)}</span>` : '<span class="lv" style="margin:0">Grey: working schedule · green: what-if</span>')
       : `<button data-act="schadd" data-v="bar">+ Activity</button><button data-act="schadd" data-v="ms">+ Milestone</button>
     <button data-act="schedit" ${p.act ? '' : 'disabled'}>Edit</button><button data-act="schcopy" title="Copy the selected rows and the rows under them (Ctrl/Cmd+C)" ${p.act ? '' : 'disabled'}>Copy</button><button data-act="schpaste" title="Paste after the selected rows (Ctrl/Cmd+V)" ${schClip ? '' : 'disabled'}>Paste</button><button data-act="schin" title="Indent: put under the row above" ${p.act ? '' : 'disabled'}>→</button><button data-act="schout" title="Outdent" ${p.act ? '' : 'disabled'}>←</button><button data-act="schtie" title="Tie the selected rows finish-to-start, in the order picked (Ctrl+F2, or Cmd+L on Mac)" ${schSel(p).length > 1 ? '' : 'disabled'}>Link</button>`}
     <span>${btn('schlv', '1', 'Level 1', o.lv1)}${btn('schlv', '2', 'Level 1 + 2', !o.lv1)}</span>
+    ${units > 1 ? `<span title="How repeated rows are shown">${btn('schunits', 'roll', 'Rolled up', shown === 'roll')}${btn('schunits', 'unit', 'By unit', shown === 'unit')}${cmp ? '' : btn('schunits', 'lob', 'Line of balance', lob)}</span>` : ''}
     ${cmp ? '' : `<span title="Mouse wheel over the chart zooms too">${zo.pxv ? btn('schzoom', 'm', 'Reset zoom', false) : ''}</span>${S.panes[1] === p ? btn('schlink', '', 'Match zoom', o.linked).replace('<button', '<button title="Use the first view\'s zoom and move both views together"') : ''}`}
-    ${cmp ? '' : `<select data-sch="cpto" title="Highlight in red the rows and ties that decide this milestone's date">${[['', 'Critical path to…'], ...P.acts.filter(a => a.kind === 'ms').map(a => [a.id, a.name || '(unnamed)'])].map(([v, l]) => `<option value="${esc(v)}" ${v === (o.cpto || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><!--cp-->`}
+    ${cmp ? '' : `<select data-sch="cpto" title="Highlight in red the rows and ties that decide this milestone's date">${[['', 'Critical path to…'], ...msPick].map(([v, l]) => `<option value="${esc(v)}" ${v === (o.cpto || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><!--cp-->`}
     <button data-act="schties">${o.noties ? 'Show ties' : 'Hide ties'}</button>
     ${flags ? `<span class="clash" title="Rows marked ⚠ draw no bar">${flags} row(s) need attention</span>` : ''}
     <span class="fin">${sc.finish ? 'Completion: ' + schDate(sc.finish) : ''}</span></div>`;
@@ -1541,11 +1588,12 @@ function schHTML(p) {
   if (cmp) body = compareCol(p, 'a', P, sc, today) + compareCol(p, 'b', P, sc, today);
   else {
     const ids = setsOf()[key], set = setFor(P, ids, sc), w = whatIf(P, sc, set), on = set.on.length > 0;
-    const view = on ? w.view : P, vsc = on ? set.sc : sc, rows = planRows(view, o);
-    const rng = ganttRange(on ? [sc, vsc] : [sc], today), px = o.pxcur = pxOf(rng);
+    const view = on ? w.view : P, plain = on ? set.sc : sc, rows = unitRows(view, o), vsc = spanDates(view, rows, plain), marks = msMarks(view, plain, rows);
+    const rng = ganttRange([...(on ? [sc, plain] : [sc]), markSpan(marks)], today), px = o.pxcur = pxOf(rng);
     const crit = o.cpto && vsc.dates[o.cpto] ? criticalTo(view, vsc, o.cpto) : null;
-    if (crit) tools = tools.replace('<!--cp-->', `<span class="clash" style="background:#fdecea;color:#b42318" title="Red bars and ties">${[...crit.acts].filter(id => !id.includes('~')).length} rows, ${crit.days} working days from the first start to ${esc(actName(view.acts.find(a => a.id === o.cpto)))}</span>`);
-    const chart = P.acts.length ? ganttHTML(view, vsc, rows, { ...rng, px, crit, ties: !o.noties, today, sels: schSel(p), closed: o.closed, drag: !on, edit: !on, pane: S.panes.indexOf(p), ...(on ? { base: sc, hi: w.hi, late: w.late, gone: w.gone, cal: planCalendar(P.holidays) } : {}) })
+    if (crit) tools = tools.replace('<!--cp-->', `<span class="clash" style="background:#fdecea;color:#b42318" title="Red bars and ties">${[...crit.acts].filter(id => !id.includes('~')).length} rows, ${crit.days} working days from the first start to ${esc(instName(view, o.cpto))}</span>`);
+    const chart = lob ? `<div class="schlob" style="flex:1;min-width:0;overflow:auto">${lobHTML(view, plain, { width: Math.max(400, (main.clientWidth || 1200) / cols() - 270) })}</div>`
+      : P.acts.length ? ganttHTML(view, vsc, rows, { ...rng, px, marks, crit, ties: !o.noties, today, sels: schSel(p), closed: o.closed, drag: !on, edit: !on, pane: S.panes.indexOf(p), ...(on ? { base: spanDates(P, rows, sc), hi: w.hi, late: w.late, gone: w.gone, cal: planCalendar(P.holidays) } : {}) })
       : '<p class="empty">No schedule yet. Start with “+ Activity” for a plant or system, then add rows under it.</p>';
     const cards = risk => openOpps(P).filter(x => (x.kind === 'risk') === risk).map(x => cardHTML(P, x, sc, ids, today)).join('');
     const files = P.opps.some(x => x.decideSource === 'file') ? '<button data-act="oppfile" title="Load a newer P6 or Project file and update decide-by and expected-by dates">Reload dates file</button>' : '';
@@ -1885,9 +1933,9 @@ function pdfHTML(P, o, today) {
     ...['a', 'b'].filter(k => o[k]).map(k => { const set = oppSet(Q, sets[k], sc), w = whatIf(P, sc, set);
       return { key: k, title: `What-if Set ${k.toUpperCase()}`, plan: w.view, sc: set.sc, on: set.on, set, hi: w.hi, late: w.late, gone: w.gone }; })];
   const included = x => (x.key === 'base' ? 'No cards' : x.on.length ? x.on.map(q => (q.kind === 'risk' ? 'Risk: ' : '') + q.name).join(', ') : 'No cards switched on');
-  const head = (x, page) => `<div class="ph"><b>Level 1 and 2 schedule: ${esc(x ? x.title : 'Summary')}</b><span>Printed ${schDate(today)}${page ? ` · page ${page}` : ''}</span></div>
-    ${x ? `<div class="inc">Cards: ${esc(included(x))}</div>
-    <div class="leg"><i style="background:#3b5998"></i>Level 1<i style="background:#7f9bd1"></i>Level 2<i style="background:#1f2a44;height:5px"></i>Summary<b>◆</b>Milestone${o.ties ? '<b>→</b>Tie' : ''}<i style="background:#e11d48;width:2px"></i>Today${x.key === 'base' ? '' : '<i style="background:#177a37"></i>Changed<i style="background:#b42318"></i>Later<i class="dash"></i>Base'}</div>` : ''}`;
+  const head = (x, page, lob) => `<div class="ph"><b>Level 1 and 2 schedule: ${esc(x ? x.title : 'Summary')}</b><span>Printed ${schDate(today)}${page ? ` · page ${page}` : ''}</span></div>
+    ${x ? `<div class="inc">Cards: ${esc(included(x))}</div>`: ''}
+    ${x && !lob ? `<div class="leg"><i style="background:#3b5998"></i>Level 1<i style="background:#7f9bd1"></i>Level 2<i style="background:#1f2a44;height:5px"></i>Summary<b>◆</b>Milestone${o.ties ? '<b>→</b>Tie' : ''}<i style="background:#e11d48;width:2px"></i>Today${x.key === 'base' ? '' : '<i style="background:#177a37"></i>Changed<i style="background:#b42318"></i>Later<i class="dash"></i>Base'}</div>` : ''}`;
   // ---- summary ----
   const milestones = sc.dates ? planRows(P, {}).filter(r => r.a.kind === 'ms' && levelOf(r.a, r.depth) === 1 && sc.dates[r.a.id]) : [];
   const cells = fn => picks.map(x => `<td>${fn(x)}</td>`).join('');
@@ -1918,11 +1966,18 @@ function pdfHTML(P, o, today) {
     <tbody>${risks.map(r => { const d = decideInfo(P, r, sc, today); return `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.status)}</td><td>${esc(r.owner || '—')}</td><td>${pair(r, likeText)}</td><td>${pair(r, rangeText)}</td><td>${pair(r, later)}</td><td>${d.date ? schDate(d.date) : '—'}${d.flag === 'past' ? '<br>(passed)' : ''}</td><td>${(r.actions || []).map(m => `${m.done ? '☑' : '☐'} ${esc(m.desc || 'Action')}${!m.done && m.due ? ` (${schDate(m.due)})` : ''}`).join('<br>') || '—'}</td></tr>`; }).join('') || '<tr><td colspan="8">No risk cards.</td></tr>'}</tbody></table></div>`;
   // ---- schedule pages ----
   const perPage = Math.max(1, Math.floor((H - 62 - SCH_HDR - 6) / SCH_ROW)), LW = Math.min(440, Math.round(W * .4));
+  // the unit view on screen (o.units, o.uopen); rolled up marks a repeating row ×N
   const pages = picks.map(x => {
-    const rows = planRows(x.plan, { lv1: o.lv1 }), range = ganttRange(x.key === 'base' ? [x.sc] : [sc, x.sc], today);
+    if (o.units === 'lob' && unitCount(x.plan) > 1) {
+      const list = lobPages(x.plan, x.sc, { width: W });
+      return list.map((svg, i) => `<div class="page">${head(x, list.length > 1 ? `${i + 1} of ${list.length}` : '', true)}${svg}</div>`).join('') || `<div class="page">${head(x, '', true)}<p>No activities.</p></div>`;
+    }
+    const rows = unitRows(x.plan, { lv1: o.lv1, units: o.units, uopen: o.uopen }), xsc = spanDates(x.plan, rows, x.sc), was = x.key === 'base' ? null : spanDates(P, rows, sc);
+    const marks = msMarks(x.plan, x.sc, rows), range = ganttRange([...(x.key === 'base' ? [x.sc] : [sc, x.sc]), markSpan(marks)], today);
     const px = (W - LW) / ((Date.parse(range.t1) - Date.parse(range.t0)) / 864e5), out = [];
     for (let i = 0; i < rows.length; i += perPage) {
-      const g = ganttSVG(rows.slice(i, i + perPage), x.plan, x.sc, { ...range, px, labelW: LW, ties: o.ties, today, base: x.key === 'base' ? null : sc, hi: x.hi, late: x.late });
+      const part = rows.slice(i, i + perPage); part.ties = rows.ties;
+      const g = ganttSVG(part, x.plan, xsc, { ...range, px, labelW: LW, marks, reps: repeated(x.plan), ties: o.ties, today, base: was, hi: x.hi, late: x.late });
       out.push(`<div class="page">${head(x, rows.length > perPage ? `${i / perPage + 1} of ${Math.ceil(rows.length / perPage)}` : '')}
         <svg width="${W}" height="${SCH_HDR}" style="background:#eef1f6"><text x="4" y="22" font-size="11" font-weight="700">Activity</text><text x="${LW - 128}" y="22" font-size="11" font-weight="700">Start</text><text x="${LW - 64}" y="22" font-size="11" font-weight="700">Finish</text>${g.head}</svg>
         <svg width="${W}" height="${g.height}">${g.body}</svg></div>`);
@@ -1942,9 +1997,11 @@ function pdfHTML(P, o, today) {
     tr>th:first-child{width:150px;background:#eef1f6}thead th,tr:first-child th{background:#1f2a44;color:#fff}.op{margin-bottom:8px;break-inside:avoid}
   </style>${summary}${register}${pages}`;
 }
+let pdfUnits = {}; // the unit view of the pane the PDF was asked from
 function openPdfCard(p) {
   const P = { ...emptyPlan(), ...plan() }, o = schOpts(p), sets = setsOf();
   if (!P.acts.length) return alert('There is no schedule to export yet.');
+  pdfUnits = { units: o.units, uopen: o.uopen };
   const names = k => P.opps.filter(x => sets[k].includes(x.id)).map(x => x.name).join(', ') || 'nothing switched on';
   const chk = (id, label, on) => `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="${id}" style="width:auto;margin:0" ${on ? 'checked' : ''}>${esc(label)}</label>`;
   $('#cardbody').innerHTML = `<h3 style="margin:0 0 8px">Export PDF</h3>
@@ -1956,7 +2013,7 @@ function openPdfCard(p) {
   card.showModal();
 }
 async function savePdfCard() {
-  const o = { base: $('#pdfbase').checked, a: $('#pdfa').checked, b: $('#pdfb').checked, reg: $('#pdfreg').checked, mit: $('#pdfmit').checked, lv1: $('#pdflv').value === '1', paper: $('#pdfpaper').value || 'letter', ties: $('#pdfties').checked };
+  const o = { ...pdfUnits, base: $('#pdfbase').checked, a: $('#pdfa').checked, b: $('#pdfb').checked, reg: $('#pdfreg').checked, mit: $('#pdfmit').checked, lv1: $('#pdflv').value === '1', paper: $('#pdfpaper').value || 'letter', ties: $('#pdfties').checked };
   if (!o.base && !o.a && !o.b && !o.reg) { alert('Tick at least one thing to export.'); card.returnValue = ''; return card.showModal(); }
   const today = localDay();
   try { await io.exportPdf(`schedule-${today}.pdf`, pdfHTML({ ...emptyPlan(), ...plan() }, o, today), o.paper); }
@@ -2164,17 +2221,19 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
   if (deleteAct(sel)) { p.act = null; commit(); }
 });
+// Row ids in the order the pane lists them; by unit a row is listed once per open unit, and counts once
+const shownIds = p => [...new Set(unitRows(plan(), schOpts(p)).map(r => rowOf(r.a.id)).filter(Boolean))];
 // Selected rows of a pane, in the order picked. p.act is the current row; p.acts the whole selection, which counts only while it
 // holds p.act (so anything that just sets p.act selects one row). Rows hidden or gone are left out.
 function schSel(p) {
   if (!p?.act) return [];
-  const shown = new Set(planRows(plan(), schOpts(p)).map(r => r.a.id));
+  const shown = new Set(shownIds(p));
   return (p.acts?.includes(p.act) ? p.acts : [p.act]).filter(id => shown.has(id));
 }
 // A click on a row or bar: plain selects it, Ctrl/Cmd adds or removes it, Shift takes the range from the last plain or Ctrl/Cmd click
 function schClick(p, id, e = {}) {
   if (e.shiftKey && p.act) {
-    const ids = planRows(plan(), schOpts(p)).map(r => r.a.id), from = ids.indexOf(ids.includes(p.anchor) ? p.anchor : p.act), to = ids.indexOf(id);
+    const ids = shownIds(p), from = ids.indexOf(ids.includes(p.anchor) ? p.anchor : p.act), to = ids.indexOf(id);
     if (from >= 0 && to >= 0) {
       p.anchor = ids[from]; p.act = id;
       p.acts = from <= to ? ids.slice(from, to + 1) : ids.slice(to, from + 1).reverse();
@@ -2196,14 +2255,14 @@ document.addEventListener('keydown', e => {
   if (!p || ['cmp', 'base', 'ms'].includes(p.sch?.view)) return;
   if ((e.key === 'F2' && (e.ctrlKey || e.metaKey)) || (e.metaKey && e.key.toLowerCase() === 'l')) { e.preventDefault(); return schLink(p); }
   if (!/^Arrow(Up|Down)$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
-  const ids = planRows(plan(), schOpts(p)).map(r => r.a.id), i = ids.indexOf(p.act);
+  const ids = shownIds(p), i = ids.indexOf(p.act);
   if (!ids.length) return;
   e.preventDefault();
   const id = ids[i < 0 ? 0 : Math.max(0, Math.min(ids.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
   schClick(p, id, { shiftKey: e.shiftKey });
   if (detail?.act) detail = { act: id, pane: S.panes.indexOf(p) };
   commit();
-  main.querySelector(`[data-pane="${S.panes.indexOf(p)}"] .schr[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest' });
+  main.querySelector(`[data-pane="${S.panes.indexOf(p)}"] .schr[data-id="${id}"], [data-pane="${S.panes.indexOf(p)}"] .schr[data-id^="${id}~"]`)?.scrollIntoView({ block: 'nearest' });
 });
 // Editing a cell in the row list: Enter saves, Escape cancels, Tab goes to the next editable cell, a press anywhere else saves
 document.addEventListener('keydown', e => {
@@ -2219,7 +2278,7 @@ document.addEventListener('mousedown', e => { // before the click: saving redraw
   if (!schEdit || e.target.classList?.contains('sed')) return;
   const row = e.target.closest?.('[data-act="schsel"], [data-act="schbar"]'), pe = row?.closest('[data-pane]');
   if (!row) return; // any other target: saved on its click, so the redraw does not swallow the press
-  if (pe) { S.fp = +pe.dataset.pane; schClick(S.panes[S.fp], row.dataset.id, e); detailClick(row); }
+  if (pe) { S.fp = +pe.dataset.pane; schClick(S.panes[S.fp], rowOf(row.dataset.id), e); detailClick(row); }
   commitCell();
 });
 document.addEventListener('click', e => { if (schEdit && !e.target.classList?.contains('sed')) commitCell(); }, true); // before the click is acted on
@@ -2486,7 +2545,7 @@ function detailClick(a) { // true when the click was the bar's own button
   if (act === 'detedit') { const q = S.panes[S.fp || 0] || S.panes[0]; if (detail?.opp) openOppCard(detail.opp); else if (detail?.act) openActCard(detail.act); else { const s = S.systems.find(x => x.id === detail?.sys), n = s?.nodes.find(x => x.id === detail.id); if (n) openCard(q, n, s); } return true; }
   const kind = DET_ACTS[act]; if (!kind || !a.dataset.id || (act === 'sel' && S.tab !== 'wbs')) return false;
   const pe = a.closest('[data-pane]'), p = pe && S.panes[+pe.dataset.pane];
-  detail = kind === 'node' ? { sys: a.dataset.sys || (p && sysOf(p).id), id: a.dataset.id } : kind === 'act' ? { act: a.dataset.id, pane: +pe?.dataset.pane || 0, col: a.closest('[data-col]')?.dataset.col } : { opp: a.dataset.id };
+  detail = kind === 'node' ? { sys: a.dataset.sys || (p && sysOf(p).id), id: a.dataset.id } : kind === 'act' ? { act: rowOf(a.dataset.id), unit: unitOf(a.dataset.id), pane: +pe?.dataset.pane || 0, col: a.closest('[data-col]')?.dataset.col } : { opp: a.dataset.id };
   renderDetail(); return false; // the click still does what it did
 }
 const kv = (l, v) => (v === undefined || v === null || v === '' ? '' : `<dt>${l}</dt><dd>${v}</dd>`);
@@ -2511,16 +2570,17 @@ function nodeDetail(s, n) {
     ${n.note ? `<h4>Notes</h4><div style="white-space:pre-wrap">${esc(n.note)}</div>` : ''}</div>`;
 }
 // The Details bar shows a row as the pane it was clicked in draws it: with that pane's what-if set on, its dates, and the base ones where they differ
-function actDetail(id, pane, col) { // col: the Compare column that was clicked
+function actDetail(id, pane, col, unit) { // col: the Compare column that was clicked; unit: the unit's row that was
   const base = { ...emptyPlan(), ...plan() }, sc = planSchedule(base), p = S.panes[pane] || S.panes[0], o = p.sch || {};
   const key = o.view === 'cmp' ? col : !['base', 'ms'].includes(o.view) && (o.set || 'a'), set = key && setFor(base, setsOf()[key], sc), on = !!set && set.on.length > 0;
   const P = on ? set.plan : base, own = base.acts.find(x => x.id === id), a = P.acts.find(x => x.id === id) || own;
   if (!a) return '';
-  const removed = on && !P.acts.includes(a), d = (removed ? null : (on ? set.sc : sc).dates[id]) || {}, was = (on && sc.dates[id]) || {};
+  const inst = unit && (on ? set.sc : sc).dates[`${id}~${unit}`] ? `${id}~${unit}` : id; // that unit's dates; a group above the repeat has none of its own
+  const removed = on && !P.acts.includes(a), d = (removed ? null : (on ? set.sc : sc).dates[inst]) || {}, was = (on && sc.dates[inst]) || {};
   const sy = S.systems.find(x => x.id === a.systemId), pa = P.acts.find(x => x.id === a.p);
   const differs = k => on && own && String(was[k] ?? '') !== String(d[k] ?? ''), rpt = repeated(P).has(a.id), leaf = !P.acts.some(x => x.p === a.id);
   return `<div class="gh"><span>${esc(a.name)}</span><span>${own ? '<button data-act="detedit">Edit</button>' : ''} <button data-act="detclose" title="Close" aria-label="Close the details">×</button></span></div><div class="dbody">
-    <h4>${a.kind === 'ms' ? 'Milestone' : 'Schedule bar'}</h4>${dl2([kv('Part of', pa && esc(pa.name)), kv('System', sy && esc(sy.name)), kv('What-if', removed ? 'Removed by the set' : on && !own ? 'Added by the set' : ''), kv('Start', d.start && esc(d.start)), kv('Finish', d.finish && esc(d.finish)), kv('Duration', !d.ms && (d.dur || a.dur) ? esc(d.dur || a.dur) + ' working days' : ''),
+    <h4>${a.kind === 'ms' ? 'Milestone' : 'Schedule bar'}</h4>${dl2([kv('Part of', pa && esc(pa.name)), kv('Unit', inst !== id && esc(unitName(P, unit))), kv('System', sy && esc(sy.name)), kv('What-if', removed ? 'Removed by the set' : on && !own ? 'Added by the set' : ''), kv('Start', d.start && esc(d.start)), kv('Finish', d.finish && esc(d.finish)), kv('Duration', !d.ms && (d.dur || a.dur) ? esc(d.dur || a.dur) + ' working days' : ''),
       kv('Repeats', rpt ? `${unitCount(P)} units, ${a.repeat ? esc(ruleText(a.repeat)) : 'with its group'}` : ''), kv('Days per unit', rpt && leaf && a.kind !== 'ms' && a.dur ? esc(a.dur) : ''),
       kv('Base start', differs('start') ? esc(was.start || 'none') : ''), kv('Base finish', differs('finish') ? esc(was.finish || 'none') : ''), kv('Base duration', !was.ms && differs('dur') ? esc(was.dur ?? 'none') + ' working days' : ''), kv('Typed start', a.start && esc(a.start)), kv('Typed finish', a.finish && esc(a.finish)),
       kv('Ahead of it', P.ties.filter(t => t.to === a.id).map(t => esc(P.acts.find(x => x.id === t.from)?.name || '') + ` (${t.type}${t.lag ? ' ' + (t.lag > 0 ? '+' : '') + t.lag : ''})`).join('<br>')), kv('After it', P.ties.filter(t => t.from === a.id).map(t => esc(P.acts.find(x => x.id === t.to)?.name || '')).join('<br>'))])}</div>`;
@@ -2536,7 +2596,7 @@ function renderDetail() {
   const el = $('#detail'); if (!el) return;
   let html = '';
   if (detail?.opp) { const o = plan().opps.find(x => x.id === detail.opp); if (o) html = oppDetail(o); }
-  else if (detail?.act) html = actDetail(detail.act, detail.pane, detail.col);
+  else if (detail?.act) html = actDetail(detail.act, detail.pane, detail.col, detail.unit);
   else if (detail) { const s = S.systems.find(x => x.id === detail.sys), n = s?.nodes.find(x => x.id === detail.id); if (n) html = nodeDetail(s, n); }
   if (!html) detail = null; // what it showed is gone
   el.classList.toggle('closed', !html);
@@ -2676,13 +2736,14 @@ async function run(act, a) {
     case 'sum': p.nosum = !p.nosum; break;
     case 'band': p.bands ||= {}; p.bands[a.dataset.band] ? delete p.bands[a.dataset.band] : p.bands[a.dataset.band] = 1; break;
     case 'schadd': { const x = plan().acts.find(q => q.id === p.act); return openActCard(null, a.dataset.v, x?.p || ''); } // a new row goes beside the selected one
-    case 'schsel': schClick(p, id); break; // a click selects the row; a double-click opens its card (see the click handler)
-    case 'schbar': if (!plan().acts.some(x => x.id === id)) return; schClick(p, id); break; // a bar that only exists in a what-if has no row to select
+    case 'schsel': schClick(p, rowOf(id)); break; // a click selects the row; a double-click opens its card (see the click handler)
+    case 'schbar': if (!plan().acts.some(x => x.id === rowOf(id))) return; schClick(p, rowOf(id)); break; // a bar that only exists in a what-if has no row to select
     case 'schedit': return p.act && openActCard(p.act);
     case 'schcopy': return schCopy(p);
     case 'schpaste': return schPaste(p);
     case 'schtie': return schLink(p);
-    case 'schtog': { const c = schOpts(p).closed; c[id] ? delete c[id] : c[id] = 1; break; }
+    case 'schtog': { const q = schOpts(p), c = q.closed; if (a.dataset.u !== undefined) (q.uopen ||= {})[id] = a.dataset.u === '1'; else c[id] ? delete c[id] : c[id] = 1; break; }
+    case 'schunits': schOpts(p).units = a.dataset.v; break;
     case 'schlv': schOpts(p).lv1 = a.dataset.v === '1'; break;
     case 'schzoom': { const z = zoomOpts(p); z.zoom = a.dataset.v; delete z.pxv; break; }
     case 'schlink': schOpts(p).linked = !schOpts(p).linked; break;
@@ -2866,7 +2927,7 @@ document.addEventListener('click', e => { // the File menu closes after a pick o
     if (was.k) { schEdit = { ...was }; return render(); }
     render(); return openActCard(was.id);
   }
-  if (e.detail === 1 && a?.dataset.act === 'schsel' && plan().acts.some(x => x.id === a.dataset.id))
+  if (e.detail === 1 && a?.dataset.act === 'schsel' && plan().acts.some(x => x.id === rowOf(a.dataset.id)))
     firstCell = { pane: +a.closest('[data-pane]').dataset.pane, id: a.dataset.id, k: e.target.closest('[data-cell]')?.dataset.cell };
   if (!a || /^(SELECT|INPUT)$/.test(a.tagName) || e.target.tagName === 'INPUT') return;
   if (detailClick(a)) return;
@@ -2885,9 +2946,9 @@ document.addEventListener('click', e => { // the File menu closes after a pick o
     return;
   }
   if ((a.dataset.act === 'schsel' || a.dataset.act === 'schbar') && (e.ctrlKey || e.metaKey || e.shiftKey)) { // adding to the selection
-    if (!plan().acts.some(x => x.id === a.dataset.id)) return;
+    if (!plan().acts.some(x => x.id === rowOf(a.dataset.id))) return;
     S.fp = +a.closest('[data-pane]').dataset.pane; // the keys act on this view
-    schClick(S.panes[S.fp], a.dataset.id, e);
+    schClick(S.panes[S.fp], rowOf(a.dataset.id), e);
     return commit();
   }
   if (a.dataset.act === 'oppcard') { // a Schedule card: one click switches it on or off (after a moment), a double-click opens it and switches nothing
@@ -2902,11 +2963,11 @@ document.addEventListener('click', e => { // the File menu closes after a pick o
     if (n) { p[a.dataset.act] = n.id; render(); return openCard(p, n, x); }
     return;
   }
-  if (e.detail === 2 && (a.dataset.act === 'schsel' || a.dataset.act === 'schbar') && plan().acts.some(x => x.id === a.dataset.id)) { // a Schedule row or bar: double-click opens its card
+  if (e.detail === 2 && (a.dataset.act === 'schsel' || a.dataset.act === 'schbar') && plan().acts.some(x => x.id === rowOf(a.dataset.id))) { // a Schedule row or bar: double-click opens its card
     const i = +a.closest('[data-pane]').dataset.pane, p = S.panes[i], k = e.target.closest?.('[data-cell]')?.dataset.cell;
-    p.act = a.dataset.id;
-    if (k) { schEdit = { pane: i, id: a.dataset.id, k }; return render(); } // on an editable cell: edit it in the row
-    render(); return openActCard(a.dataset.id);
+    p.act = rowOf(a.dataset.id);
+    if (k) { schEdit = { pane: i, id: p.act, k }; return render(); } // on an editable cell: edit it in the row
+    render(); return openActCard(p.act);
   }
   run(a.dataset.act, a);
 });

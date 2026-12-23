@@ -1419,5 +1419,42 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.deepEqual(JSON.parse(p.ev(`JSON.stringify(readChange('dur'))`)), { op: 'dur', act: 'a', dur: '9', units: [2] });
   });
 
+  await run('unit views: rolled up opens into units, by unit groups them, a unit row selects its row; LOB, critical path, target, PDF', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.milestones[0].perUnit = '1'; S.milestones[0].targets = { 1: '2027-01-08', 2: '2027-01-29' };
+      S.plan = { ...emptyPlan(), units: { count: 2, names: ['North'] }, acts: [
+        { id: 'g', p: '', name: 'System', kind: 'bar' },
+        { id: 'a', p: 'g', name: 'Fab', kind: 'bar', start: '2027-01-04', dur: '5', repeat: { chain: { type: 'FS' } } },
+        { id: 'm', p: 'g', name: 'Ready', kind: 'ms', milestoneId: 'm1', repeat: {} },
+        { id: 'z', p: '', name: 'Plant done', kind: 'ms' }],
+        ties: [{ id: 't', from: 'a', to: 'm', type: 'FS', lag: 0 }, { id: 'u', from: 'm', to: 'z', type: 'FS', lag: 0 }] };
+      S.panes[0].sch = { closed: {} }; resetHist()`);
+    const html = () => p.ev('schHTML(S.panes[0])'), ids = () => JSON.parse(p.ev('JSON.stringify(unitRows(S.plan, S.panes[0].sch).map(r => r.a.id))'));
+    let h = html();
+    assert(h.includes('data-v="lob"') && h.includes('×2') && h.includes('data-u="1"'), 'view choice, mark, chevron to open');
+    assert(h.includes('value="m~1"') && h.includes('Ready (North)'), 'critical path to one unit');
+    assert(h.includes('class="tgt"') && h.includes('-10d</tspan>'), 'target marker and working days (latest unit: Jan 15 against Jan 29 is 10 ahead)');
+    p.ev(`S.panes[0].sch.uopen = { a: true }`); assert.deepEqual(ids(), ['g', 'a', 'a~1', 'a~2', 'm', 'z']);
+    p.ev(`S.panes[0].sch.units = 'unit'`);
+    assert.deepEqual(ids(), ['~0', 'z', '~1', 'g~1', 'a~1', 'm~1', '~2'], 'once first, then a section per unit; only the first unit starts open');
+    p.ev(`S.panes[0].sch.uopen['~2'] = true`);
+    h = html();
+    assert(h.includes('data-id="a~2"') && h.includes('North') && h.includes('Unit 2') && !h.includes('data-act="schsel" data-id="~'), 'sections are not rows');
+    assert(/data-act="schbar" data-id="a~2"><title>Fab\nJan 11, 27 to Jan 15, 27/.test(h), 'unit 2 has its own dates');
+    await p.ev(`run('schsel', { dataset: { act: 'schsel', id: 'a~2' }, closest: s => s === '[data-pane]' ? { dataset: { pane: '0' } } : null })`);
+    assert.equal(p.state().panes[0].act, 'a', 'the row under it is selected');
+    const det = p.ev(`actDetail('a', 0, undefined, 2)`); assert(det.includes('Unit 2') && det.includes('2027-01-11'));
+    p.ev(`S.panes[0].sch.cpto = 'm~1'`); assert(html().includes('to Ready (North)'));
+    p.ev(`lobHTML = (P, sc, o) => '<i>LOB ' + o.width + '</i>'; lobPages = () => ['<svg>page one</svg>', '<svg>page two</svg>']; S.panes[0].sch.units = 'lob'`);
+    assert(html().includes('<i>LOB '));
+    const pdf = o => p.ev(`pdfHTML(S.plan, ${JSON.stringify({ base: true, paper: 'letter', ...o })}, '2027-01-04')`);
+    assert(pdf({ units: 'lob' }).includes('page two') && pdf({ units: 'lob' }).includes('2 of 2'));
+    assert(pdf({}).includes('Fab ×2') && !pdf({ units: 'unit' }).includes('×2'));
+    assert(pdf({ units: 'unit' }).includes('North'));
+    // compare by unit: the baseline view lists the units that moved
+    p.ev(`S.plan = approveBaseline(S.plan, '', '2027-01-01T00:00:00Z', '2027-01-01'); S.plan.acts[1].unit = { 2: { dur: '7' } }; S.panes[0].sch = { closed: {}, view: 'base' }`);
+    h = html(); assert(h.includes('By unit against baseline 1') && h.includes('<td>Unit 2<td>') === false && h.includes('<td>Unit 2</td><td>Fab</td>') && h.includes('+2d'));
+  });
+
   finish();
 })();
