@@ -1,4 +1,4 @@
-// Speed check: `npm run bench`. Builds one large synthetic system (WBS 6 levels deep + deliverables, 2 baselines),
+// Speed check: `npm run bench` (`npm run bench -- 24` for 24 baselines). Builds one large synthetic system (WBS 6 levels deep + deliverables, 2 baselines),
 // writes it to a fresh temp folder (never the app-data folders) and times the store and logic steps the app uses.
 // Run on Mac and Windows and compare (CLAUDE.md end goal). Median of 5 runs per step.
 const fs = require('fs'), os = require('os'), path = require('path'), { performance } = require('perf_hooks');
@@ -30,6 +30,8 @@ const b2 = nodes.filter(n => !dropped.has(n.id)).map(n => ({ ...n }));
 const sys = { id: id(), name: 'Bench system', nodes, changes: [], baselines: [
   { rev: 1, date: '2026-01-01', note: 'first', nodes: b1, changes: [] },
   { rev: 2, date: '2026-06-01', note: 'second', nodes: b2, changes: [] }] };
+const extra = Math.max(2, +process.argv[2] || 2);
+for (let rev = 3; rev <= extra; rev++) sys.baselines.push({ rev, date: '2026-07-01', note: 'more', nodes: b2.map(n => ({ ...n })), changes: [] });
 sys.changes = pendingOf(sys, '2026-12-01T00:00:00.000Z');
 const S = { milestones, systems: [sys] };
 const problems = validate(S);
@@ -65,6 +67,6 @@ try {
 }
 
 const w = nodes.filter(n => n.t === 'w').length;
-console.log(`platform ${process.platform} ${os.arch()} · node ${process.version} · ${nodes.length} nodes (${w} WBS, ${nodes.length - w} deliverables) · 2 baselines · ${sys.changes.length} pending changes`);
+console.log(`platform ${process.platform} ${os.arch()} · node ${process.version} · ${nodes.length} nodes (${w} WBS, ${nodes.length - w} deliverables) · ${sys.baselines.length} baselines · ${sys.changes.length} pending changes`);
 console.log('step'.padEnd(28) + 'ms (median of 5)');
 for (const [name, ms] of rows) console.log(name.padEnd(28) + ms.toFixed(1).padStart(10));

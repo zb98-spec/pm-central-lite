@@ -413,7 +413,7 @@ function toCsv(rows) {
 }
 // Data files (browser mode, export/import). The file is the state plus `schemaVersion`, the same number as SCHEMA in store.js.
 // Additive changes need no migration. A rename or restructure adds MIGRATIONS[n] (turns a version-n state into n+1) and a test.
-const FILE_SCHEMA = 8, MIGRATIONS = { 6: J => J, 7: J => J }; // 6 -> 7 added contracts and cp, 7 -> 8 the schedule (all optional): nothing to change
+const FILE_SCHEMA = 9, MIGRATIONS = { 6: J => J, 7: J => J, 8: J => J }; // 6 -> 7 added contracts and cp, 7 -> 8 the schedule (all optional), 8 -> 9 changed only how the database stores baselines: nothing to change
 // Text of a file -> state, migrated up to `to`. Throws a message the page can show. A file with no schemaVersion is read as current (files without it were written at schema 6, and the later steps change nothing).
 function readFile(text, to = FILE_SCHEMA, mig = MIGRATIONS) {
   let J; try { J = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch { throw new Error('This is not a JSON file.'); }

@@ -186,7 +186,7 @@ assert.deepEqual(got5.systems[0].baselines[1].changes, [{ at: '2026-02-01T00:00:
 const pend = got5.systems[0].changes;
 assert.deepEqual(pend.map(c => [c.kind, c.item, c.field, c.old, c.new, c.code]), [['changed', 'd1', 'plannedStart', '2027-01-05', '2027-02-01', '1.1']], 'pending log from the current data');
 assert(pend[0].at >= new Date(before).toISOString(), 'pending entry is timestamped on migration');
-assert.equal(db.prepare("select value from meta where key='schema'").get().value, '8', 'schema is now 8');
+assert.equal(db.prepare("select value from meta where key='schema'").get().value, '9', 'schema is now 9');
 assert.deepEqual(store.load(db), got5, 'opening a schema-7 db again changes nothing');
 assert(fs.readdirSync(path.join(dir, 'backups')).some(f => f.endsWith('.db')), 'migration backs up first');
 db.close();
@@ -197,9 +197,9 @@ db.close();
   let o = store.open(v6); store.save(o, got5); // a schema-7 db with got5's data...
   o.exec("alter table systems drop column contracts; alter table systems drop column cp; alter table systems drop column people; alter table systems drop column handoffs; alter table baselines drop column contracts; alter table baselines drop column cp; alter table baselines drop column handoffs; update meta set value='6' where key='schema'");
   o.close(); // ...turned back into the schema-6 layout
-  assert.throws(() => store.open(v6, { allowMigrate: false }), /schema 6; the code expects 8/, 'refused without the flag');
+  assert.throws(() => store.open(v6, { allowMigrate: false }), /schema 6; the code expects 9/, 'refused without the flag');
   o = store.open(v6);
-  assert.equal(o.prepare("select value from meta where key='schema'").get().value, '8');
+  assert.equal(o.prepare("select value from meta where key='schema'").get().value, '9');
   assert.deepEqual(store.load(o), got5, 'schema 6 data reads back the same after the migration');
   const S7 = structuredClone(got5), sy = S7.systems[0];
   sy.contracts = [{ id: 'c1', number: 'C-1', name: 'Build', pm: 'Pat', freq: 'Monthly', lastReport: '2026-01-15', wbs: ['w1'], items: [{ id: 'i1', name: 'Report', due: '2026-03-01', links: ['d1'] }] }];
@@ -402,10 +402,10 @@ db.close();
   store.open(f).close();
   assert.equal(count(), before, 'no backup on a plain open');
   const future = path.join(dir, 'future.db'), o = new DatabaseSync(future);
-  o.exec("create table meta(key text primary key, value text not null); insert into meta values('schema','9')"); o.close();
-  assert.throws(() => store.open(future), /Unknown database schema 9/);
+  o.exec("create table meta(key text primary key, value text not null); insert into meta values('schema','10')"); o.close();
+  assert.throws(() => store.open(future), /Unknown database schema 10/);
   const o2 = new DatabaseSync(future);
-  assert.equal(o2.prepare("select value from meta where key='schema'").get().value, '9', 'unknown schema is not changed');
+  assert.equal(o2.prepare("select value from meta where key='schema'").get().value, '10', 'unknown schema is not changed');
   o2.close();
 }
 fs.rmSync(dir, { recursive: true, force: true });
@@ -529,9 +529,9 @@ assert.equal(path.dirname(store.dataFolder('pm-central-lite')), path.dirname(sto
 {
   const sdir = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcl-open-'));
   const future = path.join(sdir, 'future.db');
-  const o = new DatabaseSync(future); o.exec("create table meta(key text primary key, value text not null); insert into meta values('schema','9')"); o.close();
+  const o = new DatabaseSync(future); o.exec("create table meta(key text primary key, value text not null); insert into meta values('schema','10')"); o.close();
   const before = fs.readFileSync(future);
-  assert.throws(() => store.open(future), /Unknown database schema 9/);
+  assert.throws(() => store.open(future), /Unknown database schema 10/);
   assert.deepEqual(fs.readFileSync(future), before, 'unknown schema: file unchanged');
   assert(!fs.existsSync(path.join(sdir, 'backups')), 'unknown schema: no backup taken (#32)');
   const v4 = path.join(sdir, 'v4.db'), o4 = new DatabaseSync(v4); o4.exec("create table meta(key text primary key, value text not null); insert into meta values('schema','4')"); o4.close();
@@ -721,7 +721,7 @@ assert.equal(path.dirname(store.dataFolder('pm-central-lite')), path.dirname(sto
   assert.deepEqual(readFile(writeFile(st)), st, 'round trip drops schemaVersion');
   assert.equal(JSON.parse(writeFile(st)).schemaVersion, FILE_SCHEMA);
   assert.deepEqual(readFile(JSON.stringify(st)), st, 'a file with no schemaVersion is current');
-  assert.throws(() => readFile(writeFile(st, FILE_SCHEMA + 1)), /schema 9.*up to schema 8/, 'newer file refused, both versions named');
+  assert.throws(() => readFile(writeFile(st, FILE_SCHEMA + 1)), /schema 10.*up to schema 9/, 'newer file refused, both versions named');
   assert.throws(() => readFile('nope'), /not a JSON/);
   assert.throws(() => readFile('[]'), /not PM-Central/);
   assert.throws(() => readFile(writeFile(st, 0)), /bad schemaVersion/);
@@ -946,10 +946,10 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pmcl-plan-')), file = path.join(dir, 'pmcl.db');
   const S = { milestones: [], systems: [{ id: 's1', name: 'S', nodes: [], baselines: [], changes: [] }] };
   let db = store.open(file); store.save(db, S); db.exec("update meta set value='7' where key='schema'"); db.close();
-  assert.throws(() => store.open(file, { allowMigrate: false }), /schema 7; the code expects 8/);
+  assert.throws(() => store.open(file, { allowMigrate: false }), /schema 7; the code expects 9/);
   assert(!fs.existsSync(path.join(dir, 'backups')), 'refused: no backup');
   db = store.open(file);
-  assert.equal(db.prepare("select value from meta where key='schema'").get().value, '8');
+  assert.equal(db.prepare("select value from meta where key='schema'").get().value, '9');
   assert.equal(fs.readdirSync(path.join(dir, 'backups')).length, 1, 'backed up before the migration');
   assert.deepEqual(store.load(db), S, 'schema 7 data reads back the same, with no schedule yet');
   const plan = { ...L.emptyPlan(), holidays: [{ date: '2027-01-18', name: 'Holiday' }],
@@ -1342,18 +1342,44 @@ console.log('all tests passed');
   assert(J.plan.acts.length && J.plan.opps.some(o => o.kind === 'risk') && J.plan.acts[0].name === 'Reactor System (RX)');
 }
 
-{ // later migrations (schema 8 and up): every step runs in order, each in its own transaction; a missing or failing step changes nothing; the file migrations cover every version
+{ // schema 9: a baseline is stored as what differs from the one before it; 8 -> 9 rewrites full copies and reads back the same
+  const os = require('os'), fs2 = require('fs'), path2 = require('path'), st = require('./store.js');
+  const dir = fs2.mkdtempSync(path2.join(os.tmpdir(), 'pmcl-delta-')), f = path2.join(dir, 'pmcl.db');
+  const W = (id, name = id) => ({ id, p: '', t: 'w', name });
+  const lists = [[W('a'), W('b'), W('c')], [W('a'), W('b', 'B2'), W('c')], [W('c'), W('a'), W('d')], [W('c'), W('a'), W('d'), W('b', 'back')], [], [W('a')]];
+  const S = { milestones: [], systems: [{ id: 's1', name: 'S', nodes: [W('a')], changes: [], baselines: lists.map((nodes, i) => ({ rev: i + 1, date: '2026-01-01', nodes, changes: [] })) }] };
+  let db = st.open(f); st.save(db, S);
+  assert.deepEqual(st.load(db), S, 'added, renamed, removed, reordered and returning items all read back');
+  const rows = d => d.prepare('select rev, id from baseline_nodes order by rev, pos').all().map(r => r.rev + r.id);
+  assert.deepEqual(rows(db), ['1a', '1b', '1c', '2b', '3d', '4b', '6a'], 'only the first is whole');
+  const L2 = st.load(db).systems[0].baselines;
+  assert(L2[0].nodes[0] !== L2[1].nodes[0], 'baselines do not share node objects');
+  // back to the schema-8 layout: every baseline whole, no ids column
+  db.exec('delete from baseline_nodes; alter table baselines drop column ids');
+  const ins = db.prepare('insert into baseline_nodes(system_id, rev, pos, id, parent_id, type, name) values(?,?,?,?,?,?,?)');
+  lists.forEach((nodes, i) => nodes.forEach((n, k) => ins.run('s1', i + 1, k, n.id, n.p, n.t, n.name)));
+  db.exec("update meta set value='8' where key='schema'"); db.close();
+  assert.throws(() => st.open(f, { allowMigrate: false }), /schema 8; the code expects 9/);
+  db = st.open(f);
+  assert.deepEqual(st.load(db), S, '8 -> 9 reads back the same');
+  assert.equal(rows(db).length, 7, 'and is stored as differences');
+  db.close();
+  S.systems[0].baselines = [0, 1].map(i => ({ rev: i + 1, date: '2026-01-01', nodes: [W('a'), W('a', 'twice')], changes: [] }));
+  db = st.open(f); st.save(db, S); assert.deepEqual(st.load(db), S, 'repeated ids are kept whole'); db.close();
+  fs2.rmSync(dir, { recursive: true, force: true });
+}
+{ // later migrations (schema 9 and up): every step runs in order, each in its own transaction; a missing or failing step changes nothing; the file migrations cover every version
   const os = require('os'), fs2 = require('fs'), path2 = require('path'), st = require('./store.js'), L = require('./logic.js');
   const dir = fs2.mkdtempSync(path2.join(os.tmpdir(), 'pmcl-mig-')), f = path2.join(dir, 'pmcl.db');
   const d0 = st.open(f); st.save(d0, { milestones: [], systems: [], panes: [], tab: 'wbs' }); d0.close();
-  const ver = () => { const d = st.open(f, { to: '8' }); const v = d.prepare("select value from meta where key='schema'").get().value; d.close(); return v; };
-  assert.throws(() => st.open(f, { to: '10', steps: { 8: () => {} } }), /No migration from schema 9 to 10/); assert.equal(ver(), '8', 'a missing step changes nothing');
-  assert.throws(() => st.open(f, { to: '10', steps: { 8: db => db.exec('create table x9(a)'), 9: () => { throw new Error('boom'); } } }), /boom/);
-  const raw = new (require('node:sqlite').DatabaseSync)(f); assert.equal(raw.prepare("select value from meta where key='schema'").get().value, '9', 'step 8 is kept, step 9 failed and stays at 9');
+  const ver = () => { const d = st.open(f, { to: '9' }); const v = d.prepare("select value from meta where key='schema'").get().value; d.close(); return v; };
+  assert.throws(() => st.open(f, { to: '11', steps: { 9: () => {} } }), /No migration from schema 10 to 11/); assert.equal(ver(), '9', 'a missing step changes nothing');
+  assert.throws(() => st.open(f, { to: '11', steps: { 9: db => db.exec('create table x9(a)'), 10: () => { throw new Error('boom'); } } }), /boom/);
+  const raw = new (require('node:sqlite').DatabaseSync)(f); assert.equal(raw.prepare("select value from meta where key='schema'").get().value, '10', 'step 9 is kept, step 10 failed and stays at 10');
   assert.equal(raw.prepare("select count(*) c from sqlite_master where name='x9'").get().c, 1); raw.close();
-  const d1 = st.open(f, { to: '11', steps: { 9: db => db.exec('create table x10(a)'), 10: db => db.exec('create table x11(a)') } });
-  assert.equal(d1.prepare("select value from meta where key='schema'").get().value, '11'); assert(fs2.readdirSync(path2.join(dir, 'backups')).some(n => n.endsWith('.db')), 'a backup is taken first'); d1.close();
-  assert.throws(() => st.open(f), /Unknown database schema 11/, 'a database newer than the build is refused');
+  const d1 = st.open(f, { to: '12', steps: { 10: db => db.exec('create table x10(a)'), 11: db => db.exec('create table x11(a)') } });
+  assert.equal(d1.prepare("select value from meta where key='schema'").get().value, '12'); assert(fs2.readdirSync(path2.join(dir, 'backups')).some(n => n.endsWith('.db')), 'a backup is taken first'); d1.close();
+  assert.throws(() => st.open(f), /Unknown database schema 12/, 'a database newer than the build is refused');
   fs2.rmSync(dir, { recursive: true, force: true });
   for (let v = 6; v < L.FILE_SCHEMA; v++) assert(L.MIGRATIONS[v], `file migration ${v} -> ${v + 1} exists`);
   assert.equal(String(L.FILE_SCHEMA), require('fs').readFileSync(path2.join(__dirname, 'store.js'), 'utf8').match(/const SCHEMA = '(\d+)'/)[1], 'file and database schema numbers agree');
