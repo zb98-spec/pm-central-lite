@@ -223,7 +223,7 @@ td input,td select{width:100%}
 .schl{flex:none;width:430px;position:sticky;left:0;z-index:2;background:#fff;border-right:1px solid var(--k29)}
 .schh,.schr{display:grid;grid-template-columns:minmax(0,1fr) 40px 74px 74px;gap:4px;align-items:center;padding:0 6px;white-space:nowrap}
 .schh{height:34px;font-size:11px;font-weight:600;color:#667;background:var(--k31);border-bottom:1px solid var(--k29);position:sticky;top:0;z-index:3}
-.schr{height:26px;border-bottom:1px solid #d3d8e1;font-size:12px;cursor:pointer;user-select:none}
+.schr{scroll-margin-top:34px;height:26px;border-bottom:1px solid #d3d8e1;font-size:12px;cursor:pointer;user-select:none}
 .schr .nm{overflow:hidden;text-overflow:ellipsis}.schr .nm .code{margin:0 6px 0 2px;min-width:0}
 .schr.sum{font-weight:600}.schr.sel{background:var(--k12)}.schr .ord{display:inline-block;min-width:15px;margin-right:3px;border-radius:8px;background:#3b5998;color:#fff;font-size:10px;text-align:center}
 .schr .flag{color:#b45309;font-weight:400}
@@ -518,7 +518,7 @@ function findItem(label) {
   render(); return true;
 }
 $('#find').addEventListener('focus', () => { $('#findl').innerHTML = searchItems(S.systems).map(x => `<option value="${esc(x.label)}"></option>`).join(''); }); // filled when used
-$('#find').addEventListener('change', e => { if (findItem(e.target.value)) { e.target.value = ''; e.target.blur(); } });
+$('#find').addEventListener('change', e => { const t = e.target, v = t.value; t.blur(); if (findItem(v)) t.value = ''; else t.focus(); }); // left first, so the found row can take the focus
 document.addEventListener('keydown', e => {
   if (!S || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.target.closest?.('dialog[open]')) return;
   const k = e.key.toLowerCase();
@@ -871,7 +871,7 @@ function msOfficialHTML() {
   const R = msOfficial(S), cal = planCalendar(S.plan?.holidays), N = unitCount(S.plan), pv = previewMsLinks(S);
   const todo = pv.links.length + pv.adds.reduce((c, x) => c + x.actIds.length, 0), name = id => esc(S.milestones.find(m => m.id === id)?.name);
   const scope = m => esc(m.systemId ? S.systems.find(s => s.id === m.systemId)?.name : 'Project');
-  const gap = d => (d === null ? '—' : d > 0 ? `<span class="cpr">${d} working days late</span>` : d < 0 ? `${-d} working days ahead` : 'on target');
+  const gap = d => (d === null ? '—' : d > 0 ? `<span class="cpr">${offText(d)}</span>` : offText(d));
   const rows = S.milestones.map(m => {
     const o = R[m.id], note = [o.by ? `driven by ${name(o.by)}` : o.feeders.length ? `${o.feeders.length} feeding` : '', !o.rows.length && !o.feeders.length ? 'no Level 2 row' : '', o.missing ? `${o.missing} row(s) with no date` : ''].filter(Boolean).join(' · ');
     const late = o.late ? `<div class="clash">⚠ Tagged deliverables finish later: ${schDate(o.tagged)}</div>` : '';
@@ -959,8 +959,8 @@ const targetCell = m => {
     <label>Days apart<input type="number" step="1" class="msgap"></label><button type="button" data-act="msfill" data-id="${m.id}">Fill from unit 1</button></details>`;
 };
 const msEditHTML = () => `<h3 style="margin:0 0 8px">Edit milestones</h3><div style="max-height:60vh;overflow:auto"><table class="mstable"><tr><th>Milestone<th>Applies to<th>Description<th>Goal<th>Target date<th>Forecast<th>Deliverables tagged<th></tr>
-    ${S.milestones.map(m => `<tr><td><input data-ms-name="${m.id}" value="${esc(m.name)}"><td>${scopeCell(m)}<td>${field(m, 'description')}<td>${field(m, 'goal')}<td>${targetCell(m)}<td>${fcast(m)}<td>${count(m)}<td><button data-act="delms" data-id="${m.id}">Delete</button></tr>`).join('')}
-    <tr><td><input class="newms" placeholder="New milestone name"><td><td><textarea class="newmsdesc" rows="2" placeholder="Description"></textarea><td><textarea class="newmsgoal" rows="2" placeholder="Goal"></textarea><td><td><td><td><button data-act="addms">Add milestone</button></tr></table></div>`;
+    ${S.milestones.map(m => `<tr><td><input data-ms-name="${m.id}" value="${esc(m.name)}"><td>${scopeCell(m)}<td>${field(m, 'description')}<td>${field(m, 'goal')}<td>${targetCell(m)}<td>${fcast(m)}<td>${count(m)}<td><button type="button" data-act="delms" data-id="${m.id}">Delete</button></tr>`).join('')}
+    <tr><td><input class="newms" placeholder="New milestone name"><td><td><textarea class="newmsdesc" rows="2" placeholder="Description"></textarea><td><textarea class="newmsgoal" rows="2" placeholder="Goal"></textarea><td><td><td><td><button type="button" data-act="addms">Add milestone</button></tr></table></div>`;
 function openMsCard() { $('#cardbody').innerHTML = msEditHTML(); card.dataset.kind = 'ms'; card.returnValue = ''; card.showModal(); }
 const msRefresh = () => { if (card.open && card.dataset.kind === 'ms') setTimeout(() => { $('#cardbody').innerHTML = msEditHTML(); }); };
 
@@ -2618,7 +2618,7 @@ function render() {
   $('[data-act=split]').classList.toggle('on', two && !stk); $('[data-act=stackv]').classList.toggle('on', stk); main.classList.toggle('col', stk);
   const ed = main.querySelector('.ed, .sed');
   if (ed) { ed.focus(); ed.select(); ed.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
-  else if (!holdGuide && !detFocus()) main.querySelector(`[data-pane="${S.fp || 0}"] .wrap`)?.focus({ preventScroll: true }); // a Guide field being left keeps the focus where it went
+  else if (!holdGuide && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) main.querySelector(`[data-pane="${S.fp || 0}"] .wrap`)?.focus({ preventScroll: true }); // a Guide field being left keeps the focus where it went
   S.panes.forEach((p, i) => { if (p.sel !== p._seen) { main.querySelector(`[data-pane="${i}"] .sel`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); p._seen = p.sel; } });
 }
 
@@ -2643,7 +2643,7 @@ function detailClick(a) { // true when the click was the bar's own button
   detail = kind === 'node' ? { sys: a.dataset.sys || (p && sysOf(p).id), id: a.dataset.id } : kind === 'act' ? { act: rowOf(a.dataset.id), unit: unitOf(a.dataset.id), pane: +pe?.dataset.pane || 0, col: a.closest('[data-col]')?.dataset.col } : { opp: a.dataset.id };
   renderDetail(); return false; // the click still does what it did
 }
-const kv = (l, v) => (v === undefined || v === null || v === '' ? '' : `<dt>${l}</dt><dd>${v}</dd>`);
+const kv = (l, v) => (v === undefined || v === null || v === '' || v === false ? '' : `<dt>${l}</dt><dd>${v}</dd>`);
 const dl2 = rows => { const r = rows.join(''); return r ? `<dl>${r}</dl>` : ''; };
 const mny = v => (v === undefined || v === null || v === '' ? '' : money(+v));
 function nodeDetail(s, n) {
