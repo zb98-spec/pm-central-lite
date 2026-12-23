@@ -31,3 +31,22 @@ Level 2 phases 1-5 and the details panel (bottom bar or right side, editable or 
 17. PDF Gantt clips labels at the right edge.
 18. Dark mode: Level 2 row list and cards side panel unreadable.
 19. Negative risk cost accepted; panel stores height past its cap; panel stays open across tabs.
+
+## level2 WIP (merged)
+Fixed, not checked in a browser: 1, 10, 11, 13. Partly: 12 ("days late" text in `fcast` and `vt` remains). Not started: 2-9, 14-19, and arrow-key speed (about 77 ms at 16 units).
+
+Notes for the rest:
+- 2: use the list's per-unit value (`a.dur`, else from typed start/finish) in `actDetail` for a repeated leaf.
+- 3: in the `oppcard` 250 ms timer find the card by data-id, not `a.isConnected`.
+- 4: if a form control in `main`/`#sysbar` has focus when `detFlush` ends, redraw the panel only and render on focusout.
+- 5: have `detFlush` keep its promise; `detedit` waits for it.
+- 6: flag keyboard changes on panel selects; save those on Enter or blur.
+- 7: in the `.schr` dragover handler ignore ids not in `plan.acts`.
+- 8: `main.js` closes the db on `before-quit`, before the window unloads: move `closeProject` to `will-quit`, add a synchronous `saveNow` IPC, skip `askHandoffs` while closing.
+- 9: System select on the activity card and panel; `editAct` accepts `systemId`; `previewMsLinks` offers rows whose system has its own milestone of that name; `syncMsRows` never auto-adds an existing name.
+- 14: give legend and series a `data-s`; fade on mouseover.
+- 15: skip a quarter/year label that would overlap the last.
+- 16: measure `.schlob` after render and redraw to fit.
+- 17: about 90 px right padding in `pdfHTML`.
+- 18: theme variables for `.schl`, `.schside`, `.opc`, `#guide`.
+- 19: refuse negative risk costs in `settleOpp`; store the panel's real height; close it on tab change.
