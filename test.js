@@ -1736,4 +1736,76 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   assert.deepEqual(L.unitRows(P, { uopen: { a: true } }).map(r => r.a.id), ['g', 'a', 'a~1', 'a~3']);
   assert.deepEqual(L.unitRows(P, { units: 'unit', closed: { 'g~1': 1 } }).map(r => r.a.id), ['~1', 'g~1', '~3']);
 }
+{ // code-review fixes on repeat per unit
+  const L = require('./logic.js');
+  let n = 0; const mk = () => 'n' + ++n;
+  const bar = (id, p, e = {}) => ({ id, p, name: id, kind: 'bar', ...e }), ms = (id, p, e = {}) => ({ id, p, name: id, kind: 'ms', ...e });
+  const tie = (id, from, to, e = {}) => ({ id, from, to, type: 'FS', lag: 0, ...e });
+  const P0 = (acts, ties = [], count) => ({ holidays: [], acts, ties, opps: [], changes: [], baselines: [], ...(count ? { units: { count } } : {}) });
+  const bad = (plan, milestones = []) => L.validate({ systems: [{ id: 's', name: 'S', nodes: [] }], milestones, plan });
+
+  // loopSources gives tieProblem's loop answer for every row at once (random plans: groups, once rows, offsets, units off)
+  let seed = 7, loops = 0; const rnd = m => (seed = (seed * 48271) % 2147483647) % m;
+  for (let k = 0; k < 600; k++) {
+    const acts = [bar('G', '', { repeat: rnd(3) ? { chain: { type: rnd(2) ? 'FS' : 'SS' } } : rnd(2) ? { lines: 2 } : {} }), bar('H', '', rnd(2) ? { repeat: { chain: { type: 'FS' } } } : {})];
+    for (let i = 0; i < 7; i++) acts.push(bar('r' + i, ['G', 'G', 'H', ''][rnd(4)], { dur: '1', ...(rnd(8) ? {} : { unit: { 2: { off: '1' } } }) }));
+    const leaf = acts.filter(a => !acts.some(x => x.p === a.id)).map(a => a.id), ties = [], count = rnd(5) ? 3 : 1;
+    for (let i = 0; i < 7; i++) {
+      const from = leaf[rnd(leaf.length)], to = leaf[rnd(leaf.length)];
+      const more = rnd(3) ? {} : rnd(2) ? { offset: 1 } : { units: ['all', 'first', 1][rnd(3)] };
+      if (!L.tieProblem(P0(acts, ties, count), from, to, 'FS', undefined, more)) ties.push(tie('t' + i, from, to, more));
+    }
+    const to = leaf[rnd(leaf.length)], P = P0(acts, ties.filter(t => t.to !== to), count), got = L.loopSources(P, to);
+    for (const from of leaf) if (from !== to) {
+      const want = !!L.tieProblem(P, from, to)?.includes('loop'); loops += want;
+      assert.equal(got.has(from), want, `loopSources ${k}: ${from} > ${to} ${JSON.stringify(P)}`);
+    }
+  }
+  assert(loops > 100, 'the random plans do reach the loop cases');
+
+  // moving or pasting a row into a repeating group may not make a loop
+  const loopy = P0([bar('G', '', { repeat: { chain: { type: 'FS' } } }), bar('a', 'G', { start: '2027-01-04', dur: '5' }), bar('X', '', { dur: '2' }), bar('b', '', { dur: '1' })], [tie('1', 'a', 'X'), tie('2', 'X', 'b')], 3);
+  assert.match(L.moveAct(loopy, 'b', 'G').error, /loop/);
+  assert.match(L.indentActs({ ...loopy, acts: [loopy.acts[2], loopy.acts[0], loopy.acts[3], loopy.acts[1]] }, ['b'], 1).error, /loop/);
+  assert.match(L.pasteActs(loopy, L.clipActs(loopy, 'b'), 'a', mk).error, /loop/);
+
+  // a pasted milestone row is its own milestone, top row or not
+  const marks = P0([bar('g', ''), bar('a', 'g', { start: '2027-01-04', dur: '5' }), ms('mc', 'g', { milestoneId: 'm1' })], [tie('t', 'a', 'mc')]);
+  for (const root of ['mc', 'g']) {
+    const r = L.pasteActs(marks, L.clipActs(marks, root), '', mk), S = { systems: [], milestones: [{ id: 'm1', name: 'mc' }], plan: r.plan };
+    L.syncMsRows(S, { milestones: S.milestones, plan: marks }, mk);
+    assert.deepEqual(S.milestones.map(m => m.name), ['mc', 'mc copy'], root);
+    assert.equal(S.plan.acts.filter(a => a.milestoneId === 'm1').length, 1);
+  }
+
+  // paste drops, and reports, per-unit settings that name units now gone or that would do nothing where it lands
+  const six = P0([bar('a', '', { start: '2027-01-04', dur: '5', repeat: {} }), bar('b', '', { dur: '1' })], [tie('1', 'a', 'b', { units: 5 })], 6);
+  let r = L.pasteActs(L.setUnits(six, [], 4).plan, L.clipActs(six, 'b'), 'b', mk);
+  assert.deepEqual(bad(r.plan), []); assert.equal(r.clears.length, 1);
+  const inG = P0([bar('G', '', { repeat: {} }), bar('a', 'G', { start: '2027-01-04', dur: '5', unit: { 2: { dur: '9' } } }), bar('z', '', { start: '2027-01-04', dur: '5' })], [], 3);
+  r = L.pasteActs(inG, L.clipActs(inG, 'a'), 'z', mk);
+  assert.equal(r.plan.acts.find(a => a.id === r.id).unit, undefined); assert.match(r.clears.join(), /per-unit changes/);
+  assert.deepEqual(L.pasteActs(inG, L.clipActs(inG, 'a'), 'a', mk).clears, []);
+
+  // with one unit the marks are dormant: ordinary rows, and they return with the units
+  const two = P0([bar('G', '', { repeat: { chain: { type: 'FS' } } }), bar('a', 'G', { start: '2027-01-04', dur: '5' }), bar('b', 'G', { dur: '1' }), bar('c', 'G', { dur: '1' })], [tie('0', 'a', 'b'), tie('1', 'b', 'c'), tie('2', 'c', 'b', { offset: 1 })], 3);
+  assert.deepEqual(bad(two), []);
+  const one = L.setUnits(two, [], 1).plan, sc = L.planSchedule(one);
+  assert.deepEqual(bad(one), []);
+  assert.deepEqual(Object.keys(sc.dates).sort(), ['G', 'a', 'b', 'c']);
+  assert.equal(L.tieProblem({ ...one, ties: [] }, 'b', 'a'), null);
+  assert(L.planSchedule(L.setUnits(one, [], 3).plan).dates['a~3']);
+
+  // approving a card that adds a milestone, then taking it back, is not "edited again"
+  const base = P0([bar('a', '', { start: '2027-01-04', dur: '5' })]);
+  base.opps = [{ id: 'o', name: 'O', status: 'Idea', changes: [{ op: 'actAdd', act: ms('new1', ''), ties: [tie('t9', 'a', 'new1')] }] }];
+  const S = { systems: [], milestones: [], plan: L.approveOpp(base, 'o').plan };
+  L.syncMsRows(S, { milestones: [], plan: base }, mk);
+  S.plan = L.syncUnitRows(S.plan, [{ id: S.milestones[0].id, perUnit: '1' }]);
+  assert.deepEqual(L.revertOpp(S.plan, 'o', 'Idea').edited, []);
+
+  // rejecting does not rename a milestone back
+  const based = L.approveBaseline(P0([ms('r', '', { name: 'Old', milestoneId: 'm1', start: '2027-01-04' })]), '', '2027-01-01T00:00:00Z', '2027-01-01');
+  assert.equal(L.rejectPlan(based, [{ id: 'm1', name: 'New' }]).acts[0].name, 'New');
+}
 console.log('all tests passed');

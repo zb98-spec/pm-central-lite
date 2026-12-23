@@ -837,11 +837,12 @@ function tieProblem(plan, from, to, type = 'FS', skipTie, more) {
   if (from === to) return 'An activity cannot be tied to itself.';
   if (parents.has(from) || parents.has(to)) return 'Ties connect milestones and bars with no rows under them.';
   // a repeating group counts as one here: its unit rule links everything in it
-  const root = repeatRoots(plan.acts || []), block = id => root.get(id)?.id || id, next = new Map(), others = [];
+  const root = activeRoots(plan), block = id => root.get(id)?.id || id, next = new Map(), others = [];
   for (const t of plan.ties || []) {
     if (t.id === skipTie) continue;
     if (t.from === from && t.to === to) return 'These two are already tied.';
     others.push(t);
+    if (dormant(plan, t)) continue;
     (next.get(block(t.from)) || next.set(block(t.from), []).get(block(t.from))).push(block(t.to));
   }
   const seen = new Set(), todo = [block(to)];
@@ -854,9 +855,33 @@ function tieProblem(plan, from, to, type = 'FS', skipTie, more) {
   }
   if (!back) return null;
   // with repeats a way back is not always a loop (unit n follows unit n-1), so the units are walked one by one
-  // ponytail: a full expansion per candidate, only for pairs the row check cannot clear; cache it if a dropdown gets slow
+  // a full expansion per call: for many candidates at once use loopSources
   if (root.size && (!unitLoop({ ...plan, ties: [...others, { ...more, id: '?new', from, to, type, lag: 0 }] }) || unitLoop({ ...plan, ties: others }))) return null;
   return 'That tie would make a loop.';
+}
+// The rows that would make a loop as a predecessor of `to`: tieProblem's loop answer for a plain FS tie, for every row at once.
+// One expansion and one walk forward from each unit of `to`, not one expansion per row.
+function loopSources(plan, to) {
+  const out = new Set(), x = expandUnits(plan), edges = x ? x.ties : leafTies(plan), suc = new Map();
+  if (x && anyLoop(plan)) return out; // already looping: nothing is refused for it
+  for (const e of edges) (suc.get(e.from) || suc.set(e.from, []).get(e.from)).push(e);
+  // a tie inside one group takes the place of the unit rule's links (no id) into those units
+  const walk = (start, skip) => { const seen = new Set([start]); for (const id of seen) for (const e of suc.get(id) || []) if (e.id || e.type === 'G' || !skip.has(e.to)) seen.add(e.to); return seen; };
+  if (!x) { for (const id of walk(to, new Set())) if (id !== to) out.add(id); return out; }
+  const insts = id => x.rows.get(id) || [id], targets = insts(to), reached = new Map();
+  for (const { id: from } of plan.acts || []) {
+    if (from === to) continue;
+    const both = x.rows.has(from) && x.rows.has(to), srcs = new Set(insts(from));
+    // the edges the new tie would add: unit to the same unit, or every unit to every unit
+    const added = both ? targets.map(b => [`${from}~${unitOf(b)}`, b]).filter(([a]) => srcs.has(a)) : targets.flatMap(b => [...srcs].map(a => [a, b]));
+    const skip = new Set(both && x.root.get(from) === x.root.get(to) ? added.map(e => e[1]) : []), key = [...skip].join();
+    const reach = reached.get(key) || reached.set(key, targets.map(t => walk(t, skip))).get(key);
+    // loop when following new edges from target to target comes round again
+    const next = reach.map(r => added.filter(([a]) => r.has(a)).map(([, b]) => targets.indexOf(b))), left = new Set(next.keys());
+    for (let n = -1; n !== left.size;) { n = left.size; for (const j of left) if (!next[j].some(k => left.has(k))) left.delete(j); }
+    if (left.size) out.add(from);
+  }
+  return out;
 }
 // Why what is typed on activity a over-constrains it, or null. hasKids: rows under it. tied: it has a predecessor.
 function overConstraint(a, hasKids, tied) {
@@ -899,6 +924,9 @@ const unitOf = id => { const s = String(id), i = s.indexOf('~'); return i < 0 ? 
 const instName = (plan, id) => actName(plan.acts.find(a => a.id === rowOf(id))) + (unitOf(id) ? ` (${unitName(plan, unitOf(id))})` : '');
 const isPlain = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const isUnit = n => Number.isInteger(n) && n >= 1 && n <= UNIT_MAX;
+// With one unit the repeat marks are dormant (ordinary rows), and so are "unit n follows unit n-k" ties; both come back with the units
+const activeRoots = plan => (unitCount(plan) > 1 ? repeatRoots(plan.acts || []) : new Map());
+const dormant = (plan, t) => !!t.offset && unitCount(plan) < 2;
 // A tie switched off for some units does not count as "has a predecessor" for what may be typed on the row
 const fullTie = t => !Object.values(t.unit || {}).some(o => o?.off);
 // Row id -> the marked row it repeats with (itself or a row above it)
@@ -920,7 +948,7 @@ function gateDates(kind, list) {
 // The plan as plain leaf rows and ties, one per unit: {nodes, ties, rows: Map(repeated leaf id -> its instance ids), root}, or null when
 // nothing repeats. Linear in the number of instances.
 function expandUnits(plan) {
-  const acts = plan?.acts || [], root = repeatRoots(acts);
+  const acts = plan?.acts || [], root = activeRoots(plan || {});
   if (!root.size) return null;
   const N = unitCount(plan), byId = new Map(acts.map(a => [a.id, a])), parents = planParents(plan), cal = planCalendar(plan.holidays);
   const units = Array.from({ length: N }, (_, i) => i + 1);
@@ -1009,10 +1037,12 @@ function tieOrder(nodes, ties) {
   return { byId, pre, todo, wait };
 }
 const unitLoop = plan => { const x = expandUnits(plan); return !!x && [...tieOrder(x.nodes, x.ties).wait.values()].some(n => n > 0); };
+// Any loop at all, repeated or not
+const anyLoop = plan => { const x = expandUnits(plan); return [...(x ? tieOrder(x.nodes, x.ties) : tieOrder(plan.acts || [], leafTies(plan))).wait.values()].some(n => n > 0); };
 // The ties of a plan that count: between two rows that have nothing under them
 function leafTies(plan) {
   const ids = new Set((plan.acts || []).map(a => a.id)), parents = planParents(plan);
-  return (plan.ties || []).filter(t => ids.has(t.from) && ids.has(t.to) && !parents.has(t.from) && !parents.has(t.to) && TIE_TYPES.includes(t.type));
+  return (plan.ties || []).filter(t => ids.has(t.from) && ids.has(t.to) && !parents.has(t.from) && !parents.has(t.to) && TIE_TYPES.includes(t.type) && !dormant(plan, t));
 }
 
 // Dates of every activity, worked out from what is typed and the ties. Returns { dates: {id: {start, finish, dur, ms?, summary?}},
@@ -1385,8 +1415,10 @@ function editAct(plan, edit, mkId) {
   const over = overConstraint(a, hasKids, P.ties.some(t => t.to === a.id));
   return over ? { error: over } : { plan: P, id: a.id, clears };
 }
+const MOVE_LOOP = 'With the row there the ties would go round in a loop.';
 // Moves a row (and what is under it) under pid, before the row `before` (null = last)
-function moveAct(plan, id, pid, before = null, dropTies = false) {
+// unchecked: the caller looks for a unit loop itself, once it has finished (dropInto, indentActs)
+function moveAct(plan, id, pid, before = null, dropTies = false, unchecked = dropTies) {
   const P = { ...emptyPlan(), ...copy(plan) }, a = P.acts.find(x => x.id === id), clears = [];
   if (!a || id === before) return { error: 'Nothing to move.' };
   if (pid === id || planUnder(P, id).includes(pid)) return { error: 'That would put a row under itself.' };
@@ -1397,6 +1429,7 @@ function moveAct(plan, id, pid, before = null, dropTies = false) {
   const at = before ? P.acts.findIndex(x => x.id === before) : -1;
   P.acts.splice(at < 0 ? P.acts.length : at, 0, a);
   unnest(P, clears);
+  if (!unchecked && unitLoop(P) && !unitLoop(plan)) return { error: MOVE_LOOP };
   return { plan: P, clears };
 }
 // Drops row `id` into the leaf row `tid` and builds what is under it in one step. spec = {rows: [{id?, name, dur?, follow?: 'FS'|'SS'}], tieTo: {tieId: row index | -1}}:
@@ -1433,6 +1466,7 @@ function dropInto(plan, id, tid, spec, mkId) {
     if (bad) return { error: bad };
   }
   for (const a of made) if ((a.start || a.finish) && P.ties.some(t => t.to === a.id)) { delete a.start; delete a.finish; clears.push(`the typed dates of “${a.name}” (its ties set them now)`); }
+  if (unitLoop(P) && !unitLoop(plan)) return { error: MOVE_LOOP };
   return { plan: P, clears, id };
 }
 // Several selected rows (Level 2 tab). withUnder: those rows and everything under them. planTops: the selected rows that are not
@@ -1447,10 +1481,20 @@ function planTops(plan, ids) {
 }
 // Ties the rows FS, lag 0, in the order given. All or nothing; pairs already tied are skipped. Returns {plan, clears} or {error}.
 function linkActs(plan, ids, mkId) {
+  // tie everything, then look for a loop once; only when something is wrong go pair by pair to say which
+  const parents = planParents(plan), real = new Set((plan.acts || []).map(a => a.id));
+  if (ids.every((id, i) => real.has(id) && !parents.has(id) && id !== ids[i - 1])) {
+    const r = tieInOrder(plan, ids, mkId, false);
+    if (!anyLoop(r.plan)) return r;
+  }
+  return tieInOrder(plan, ids, mkId, true);
+}
+function tieInOrder(plan, ids, mkId, check) {
   const P = { ...emptyPlan(), ...copy(plan) }, clears = [], byId = new Map(P.acts.map(a => [a.id, a]));
   for (let i = 1; i < ids.length; i++) {
-    const from = ids[i - 1], to = ids[i], bad = tieProblem(P, from, to, 'FS');
-    if (bad === 'These two are already tied.') continue;
+    const from = ids[i - 1], to = ids[i];
+    if (P.ties.some(t => t.from === from && t.to === to)) continue;
+    const bad = check && tieProblem(P, from, to, 'FS');
     if (bad) return { error: `Nothing was linked. “${actName(byId.get(from))}” to “${actName(byId.get(to))}”: ${bad}` };
     P.ties.push({ id: mkId(), from, to, type: 'FS', lag: 0 });
     const a = byId.get(to);
@@ -1481,10 +1525,11 @@ function indentActs(plan, ids, dir) {
   }
   let P = plan; const clears = [];
   for (const [id, pid, before] of moves) {
-    const r = moveAct(P, id, pid, before);
+    const r = moveAct(P, id, pid, before, false, true);
     if (r.error) return r;
     P = r.plan; clears.push(...r.clears);
   }
+  if (moves.length && unitLoop(P) && !unitLoop(plan)) return { error: MOVE_LOOP };
   return moves.length ? { plan: P, clears } : null;
 }
 // Removes a row (or several), what is under it and their ties. left: the successors that now have neither a predecessor nor enough dates.
@@ -1509,15 +1554,43 @@ function pasteActs(plan, clip, afterId, mkId) {
   const at = P.acts.find(a => a.id === afterId) || P.acts.find(a => a.id === last);
   const parent = at ? at.p : clip.acts.find(a => a.id === last).p, keep = new Set(P.acts.map(a => a.id));
   const made = clip.acts.map(a => ({ ...copy(a), id: map.get(a.id), p: tops.has(a.id) ? (parent && keep.has(parent) ? parent : '') : map.get(a.p), ...(tops.has(a.id) ? { name: a.name + ' copy' } : {}) }));
+  // a copied milestone row is a milestone of its own (a new name, so it is not matched back): the original keeps its link and forecast
+  const names = new Set(P.acts.map(a => a.name));
+  for (const a of made) if (a.kind === 'ms' && a.milestoneId) {
+    delete a.milestoneId;
+    if (!clip.roots.some(x => map.get(x) === a.id)) a.name += ' copy';
+    while (names.has(a.name)) a.name += ' copy';
+  }
   let i = P.acts.length;
   if (at) { const gone = withUnder(P.acts, at.id); i = Math.max(...P.acts.map((a, k) => (gone.has(a.id) ? k : -1))) + 1; }
   P.acts.splice(i, 0, ...made);
   const ties = clip.ties.filter(t => map.has(t.from) || keep.has(t.from)).map(t => ({ ...copy(t), id: mkId(), from: map.get(t.from) || t.from, to: map.get(t.to) }));
   P.ties.push(...ties);
   if (tooDeep(P.acts)) return { error: DEEP };
-  unnest(P);
+  const clears = [];
+  unnest(P, clears);
+  // per-unit settings that would do nothing where the copy landed, or name units that are gone
+  const root = repeatRoots(P.acts), N = unitCount(P);
+  const above = (o, what) => {
+    let hit = o.units > N;
+    if (hit) delete o.units;
+    for (const n of Object.keys(o.unit || {})) if (+n > N) { delete o.unit[n]; hit = true; }
+    if (o.unit && !Object.keys(o.unit).length) delete o.unit;
+    if (hit) clears.push(`the settings for units above ${N} on ${what}`);
+  };
+  for (const a of made) {
+    if (root.has(a.id)) above(a, `“${actName(a)}”`);
+    else if (a.unit) { delete a.unit; clears.push(`the per-unit changes of “${actName(a)}” (it does not repeat there)`); }
+  }
+  for (const t of ties) {
+    const n = root.has(t.from) + root.has(t.to), what = () => `the tie ${tieText(P, t)}`;
+    if (!n && (t.units !== undefined || t.offset || t.unit)) { delete t.units; delete t.offset; delete t.unit; clears.push(`the per-unit settings of ${what()}`); }
+    if (n === 1 && t.offset) { delete t.offset; clears.push(`the units-back setting of ${what()}`); }
+    if (n) above(t, what());
+  }
+  if (unitLoop(P) && !unitLoop(plan || {})) return { error: 'Pasted there, the ties would go round in a loop.' };
   const ids = clip.roots.map(x => map.get(x));
-  return { plan: P, id: ids[0], ids };
+  return { plan: P, clears, id: ids[0], ids };
 }
 // Holiday list typed as lines "YYYY-MM-DD name". Returns {holidays} or {error}.
 function parseHolidays(text) {
@@ -1673,7 +1746,12 @@ function revertOpp(plan, id, status) {
   const P = { ...emptyPlan(), ...copy(plan) }, o = P.opps.find(x => x.id === id), edited = [];
   for (const key of ['acts', 'ties']) for (const rec of o.applied?.[key] || []) {
     const i = P[key].findIndex(x => x.id === rec.id), now = i < 0 ? null : P[key][i];
-    if (JSON.stringify(now) !== JSON.stringify(rec.after)) edited.push(key === 'acts' ? actName(now || rec.after || rec.before) : 'a tie');
+    let seen = now;
+    if (now && key === 'acts' && rec.before === null && now.kind === 'ms') { // linking and marking a new milestone row is not an edit
+      seen = { ...now };
+      for (const k of ['milestoneId', 'repeat']) if (!(k in rec.after)) delete seen[k];
+    }
+    if (JSON.stringify(seen) !== JSON.stringify(rec.after)) edited.push(key === 'acts' ? actName(now || rec.after || rec.before) : 'a tie');
     if (rec.before === null) { if (i >= 0) P[key].splice(i, 1); }
     else if (i >= 0) P[key][i] = rec.before; else P[key].splice(Math.min(rec.at ?? P[key].length, P[key].length), 0, rec.before);
   }
@@ -1824,9 +1902,12 @@ function approveBaseline(plan, note, now, today) {
   return P;
 }
 // Back to the last baseline: activities, ties, holidays, and the cards with their decisions
-function rejectPlan(plan) {
+// Milestone names are not part of the schedule: restored rows keep the current ones (else the next sync renames the milestone back)
+function rejectPlan(plan, milestones = []) {
   const last = plan.baselines.at(-1), P = { ...copy(plan), ...copy({ acts: last.acts, ties: last.ties, holidays: last.holidays || [], opps: last.opps }), changes: [] };
   if (last.units) P.units = copy(last.units); else delete P.units;
+  const names = new Map(milestones.map(m => [m.id, m.name]));
+  for (const a of P.acts) if (a.kind === 'ms' && names.has(a.milestoneId)) a.name = names.get(a.milestoneId);
   if (P.sets) P.sets = Object.fromEntries(Object.entries(P.sets).map(([k, l]) => [k, l.filter(id => P.opps.some(o => o.id === id && !o.archivedRev))]));
   return P;
 }
@@ -2122,4 +2203,4 @@ function monthlyItems(S, today) {
   return grouped({ reports: 'Contract reports this month', miles: 'Milestones late or due in 30 days', bases: 'Changes since baseline' }, g);
 }
 const checkItems = (mode, S, today) => ({ daily: dailyItems, weekly: weeklyItems, monthly: monthlyItems }[mode])(S, today);
-if (typeof module !== 'undefined') module.exports = { unitRows, spanDates, unitCount, unitName, instName, rowOf, unitOf, setRepeat, setUnit, setUnits, unitDrops, syncUnitRows, expandUnits, dateLocked, applyDateEdit, duplicateNode, searchItems, MIGRATIONS, MAX_CHAIN, chainLen, chainProblem, linkProblem, statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan, flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom, msTarget, msFor, scopeStrays, setMsScope, systemMilestones, releaseMilestones, dropMilestone, previewMsLinks, applyMsLinks, msOfficial, syncMsRows, planTops, linkActs, indentActs };
+if (typeof module !== 'undefined') module.exports = { unitRows, spanDates, unitCount, unitName, instName, rowOf, unitOf, setRepeat, setUnit, setUnits, unitDrops, syncUnitRows, expandUnits, dateLocked, applyDateEdit, duplicateNode, searchItems, MIGRATIONS, MAX_CHAIN, chainLen, chainProblem, linkProblem, statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan, flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom, msTarget, msFor, scopeStrays, setMsScope, systemMilestones, releaseMilestones, dropMilestone, previewMsLinks, applyMsLinks, msOfficial, syncMsRows, planTops, linkActs, indentActs, loopSources };

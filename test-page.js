@@ -1471,5 +1471,21 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert(p.ev('lobHTML(S.plan, planSchedule(S.plan), {})').includes('Nothing repeats per unit'));
   });
 
+  await run('review fixes: the predecessor list skips loops; paste asks first; reject trims milestone targets and keeps names', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), units: { count: 3 }, acts: [{ id: 'G', p: '', name: 'Grp', kind: 'bar', repeat: { chain: { type: 'FS' } } }, { id: 'a', p: 'G', name: 'Fab', kind: 'bar', start: '2027-01-04', dur: '5', unit: { 2: { dur: '9' } } }, { id: 'b', p: 'G', name: 'Fit', kind: 'bar', dur: '2' }, { id: 'z', p: '', name: 'Zed', kind: 'bar', start: '2027-01-04', dur: '1' }], ties: [{ id: 't', from: 'a', to: 'b', type: 'FS', lag: 0 }] }; commit()`);
+    const list = p.ev(`actDraft = { id: 'a', ties: [{ from: '', type: 'FS' }] }; tieRows()`);
+    assert(!list.includes('value="b"') && list.includes('value="z"'), 'a successor is not offered');
+    p.ev(`schClip = clipActs(S.plan, ['a'])`); p.host.confirmAnswer = false; p.ev(`schPaste({ act: 'z', acts: ['z'] })`);
+    assert(p.host.confirms.at(-1).includes('per-unit changes') && p.state().plan.acts.length === 4, 'declined: not pasted');
+    p.ev(`S.milestones[0] = { id: 'm1', name: 'Old', perUnit: '1', targets: { 1: '2027-02-01' } }; S.plan = { ...emptyPlan(), units: { count: 2 }, acts: [{ id: 'r', p: '', name: 'Old', kind: 'ms', start: '2027-01-04', milestoneId: 'm1', repeat: {} }] }; S.plan = approveBaseline(S.plan, '', '2027-01-01T00:00:00Z', '2027-01-01'); resetHist()`);
+    p.ev(`S.plan = { ...S.plan, units: { count: 4 }, acts: [{ ...S.plan.acts[0], name: 'New' }] }; S.milestones[0] = { ...S.milestones[0], name: 'New', targets: { 1: '2027-02-01', 4: '2027-05-01' } }; commit()`);
+    p.host.confirmAnswer = true; await p.ev(`run('schreject', { dataset: {}, closest: () => null })`);
+    assert(p.host.confirms.at(-1).includes('Unit 4'), 'the confirm says what goes');
+    const s = p.state();
+    assert.deepEqual([s.milestones[0].name, s.milestones[0].targets, s.plan.units.count], ['New', { 1: '2027-02-01' }, 2]);
+    assert.equal(p.ev('validate(S).join()'), '');
+  });
+
   finish();
 })();

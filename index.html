@@ -1690,8 +1690,8 @@ function tieUnits(P, t, i, here, there) {
   return `<div class="tieunit"><select id="tunit${i}" aria-label="Which units">${list.map(([k, l]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>${here && there ? `<label>Units back <input id="toff${i}" type="number" step="1" value="${esc(t.offset || 0)}" ${v === '' ? '' : 'disabled'} title="Unit n follows unit n minus this"></label>` : ''}</div>`;
 }
 function tieRows() {
-  const P = plan(), I = info(P.acts), parents = planParents(P), reps = repeated(P);
-  const opts = v => '<option value="">(pick a predecessor)</option>' + dfs(I).filter(a => a.id !== actDraft.id && !parents.has(a.id) && (a.id === v || !tieProblem({ ...P, ties: P.ties.filter(t => t.to !== actDraft.id) }, a.id, actDraft.id || '', 'FS')?.includes('loop')))
+  const P = plan(), I = info(P.acts), parents = planParents(P), reps = repeated(P), loops = loopSources({ ...P, ties: P.ties.filter(t => t.to !== actDraft.id) }, actDraft.id);
+  const opts = v => '<option value="">(pick a predecessor)</option>' + dfs(I).filter(a => a.id !== actDraft.id && !parents.has(a.id) && (a.id === v || !loops.has(a.id)))
     .map(a => `<option value="${a.id}" ${a.id === v ? 'selected' : ''}>${I.code[a.id]} ${esc(actName(a))}</option>`).join('');
   return actDraft.ties.map((t, i) => `<div class="tierow"><select id="tfrom${i}">${opts(t.from)}</select><select id="ttype${i}">${TIE_TYPES.map(x => `<option ${x === t.type ? 'selected' : ''}>${x}</option>`).join('')}</select>
     <input id="tlag${i}" type="number" step="1" value="${esc(t.lag || 0)}" title="Lag in working days (negative to overlap)"><button type="button" data-tie="rm" data-i="${i}" title="Remove this tie">✕</button></div>${tieUnits(P, t, i, actDraft.here, reps.has(t.from))}`).join('');
@@ -2352,6 +2352,7 @@ function schPaste(p) {
   if (!schClip) return;
   const r = pasteActs(plan(), schClip, planTops(plan(), schSel(p)).at(-1) || '', uid);
   if (r.error) return alert(r.error);
+  if (r.clears.length && !confirm(`This clears ${r.clears.join(' and ')}. Continue?`)) return;
   S.plan = r.plan; p.act = r.ids.at(-1); p.acts = r.ids; commit();
 }
 document.addEventListener('keydown', e => {
@@ -2819,8 +2820,10 @@ async function run(act, a) {
       const P = plan(), last = P.baselines.at(-1), n = planPending(P).length;
       if (!last || !n) return;
       const newCards = P.opps.filter(o => !last.opps.some(x => x.id === o.id)).map(o => o.name);
-      if (!confirm(`Reject ${n} pending schedule change${n === 1 ? '' : 's'}? The schedule, its opportunity and risk cards, and their decisions go back to baseline ${last.rev}.${newCards.length ? `\n\nThese cards are newer than that baseline and will be removed: ${newCards.join(', ')}` : ''}`)) return;
-      S.plan = rejectPlan(P); break;
+      const next = rejectPlan(P, S.milestones), trim = setUnits({ units: P.units }, S.milestones, unitCount(next)); // milestone targets above the restored count
+      const lost = trim.dropped.length ? `\n\nThe number of units goes back to ${unitCount(next)}, so these are dropped:\n${trim.dropped.join('\n')}` : '';
+      if (!confirm(`Reject ${n} pending schedule change${n === 1 ? '' : 's'}? The schedule, its opportunity and risk cards, and their decisions go back to baseline ${last.rev}.${newCards.length ? `\n\nThese cards are newer than that baseline and will be removed: ${newCards.join(', ')}` : ''}${lost}`)) return;
+      S.plan = next; if (lost) S.milestones = trim.milestones; break;
     }
     case 'schpdf': return openPdfCard(p || S.panes[S.fp || 0]);
     case 'schview': schOpts(p).view = a.dataset.v; break;
