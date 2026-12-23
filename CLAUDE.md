@@ -1,7 +1,7 @@
 # PM-Central Lite
 
 Electron app (index.html + main.js + preload.js). Single-user, local. Data = normalized SQLite tables (schema 8)
-in `pmcl.db` (OS app-data folder, `pm-central-lite/`). `store.js` maps them to the state object below. Do not touch the db directly; use `cli.js`. Current release: v0.12.0 (schema 8).
+in `pmcl.db` (OS app-data folder, `pm-central-lite/`). `store.js` maps them to the state object below. Do not touch the db directly; use `cli.js`. Current release: v0.13.0 (schema 8).
 
 Tabs: Overview, WBS, Baselines, Deliverables (Spreadsheet, Cards by level 2, Flow), Milestones, Contracts, Resources, Interfaces, Critical path, Schedule; the system bar along the bottom (system picker, + System, Rename, Delete, one group per view, on every tab); the Guide side bar (slide tab at mid-page); header buttons Side by side, Stacked, File (Export schedule PDF, Export/Import JSON) and Settings (a Project tab: project start per system, status date, holidays; a System tab: dark mode. It saves when closed, by a click outside, Esc or Save; Cancel discards). Undo/Redo are keyboard only. Details side bar (right): a click on a WBS row, deliverable card, Critical path or Flow item, Schedule row or risk/opportunity card shows its metadata, read-only (`renderDetail`).
 

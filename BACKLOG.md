@@ -35,6 +35,10 @@ Automated and OS-independent already: `test-win.js` (paths, backup names, CRLF/B
 - [ ] Clean up: delete the old DEV_PLAN_2026-12-22*.md files if not wanted.
 
 ### Asked 2026-12-22 (feature/ui-changes)
+- [ ] Check in the app after v0.13.0: home screen shows "Main project" with your data; Details bar starts at the top for a new item and keeps its place on a redraw
+- [ ] Decide: was #73 (deep Schedule nesting) the bug meant by "fix this first" on 2026-12-22? If not, describe the other one
+- [ ] Clean up: delete `~/Documents/PM-Central-backups/dev-before-refresh-2026-12-22-1909` when the old dev data is not wanted
+- [ ] Clean up: delete the merged local branches `feature/ui-changes` and `fix/critical-path-limits` (needs your yes)
 - [ ] Resources: make the organization breakdown reflect the Level 1 breakdown, so it is clear which resources can be pulled from for a task (design to settle first; see the question under Resources in the session notes)
 - [ ] Clean up the Baselines page
 - [ ] Clean up the Interfaces page; it can probably be combined with other information if packaged properly
@@ -102,7 +106,7 @@ Automated and OS-independent already: `test-win.js` (paths, backup names, CRLF/B
 
 
 ## Done
-- [x] v0.13.0, not yet shipped (feature/ui-changes, fix/critical-path-limits, 2026-12-22): Projects (one database each, home screen on every launch, `cli.js projects`, `PMCL_PROJECT`), Details side bar, Settings in Project and System tabs saved on close, P6 ID column, system bar on every tab, Flow inside Deliverables, gridlines and row highlight, Guide section folding, Reactor sample, browser data files upgraded on load, critical path limits and large-list speed (ERROR_LOG #65-68, #70-72)
+- [x] v0.13.0 (feature/ui-changes, fix/critical-path-limits, 2026-12-22): Projects (one database each, home screen on every launch, `cli.js projects`, `PMCL_PROJECT`), Details side bar, Settings in Project and System tabs saved on close, P6 ID column, system bar on every tab, Flow inside Deliverables, gridlines and row highlight, Guide section folding, Reactor sample, browser data files upgraded on load, critical path limits and large-list speed (ERROR_LOG #65-68, #70-72)
 - [x] v0.12.0 (feature/guide-sidebar, 2026-12-22): Settings button, Milestones by system (matrix, swimlane, dot plot) with an Edit milestones pop-up, WBS level stepper and Focus, Overview minimize, Baselines filters and Revert, stacked layout with linked zoom, copy/paste and drop-into on the Schedule tab
 - [x] Schedule tab: Level 1 and 2 bars, ties, milestones, opportunities with what-if sets, PDF export, own baselines, risk cards with Overview flags, Guide side bar, status report (feature/guide-sidebar, DEV_PLAN_2026-12-22)
 1. [x] Contracts tab (shipped in v0.10.0, feature/contracts-tab): per-system contracts, contract deliverables with contracted dates, reporting frequency and next report due, links to WBS elements and deliverables
