@@ -1391,6 +1391,7 @@ function editAct(plan, edit, mkId) {
   if (tooDeep(P.acts)) return { error: DEEP };
   unnest(P, clears);
   if (edit.level === 1 || edit.level === 2) a.level = edit.level; else delete a.level;
+  if (edit.systemId !== undefined) { if (edit.systemId) a.systemId = edit.systemId; else delete a.systemId; }
   for (const k of ['start', 'finish', 'dur']) { const v = String(edit[k] ?? '').trim(); if (v) a[k] = v; else delete a[k]; }
   if (a.kind === 'ms') { delete a.finish; delete a.dur; }
   if (a.dur && !/^[1-9]\d*$/.test(a.dur)) return { error: 'Duration is a whole number of working days, 1 or more.' };
@@ -1977,8 +1978,11 @@ function previewMsLinks(S) {
   const key = v => String(v || '').trim().toLowerCase(), links = [], adds = new Map();
   const systemOf = a => { for (let x = a, i = 0; x && i <= MAX_DEPTH; x = byId.get(x.p), i++) if (x.systemId) return x.systemId; return ''; };
   for (const a of acts) {
-    if (a.kind !== 'ms' || ids.has(a.milestoneId)) continue;
-    const sys = systemOf(a), same = list.filter(m => key(m.name) === key(a.name)), m = same.find(x => sys && x.systemId === sys) || same.find(x => !x.systemId);
+    if (a.kind !== 'ms') continue;
+    const sys = systemOf(a), same = list.filter(m => key(m.name) === key(a.name)), own = same.find(x => sys && x.systemId === sys), m = own || same.find(x => !x.systemId);
+    // a linked row is offered again only to move from a project milestone to its own system's milestone of that name
+    const cur = ids.has(a.milestoneId) && list.find(x => x.id === a.milestoneId);
+    if (cur && !(own && !cur.systemId && own.rollsInto !== cur.id && key(cur.name) === key(a.name))) continue;
     if (m) { links.push({ actId: a.id, name: actName(a), milestoneId: m.id }); continue; }
     const k = key(a.name) || a.id;
     (adds.get(k) || adds.set(k, { name: actName(a).trim(), actIds: [] }).get(k)).actIds.push(a.id);
@@ -2004,13 +2008,14 @@ function syncMsRows(S, was, mkId) {
   for (const a of S.plan.acts) {
     if (a.kind !== 'ms') continue;
     const o = before.get(a.id), m = byId.get(a.milestoneId);
-    if (!a.milestoneId && o?.kind !== 'ms') fresh.add(a.id);
+    if (!a.milestoneId && (o?.kind !== 'ms' || o.systemId !== a.systemId || o.name !== a.name)) fresh.add(a.id); // new, or an unlinked row renamed or given a system
     else if (m && o && o.milestoneId === m.id && o.name !== a.name && !renamed.has(m.id)) { m.name = a.name; renamed.add(m.id); }
   }
   for (const a of S.plan.acts) if (a.kind === 'ms' && renamed.has(a.milestoneId)) a.name = byId.get(a.milestoneId).name;
   if (fresh.size) {
     const p = previewMsLinks(S);
-    Object.assign(S, applyMsLinks(S, { links: p.links.filter(l => fresh.has(l.actId)), adds: p.adds.map(x => ({ ...x, actIds: x.actIds.filter(i => fresh.has(i)) })).filter(x => x.actIds.length) }, mkId));
+    const taken = new Set((S.milestones || []).map(m => m.name.trim().toLowerCase())); // another system's name: never added twice by itself
+    Object.assign(S, applyMsLinks(S, { links: p.links.filter(l => fresh.has(l.actId)), adds: p.adds.filter(x => !taken.has(x.name.toLowerCase())).map(x => ({ ...x, actIds: x.actIds.filter(i => fresh.has(i)) })).filter(x => x.actIds.length) }, mkId));
   }
   const per = new Set((S.milestones || []).filter(m => m.perUnit).map(m => m.id));
   if (S.plan.acts.some(a => a.kind === 'ms' && per.has(a.milestoneId) && !a.repeat)) S.plan = syncUnitRows(S.plan, S.milestones);

@@ -1808,4 +1808,19 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   const based = L.approveBaseline(P0([ms('r', '', { name: 'Old', milestoneId: 'm1', start: '2027-01-04' })]), '', '2027-01-01T00:00:00Z', '2027-01-01');
   assert.equal(L.rejectPlan(based, [{ id: 'm1', name: 'New' }]).acts[0].name, 'New');
 }
+// sprint finding 9: a System on the row; a system's own milestone is linked, never duplicated
+{ const L = require('./logic.js'), mk = () => 'new';
+  const acts = [{ id: 'r', p: '', name: 'Start-up', kind: 'ms', start: '2027-01-04' }];
+  const set = L.editAct({ ...L.emptyPlan(), acts }, { ...acts[0], systemId: 's1' }, mk).plan;
+  assert.equal(set.acts[0].systemId, 's1');
+  assert.equal(L.editAct(set, { id: 'r', name: 'Start-up', kind: 'ms', start: '2027-01-04' }, mk).plan.acts[0].systemId, 's1', 'left alone when not given');
+  const S = { systems: [], milestones: [{ id: 'own', name: 'Start-up', systemId: 's1' }], plan: { ...L.emptyPlan(), acts: L.emptyPlan().acts.concat(acts.map(a => ({ ...a }))) } };
+  L.syncMsRows(S, { milestones: S.milestones, plan: { acts: [] } }, mk);
+  assert.equal(S.milestones.length, 1, 'no project copy of an existing name'); assert(!S.plan.acts[0].milestoneId);
+  const was = { milestones: S.milestones, plan: structuredClone(S.plan) };
+  S.plan.acts[0].systemId = 's1'; L.syncMsRows(S, was, mk);
+  assert.equal(S.plan.acts[0].milestoneId, 'own', 'linked once it has its system');
+  const dup = { milestones: [{ id: 'proj', name: 'Start-up' }, ...S.milestones], plan: { ...S.plan, acts: [{ ...S.plan.acts[0], milestoneId: 'proj' }] } };
+  assert.deepEqual(L.previewMsLinks(dup).links.map(l => l.milestoneId), ['own'], 'a row on the project copy is offered its own');
+}
 console.log('all tests passed');
