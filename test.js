@@ -1335,3 +1335,20 @@ console.log('all tests passed');
   for (const s of J.systems) assert(chainLen(s.cp.links) < 250 && schedule(s).crit.size > 0 && s.contracts.length && s.handoffs.length && s.baselines.length === 1, s.name);
   assert(J.plan.acts.length && J.plan.opps.some(o => o.kind === 'risk') && J.plan.acts[0].name === 'Reactor System (RX)');
 }
+
+{ // later migrations (schema 8 and up): every step runs in order, each in its own transaction; a missing or failing step changes nothing; the file migrations cover every version
+  const os = require('os'), fs2 = require('fs'), path2 = require('path'), st = require('./store.js'), L = require('./logic.js');
+  const dir = fs2.mkdtempSync(path2.join(os.tmpdir(), 'pmcl-mig-')), f = path2.join(dir, 'pmcl.db');
+  const d0 = st.open(f); st.save(d0, { milestones: [], systems: [], panes: [], tab: 'wbs' }); d0.close();
+  const ver = () => { const d = st.open(f, { to: '8' }); const v = d.prepare("select value from meta where key='schema'").get().value; d.close(); return v; };
+  assert.throws(() => st.open(f, { to: '10', steps: { 8: () => {} } }), /No migration from schema 9 to 10/); assert.equal(ver(), '8', 'a missing step changes nothing');
+  assert.throws(() => st.open(f, { to: '10', steps: { 8: db => db.exec('create table x9(a)'), 9: () => { throw new Error('boom'); } } }), /boom/);
+  const raw = new (require('node:sqlite').DatabaseSync)(f); assert.equal(raw.prepare("select value from meta where key='schema'").get().value, '9', 'step 8 is kept, step 9 failed and stays at 9');
+  assert.equal(raw.prepare("select count(*) c from sqlite_master where name='x9'").get().c, 1); raw.close();
+  const d1 = st.open(f, { to: '11', steps: { 9: db => db.exec('create table x10(a)'), 10: db => db.exec('create table x11(a)') } });
+  assert.equal(d1.prepare("select value from meta where key='schema'").get().value, '11'); assert(fs2.readdirSync(path2.join(dir, 'backups')).some(n => n.endsWith('.db')), 'a backup is taken first'); d1.close();
+  assert.throws(() => st.open(f), /Unknown database schema 11/, 'a database newer than the build is refused');
+  fs2.rmSync(dir, { recursive: true, force: true });
+  for (let v = 6; v < L.FILE_SCHEMA; v++) assert(L.MIGRATIONS[v], `file migration ${v} -> ${v + 1} exists`);
+  assert.equal(String(L.FILE_SCHEMA), require('fs').readFileSync(path2.join(__dirname, 'store.js'), 'utf8').match(/const SCHEMA = '(\d+)'/)[1], 'file and database schema numbers agree');
+}

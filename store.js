@@ -50,28 +50,39 @@ const msOf = r => { if (r.ms === null) return {}; const v = JSON.parse(r.ms), id
 
 // opts.allowMigrate: false refuses to migrate an older database (cli.js and the packaged app use this on live data; #20, #36).
 // Nothing is written before the schema is known, and a backup is taken only when a migration is about to run (#32).
-const MIGRATABLE = ['4', '5', '6', '7'];
+// Later migrations: STEPS[n](db) turns a schema-n database into schema n+1 (n >= 8). open() takes the backup, runs each step in its own
+// transaction with the number bumped in the same one, and stops at the first failure with the database still at the old number.
+// Going from 9 to 13 = write STEPS[9] to STEPS[12], raise SCHEMA, add the same steps to MIGRATIONS in logic.js (files), and add a test.
+const STEPS = {};
 function open(file, opts = {}) {
   const db = new DatabaseSync(file);
   try {
     const hasMeta = hasTable(db, 'meta');
     const schema = hasMeta ? db.prepare("select value from meta where key='schema'").get()?.value ?? null : null;
-    if (schema === SCHEMA) return db;
+    const to = String(opts.to ?? SCHEMA), steps = opts.steps ?? STEPS; // `to` and `steps` are for tests
+    if (schema === to) return db;
     if (schema === null && !hasTable(db, 'state')) { db.exec(DDL); return db; } // new database
     // Refused before anything is written or backed up (#56). The blob and schemas 1-3 are not migrated by this build.
     if (schema === null) throw new Error('This is a pre-schema-2 database (a JSON blob). This build does not migrate it. Nothing was changed.');
     if (/^[1-3]$/.test(schema)) throw new Error(`This database is schema ${schema}. This build migrates from schema 4 only. Nothing was changed.`);
-    if (!MIGRATABLE.includes(schema)) throw new Error(`Unknown database schema ${schema}`);
+    if (!(+schema >= 4 && +schema < +to)) throw new Error(`Unknown database schema ${schema}`); // newer than this build, or not a number
+    for (let v = Math.max(+schema, 8); v < +to; v++) if (!steps[v]) throw new Error(`No migration from schema ${v} to ${v + 1}. Nothing was changed.`); // before any write
     refuseIf(opts, schema);
     backup(file, 'migrate');
-    if (schema === '4') { migrateV4(db); }
-    // the schema-7 columns first (migrateV5 writes rows in the current layout). On a 4/5 db the schema number is left to migrateV5,
-    // so a failed migrateV5 leaves the db at its old number and the next open retries (the column add is idempotent).
-    if (schema !== '7') {
-      migrateV6(db, schema === '6');
-      if (schema !== '6') migrateV5(db);
+    if (+schema < 8) {
+      if (schema === '4') { migrateV4(db); }
+      // the schema-7 columns first (migrateV5 writes rows in the current layout). On a 4/5 db the schema number is left to migrateV5,
+      // so a failed migrateV5 leaves the db at its old number and the next open retries (the column add is idempotent).
+      if (schema !== '7') {
+        migrateV6(db, schema === '6');
+        if (schema !== '6') migrateV5(db);
+      }
+      db.exec("update meta set value='8' where key='schema'");
     }
-    db.exec("update meta set value='8' where key='schema'");
+    for (let v = Math.max(+schema, 8); v < +to; v++) {
+      db.exec('begin');
+      try { steps[v](db); db.prepare("update meta set value=? where key='schema'").run(String(v + 1)); db.exec('commit'); } catch (e) { db.exec('rollback'); throw e; }
+    }
     return db;
   } catch (e) { db.close(); throw e; }
 }

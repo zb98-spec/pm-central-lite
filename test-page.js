@@ -985,6 +985,18 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     click('detclose', ''); assert.equal(p.ev('detail'), null, 'Close empties the bar');
     p.ev("S.tab = 'del'; render()"); click('card', d.id); assert(bar().innerHTML.includes(d.name), 'a Deliverables card shows its metadata');
   });
+  await run('the reactor sample (four systems, a project-wide schedule) draws on every tab and view, and the Details bar opens for each kind of item', async () => {
+    const { readFile } = require('./logic.js'), J = readFile(require('fs').readFileSync(require('path').join(__dirname, 'samples', 'reactor-project.json'), 'utf8'));
+    const p = await loadPage({ loaded: JSON.stringify({ ...J, panes: [{ sys: J.systems[0].id, view: 'tree', collapsed: {}, sel: null }], tab: 'wbs' }) });
+    for (const tab of ['ov', 'wbs', 'base', 'del', 'ms', 'ct', 'rs', 'if', 'cp', 'sch']) { p.ev(`S.tab = ${JSON.stringify(tab)}; render()`); assert(p.els['#main'].innerHTML.length > 100, tab + ' draws'); }
+    for (const v of ['spread', 'cards', 'flow']) { p.ev(`S.tab = 'del'; S.panes[0].dview = ${JSON.stringify(v)}; render()`); assert(p.els['#main'].innerHTML.length > 100, 'Deliverables ' + v); }
+    for (const s of J.systems) { p.ev(`S.panes[0].sys = ${JSON.stringify(s.id)}; S.tab = 'cp'; render(); S.tab = 'wbs'; render()`); }
+    const d = J.systems[1].nodes.find(n => n.t === 'd'), click = (act, id, sys) => p.fire('click', { target: { closest: sel => (sel === '[data-act]' ? { tagName: 'DIV', dataset: { act, id, sys }, closest: () => ({ dataset: { pane: '0' } }) } : null), tagName: 'DIV' }, detail: 1 });
+    p.ev("S.tab = 'cp'; render()"); click('cpsel', d.id, J.systems[1].id); assert(p.els['#detail'].innerHTML.includes(d.name) && p.els['#detail'].innerHTML.includes(J.systems[1].name), 'Critical path item');
+    const act = J.plan.acts.find(a => a.kind === 'ms'); p.ev("S.tab = 'sch'; render()"); click('schsel', act.id); assert(p.els['#detail'].innerHTML.includes(act.name) && p.els['#detail'].innerHTML.includes('Milestone'), 'Schedule milestone row');
+    const body = { scrollTop: 40 }; p.els['#detail'].querySelector = () => body; p.ev('renderDetail()'); assert.equal(body.scrollTop, 40, 'a redraw keeps the scroll');
+    const risk = J.plan.opps.find(o => o.kind === 'risk'); body.scrollTop = 40; p.els['#detail'].querySelector = () => ({ get scrollTop() { return body.scrollTop; }, set scrollTop(v) { body.scrollTop = v; } }); click('oppcard', risk.id); assert.equal(body.scrollTop, 0, 'another item starts at the top'); assert(p.els['#detail'].innerHTML.includes(risk.name) && p.els['#detail'].innerHTML.includes('Risk'), 'a risk card');
+  });
   await run('overview: overdue risks and actions and upcoming decisions, only when there are open cards', async () => {
     const p = await loadPage({ loaded: sample() });
     assert(!p.ev("S.tab = 'ov'; ovHTML(S.panes[0])").includes('Opportunity decisions'));

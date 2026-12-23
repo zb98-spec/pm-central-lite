@@ -318,7 +318,18 @@ const fileApi = (() => {
       const types = [{ description: 'PM-Central data', accept: { 'application/json': ['.json'] } }];
       fh = create ? await showSaveFilePicker({ suggestedName: 'pmcl.json', types }) : (await showOpenFilePicker({ types }))[0];
     },
-    load: async () => (known = await text()),
+    load: async () => { // an older file is migrated and saved back first (the old text is downloaded as a copy), then the page starts on it
+      const raw = (await (await fh.getFile()).text()).trim();
+      try {
+        const v = raw && JSON.parse(raw).schemaVersion;
+        if (Number.isInteger(v) && v < FILE_SCHEMA) {
+          const up = writeFile(readFile(raw)); // refuses (throws) before anything is written if the file cannot be migrated
+          Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([raw], { type: 'application/json' })), download: `pmcl-before-schema-${v}-${new Date().toISOString().replace(/[:.]/g, '-')}.json` }).click();
+          const w = await fh.createWritable(); await w.write(up); await w.close();
+        }
+      } catch (e) { console.error('the file was not upgraded on load:', e && e.message); } // the page still reads it migrated, in memory
+      return (known = await text());
+    },
     save: async ({ json, base }) => {
       const cur = await text();
       if (cur !== base) return { ok: false, json: cur }; // changed outside the page: caller resyncs, as with Electron
@@ -2137,7 +2148,10 @@ function renderDetail() {
   else if (detail) { const s = S.systems.find(x => x.id === detail.sys), n = s?.nodes.find(x => x.id === detail.id); if (n) html = nodeDetail(s, n); }
   if (!html) detail = null; // what it showed is gone
   el.classList.toggle('closed', !html);
-  if (html) el.innerHTML = html;
+  if (html) { // a redraw of the same item keeps the scroll; another item starts at the top
+    const key = JSON.stringify(detail), at = el.dataset.key === key ? el.querySelector('.dbody')?.scrollTop || 0 : 0;
+    el.innerHTML = html; el.dataset.key = key; const b = el.querySelector('.dbody'); if (b) b.scrollTop = at;
+  }
 }
 $('#detail')?.addEventListener('transitionend', e => { if (e.propertyName === 'width') render(); }); // the panes measure the width that is left
 
