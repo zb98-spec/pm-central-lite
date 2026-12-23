@@ -901,6 +901,57 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     const chip = { dataset: { act: 'opptog', v: 'a', id: 'o1' }, tagName: 'BUTTON', closest(s) { return s === '[data-pane]' ? { dataset: { pane: '0' } } : s === '[data-act]' ? this : null; } };
     click(chip, 1); assert.deepEqual(on(), ['o1'], 'a Compare chip switches at once');
   });
+  await run('Level 2: the third of start, finish and duration shows in grey, rows are edited in place, the Details bar follows a what-if', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'b', p:'', name:'Steel', kind:'bar', dur:'10'}], ties: [{id:'t', from:'a', to:'b', type:'FS', lag:0}], opps: [{id:'o', name:'Fast', status:'Idea', changes:[{op:'dur', act:'a', dur:'5'}], risks:[]}] }; commit()`);
+    const html = () => p.ev('schHTML(S.panes[0])'), act = id => p.state().plan.acts.find(x => x.id === id);
+    assert(html().includes('<span data-cell="finish" class="calc" >Jan 15, 27</span>'), 'worked out: grey, and open to editing');
+    assert(html().includes('<span data-cell="start" class="" >Jan 4, 27</span>'), 'typed: black');
+    assert(html().includes('<span  class="calc" >Jan 18, 27</span>'), 'tied: read-only');
+    assert(p.els['#main'].innerHTML.includes('>Level 2<') || p.ev("GUIDE_TABS.sch") === 'Level 2');
+    const type = (k, v, key = 'Enter', id = 'a') => { p.ev(`schEdit = { pane: 0, id: '${id}', k: '${k}' }`); html();
+      const t = { value: v, classList: { contains: c => c === 'sed' }, closest: () => null, tagName: 'INPUT' };
+      p.fire('input', { target: t }); p.fire('keydown', { target: t, key, preventDefault() {} }); };
+    type('dur', '4', 'Escape'); assert.equal(act('a').dur, '10', 'Escape cancels');
+    type('finish', '2027-01-08'); assert.deepEqual([act('a').start, act('a').finish, act('a').dur], ['2027-01-04', '2027-01-08', undefined]);
+    p.ev('undo()'); assert.equal(act('a').dur, '10', 'undo works');
+    type('finish', '2027-01-15'); assert.equal(act('a').dur, '10', 'Enter on an unchanged worked-out value types nothing');
+    type('finish', '2027-01-01'); assert.match(p.host.alerts.at(-1), /No working days/); assert.equal(act('a').finish, undefined, 'refused: nothing changes');
+    type('name', ''); assert.match(p.host.alerts.at(-1), /name/); assert.equal(act('a').name, 'Found');
+    type('name', 'Footings', 'Tab'); assert.equal(act('a').name, 'Footings'); assert.equal(p.ev('schEdit.k'), 'dur', 'Tab goes to the next editable cell');
+    assert(html().includes('class="sed" data-sed="dur"'));
+    p.ev('schEdit = null'); type('finish', '', 'Tab'); assert.equal(p.ev("schEdit.id + ' ' + schEdit.k"), 'b name', 'and on to the next row');
+    p.ev('schEdit = null'); type('name', 'Steelwork', 'Tab', 'b'); assert.equal(p.ev('schEdit.k'), 'dur', 'a tied row: duration only');
+    p.ev('schEdit = null');
+    // double-click: on an editable cell it edits, elsewhere it opens the card
+    p.ev('var __acts = []; openActCard = id => __acts.push(id)');
+    const a = { dataset: { act: 'schsel', id: 'a' }, tagName: 'DIV', closest(s) { return s === '[data-pane]' ? { dataset: { pane: '0' } } : s === '[data-act]' ? this : null; } };
+    p.fire('click', { target: { tagName: 'SPAN', closest: s => (s === '[data-act]' ? a : s === '[data-cell]' ? { dataset: { cell: 'start' } } : null) }, detail: 2 });
+    assert.equal(p.ev('schEdit.k'), 'start'); assert.deepEqual(p.ev('__acts.slice()'), []);
+    p.ev('schEdit = null'); p.fire('click', { target: a, detail: 2 }); assert.deepEqual(p.ev('__acts.slice()'), ['a']);
+    // what-if: no editing, and the Details bar shows the row's dates with the base ones
+    p.ev("S.plan.sets = { a: ['o'], b: [] }; detail = { act: 'b', pane: 0 }; render()");
+    assert(!html().includes('data-cell'), 'no editing while a what-if is on');
+    const d = p.els['#detail'].innerHTML;
+    assert(d.includes('<dt>Start</dt><dd>2027-01-11</dd>') && d.includes('<dt>Base start</dt><dd>2027-01-18</dd>') && d.includes('<dt>Base finish</dt><dd>2027-01-29</dd>'), d);
+    p.ev("S.plan.sets = { a: [], b: [] }; render()"); assert(!p.els['#detail'].innerHTML.includes('<dt>Base '), p.els['#detail'].innerHTML);
+  });
+  await run('Level 2 card: grey third value is not saved as typed; a tie locks start and finish', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'p', p:'', name:'Pre', kind:'bar', start:'2027-02-01', dur:'5'}] }; commit()`);
+    const open = () => { p.ev("openActCard('a')"); for (const [k, v] of [['aname', 'Found'], ['akind', 'bar'], ['apar', ''], ['alevel', '']]) p.setVal(k, v); };
+    const box = k => p.els['#a' + k], change = (k, v) => { p.setVal('a' + k, v); p.ev(`actDateChange('${k}')`); };
+    open(); assert.equal(box('finish').value, '2027-01-15'); assert.equal(box('finish').dataset.calc, '1');
+    change('finish', '2027-01-08'); assert.equal(box('dur').value, '5'); assert.equal(box('dur').dataset.calc, '1'); assert.equal(box('finish').dataset.calc, undefined);
+    change('finish', '2027-01-01'); p.closeCard('save'); assert.match(p.host.alerts.at(-1), /No working days/);
+    assert.equal(p.state().plan.acts[0].dur, '10', 'refused: not saved');
+    change('finish', '2027-01-08'); p.closeCard('save');
+    const a = () => p.state().plan.acts[0]; assert.deepEqual([a().start, a().finish, a().dur], ['2027-01-04', '2027-01-08', undefined]);
+    open(); p.ev("actDraft.ties = [{ from: 'p', type: 'FS', lag: 0 }]; actDateChange()");
+    assert(box('start').readOnly && box('finish').readOnly && !box('dur').readOnly); assert.equal(box('start').value, '2027-02-08');
+    p.setVal('tfrom0', 'p'); p.setVal('ttype0', 'FS'); p.setVal('tlag0', '0'); p.closeCard('save');
+    assert.match(p.host.confirms.at(-1), /typed dates of “Found”/); assert.equal(a().start, undefined);
+  });
   await run('Schedule rows and bars: one click selects, a double-click opens the card', async () => {
     const p = await loadPage({ loaded: sample() });
     p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}] }; commit()`);

@@ -1167,7 +1167,6 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   assert.equal(JSON.stringify(sys.baselines), snap, 'baselines untouched');
   assert.equal(restoreFrom(sys, 7), false); assert.equal(restoreFrom(sys, 0), false);
 }
-console.log('all tests passed');
 
 { // risk cards: same store as opportunities, but they cost time; realizing one applies it, mitigating one does not
   const L = require('./logic.js'), A = (id, o = {}) => ({ id, p: '', name: id, kind: 'bar', ...o });
@@ -1426,3 +1425,32 @@ console.log('all tests passed');
   for (let v = 6; v < L.FILE_SCHEMA; v++) assert(L.MIGRATIONS[v], `file migration ${v} -> ${v + 1} exists`);
   assert.equal(String(L.FILE_SCHEMA), require('fs').readFileSync(path2.join(__dirname, 'store.js'), 'utf8').match(/const SCHEMA = '(\d+)'/)[1], 'file and database schema numbers agree');
 }
+{ // one edit of a start, finish or duration (card and row list). 2027-01-04 is a Monday.
+  const { applyDateEdit, planSchedule } = require('./logic.js'), holidays = ['2027-01-06'];
+  const set = (a, field, value, o = {}) => applyDateEdit({ kind: 'bar', ...a }, field, value, { holidays, ...o });
+  const at = a => { const d = planSchedule({ acts: [{ id: 'x', kind: 'bar', ...a }], holidays }).dates.x; return `${d.start} ${d.finish} ${d.dur}`; };
+  const sd = { start: '2027-01-04', dur: '5' }, sf = { start: '2027-01-04', finish: '2027-01-11' }, fd = { finish: '2027-01-11', dur: '5' };
+  for (const a of [sd, sf, fd]) assert.equal(at(a), '2027-01-04 2027-01-11 5', 'the holiday is not a working day');
+  for (const a of [sd, sf, fd]) { // every stored pair edits the same way
+    assert.equal(at(set(a, 'dur', '2')), '2027-01-04 2027-01-05 2', 'new duration: the finish moves');
+    assert.equal(at(set(a, 'start', '2027-01-07')), '2027-01-07 2027-01-13 5', 'new start: the finish moves, duration kept');
+    assert.equal(at(set(a, 'finish', '2027-01-08')), '2027-01-04 2027-01-08 4', 'new finish: the duration changes, start kept');
+    assert.match(set(a, 'finish', '2027-01-01').error, /No working days/, 'a finish before the start');
+  }
+  assert.deepEqual(set(sf, 'start', '2027-01-07'), { start: '2027-01-07', dur: '5' });
+  assert.deepEqual(set(fd, 'finish', '2027-01-08'), { start: '2027-01-04', finish: '2027-01-08' });
+  assert.deepEqual(set({ start: '2027-01-04' }, 'dur', '3'), { start: '2027-01-04', dur: '3' }, 'the second entry');
+  assert.deepEqual(set({ finish: '2027-01-11' }, 'dur', '3'), { finish: '2027-01-11', dur: '3' });
+  assert.deepEqual(set({ dur: '3' }, 'finish', '2027-01-11'), { finish: '2027-01-11', dur: '3' });
+  assert.deepEqual(set({}, 'start', '2027-01-04'), { start: '2027-01-04' });
+  assert.match(set({ finish: '2027-01-04' }, 'start', '2027-01-07').error, /No working days/);
+  assert.deepEqual(set(sd, 'start', ''), { dur: '5' }, 'clearing a typed box keeps the other');
+  assert.deepEqual(set(sd, 'finish', ''), sd, 'clearing a worked-out box changes nothing');
+  assert.match(set(sd, 'dur', '1.5').error, /whole number/); assert.match(set(sd, 'start', '2027-13-01').error, /real date/);
+  assert.deepEqual(set({ dur: '3' }, 'dur', '4', { tied: true }), { dur: '4' });
+  assert(set({ dur: '3' }, 'start', '2027-01-04', { tied: true }).error); assert(set({ dur: '3' }, 'finish', '2027-01-04', { tied: true }).error);
+  assert(set({}, 'dur', '4', { kids: true }).error);
+  assert.deepEqual(set({ kind: 'ms' }, 'start', '2027-01-04'), { start: '2027-01-04' });
+  assert(set({ kind: 'ms' }, 'start', '2027-01-04', { tied: true }).error); assert(set({ kind: 'ms' }, 'dur', '1').error);
+}
+console.log('all tests passed');

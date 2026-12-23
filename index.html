@@ -212,7 +212,7 @@ td input,td select{width:100%}
 .cpt td.pre{white-space:normal;min-width:180px}
 .cpchip{display:inline-flex;align-items:center;border:1px solid var(--k43);color:var(--k44);background:var(--k45);border-radius:10px;padding:0 0 0 7px;margin:1px 3px 1px 0;font-size:11px}
 .cpchip button{border:0;background:none;padding:0 6px;cursor:pointer;color:var(--k44)}
-/* Schedule tab: a fixed list of rows beside a chart that scrolls sideways; both use the same row height */
+/* Level 2 tab: a fixed list of rows beside a chart that scrolls sideways; both use the same row height */
 .sch{flex:1;min-height:0;display:flex;flex-direction:column}
 .sch .tb{flex:none}.sch .tb .fin{margin-left:auto;font-weight:600;font-size:14px}
 .sch .tb button.on{background:var(--k2);color:#fff}
@@ -226,6 +226,10 @@ td input,td select{width:100%}
 .schr.sum{font-weight:600}.schr.sel{background:var(--k12)}
 .schr .flag{color:#b45309;font-weight:400}
 .schr .chev{display:inline-block}
+.schr .calc,#card input[data-calc]{color:#8a93a6;font-weight:400}
+.schr input.sed{font-size:12px;height:22px;width:100%;box-sizing:border-box;margin:0;padding:0 2px;cursor:text}
+.schr .nm:has(.sed){display:flex;align-items:center}.schr .nm .sed{flex:1;min-width:0}
+.schr input.sed[type=date]{width:112px;justify-self:end;position:relative;z-index:1}
 .schc{flex:none}.schc svg{display:block}.schc .hd{position:sticky;top:0;z-index:1;background:var(--k31)}
 .schc g[data-act]{cursor:pointer}
 #card .tierow{display:grid;grid-template-columns:minmax(0,1fr) 70px 70px 28px;gap:6px;align-items:end;margin:4px 0}
@@ -290,10 +294,10 @@ td input,td select{width:100%}
   <button data-act="tab" data-v="rs">Resources</button>
   <button data-act="tab" data-v="if">Interfaces</button>
   <button data-act="tab" data-v="cp">Critical path</button>
-  <button data-act="tab" data-v="sch">Schedule</button>
+  <button data-act="tab" data-v="sch">Level 2</button>
   <span class="sp"></span>
   <input id="find" type="search" list="findl" placeholder="Find an item…" aria-label="Find a WBS element or deliverable in any system" title="Search all systems by name or code (Ctrl/Cmd+F)" style="width:190px"><datalist id="findl"></datalist>
-  <button data-act="split">Side by side</button><button data-act="stackv" title="Two views, one above the other (good for the Schedule chart)">Stacked</button>
+  <button data-act="split">Side by side</button><button data-act="stackv" title="Two views, one above the other (good for the Level 2 chart)">Stacked</button>
   <details class="menu"><summary>File ▾</summary><div>
   <button data-act="schpdf" id="filepdf" title="Print the schedule and what-if schedules to a PDF" hidden>Export schedule PDF…</button>
   <button data-act="export" title="Save the whole project as a JSON file">Export JSON…</button>
@@ -1193,7 +1197,7 @@ function cpHTML(p, s) {
     <span class="lv">Working days (Mon–Fri). Dates with a duration are worked out and written into Planned start/finish.</span></div>
     ${MS.length ? `<div class="cpms">${msBox}</div>` : ''}${chart}${table}</div>`;
 }
-// ---- Schedule tab (Level 1 and 2): S.plan, apart from the systems. planSchedule() in logic.js works out the dates. ----
+// ---- Level 2 tab (Level 1 and 2): S.plan, apart from the systems. planSchedule() in logic.js works out the dates. ----
 const SCH_ROW = 26, SCH_HDR = 34, SCH_PX = { m: 6, q: 2 };
 const plan = () => S.plan || emptyPlan();
 const schOpts = p => (p.sch ||= { closed: {} });
@@ -1259,16 +1263,60 @@ function ganttSVG(rows, P, sc, o) {
   const defs = '<defs><marker id="scha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8a93a6"/></marker></defs>';
   return { head: months, body: defs + body, width: W, height: H };
 }
-// The rows list and the chart side by side. o: see ganttSVG; plus sel, closed.
+// Editing in the row list: the open cell {pane, id, k: name|dur|start|finish, orig (what it showed), val?, bad?}
+let schEdit = null;
+const CELLS = ['name', 'dur', 'start', 'finish'];
+const cellLocked = (a, k, kids, tied) => k !== 'name' && dateLocked(a, k, kids, tied);
+// Saves the open cell. next = 1 or -1 then opens the next or previous editable cell (Tab). A refusal is shown and changes nothing.
+function commitCell(next) {
+  const c = schEdit; if (!c) return;
+  schEdit = null;
+  const P = plan(), a = P.acts.find(x => x.id === c.id), p = S.panes[c.pane];
+  if (!a || !p) return render();
+  const kids = i => P.acts.some(x => x.p === i), tied = i => P.ties.some(t => t.to === i);
+  let error = '';
+  const v = String(c.val ?? c.orig ?? '').trim();
+  if (c.bad) error = 'That is not a complete date or number.';
+  else if (v !== String(c.orig ?? '')) {
+    let na = { ...a };
+    if (c.k === 'name') { if (v) na.name = v; else error = 'Give the activity a name.'; }
+    else {
+      const r = applyDateEdit(a, c.k, v, { kids: kids(a.id), tied: tied(a.id), holidays: P.holidays });
+      if (r.error) error = r.error;
+      else { delete na.start; delete na.finish; delete na.dur; Object.assign(na, r); }
+    }
+    if (!error) S.plan = { ...P, acts: P.acts.map(x => (x === a ? na : x)) };
+  }
+  if (!error && next) {
+    const cells = planRows(plan(), schOpts(p)).flatMap(r => CELLS.filter(k => !cellLocked(r.a, k, r.kids, tied(r.a.id))).map(k => ({ pane: c.pane, id: r.a.id, k })));
+    const to = cells[cells.findIndex(x => x.id === c.id && x.k === c.k) + next];
+    if (to) { schEdit = to; p.act = to.id; }
+  }
+  commit();
+  if (error) alert(error);
+}
+// The rows list and the chart side by side. o: see ganttSVG; plus sel, closed, edit (cells open to a double-click), pane.
 function ganttHTML(P, sc, rows, o) {
-  const g = ganttSVG(rows, P, sc, o);
+  const g = ganttSVG(rows, P, sc, o), tied = new Set((P.ties || []).map(t => t.to));
+  // one cell of a row: the editor when it is open, else the text, marked as editable and grey when worked out
+  const cell = (r, k, text, value, calc, title = '') => {
+    const can = o.edit && !cellLocked(r.a, k, r.kids, tied.has(r.a.id)), c = schEdit;
+    if (can && c && c.pane === o.pane && c.id === r.a.id && c.k === k) {
+      c.orig ??= value;
+      return `<input class="sed" data-sed="${k}" aria-label="${k === 'dur' ? 'Working days' : k}" type="${k === 'name' ? 'text' : k === 'dur' ? 'number' : 'date'}" ${k === 'dur' ? 'min="1" step="1"' : ''} value="${esc(c.val ?? value)}">`;
+    }
+    return `<span ${can ? `data-cell="${k}"` : ''} class="${calc ? 'calc' : ''}" ${title ? `title="${esc(title)}"` : ''}>${text}</span>`;
+  };
   const list = rows.map(r => {
     const d = sc.dates[r.a.id], bad = sc.issues[r.a.id], was = o.base?.dates[r.a.id], gone = o.gone?.has(r.a.id), hi = o.hi?.has(r.a.id);
     const moved = o.base && d && was ? planDays(o.cal, was.finish, d.finish) : 0;
+    const open = o.edit && schEdit?.pane === o.pane && schEdit.id === r.a.id;
+    const day = (k, hide) => { const v = hide ? '' : (d ? d[k] : r.a[k]) || ''; return cell(r, k, schDate(v), v, v && !r.a[k], was && d && was[k] !== d[k] ? 'Was ' + schDate(was[k]) : ''); };
+    const days = () => { const v = r.a.kind === 'ms' ? '' : String((d ? d.dur : r.a.dur) ?? ''); return cell(r, 'dur', v && v + 'd', v, v && !r.a.dur); };
     const cells = o.compact ? `<span class="${moved < 0 ? 'good' : moved > 0 ? 'badc' : ''}" title="Working days the finish moves">${moved ? (moved > 0 ? '+' : '') + moved + 'd' : ''}</span>`
-      : `<span>${d && !d.ms ? d.dur + 'd' : ''}</span><span title="${was && d && was.start !== d.start ? 'Was ' + schDate(was.start) : ''}">${d ? schDate(d.start) : ''}</span><span title="${was && d && was.finish !== d.finish ? 'Was ' + schDate(was.finish) : ''}">${d && !d.ms ? schDate(d.finish) : ''}</span>`;
-    return `<div class="schr ${r.kids ? 'sum' : ''} ${o.sel === r.a.id ? 'sel' : ''}" ${o.compact || gone ? '' : `data-act="schsel" data-id="${esc(r.a.id)}"`} ${o.drag && !gone ? 'draggable="true"' : ''} style="${o.late?.has(r.a.id) ? 'background:#fdecea' : hi ? 'background:#e6f4ea' : ''}">
-      <span class="nm" style="padding-left:${(r.depth - 1) * (o.compact ? 9 : 14)}px" title="${esc(bad ? bad.msg : actName(r.a))}">${r.kids ? `<span class="chev" data-act="schtog" data-id="${esc(r.a.id)}">${o.closed?.[r.a.id] ? '▸' : '▾'}</span>` : '<span class="chev"></span>'}<span class="code">${r.code}</span>${r.a.kind === 'ms' ? '◆ ' : ''}${gone ? `<s>${esc(actName(r.a))}</s> (removed)` : esc(actName(r.a))}${bad && !gone ? ` <span class="flag">⚠ ${esc(bad.msg)}</span>` : ''}</span>${cells}</div>`;
+      : days() + day('start') + day('finish', r.a.kind === 'ms');
+    return `<div class="schr ${r.kids ? 'sum' : ''} ${o.sel === r.a.id ? 'sel' : ''}" ${o.compact || gone ? '' : `data-act="schsel" data-id="${esc(r.a.id)}"`} ${o.drag && !gone && !open ? 'draggable="true"' : ''} style="${o.late?.has(r.a.id) ? 'background:#fdecea' : hi ? 'background:#e6f4ea' : ''}">
+      <span class="nm" style="padding-left:${(r.depth - 1) * (o.compact ? 9 : 14)}px" title="${esc(bad ? bad.msg : actName(r.a))}">${r.kids ? `<span class="chev" data-act="schtog" data-id="${esc(r.a.id)}">${o.closed?.[r.a.id] ? '▸' : '▾'}</span>` : '<span class="chev"></span>'}<span class="code">${r.code}</span>${r.a.kind === 'ms' ? '◆ ' : ''}${gone ? `<s>${esc(actName(r.a))}</s> (removed)` : cell(r, 'name', esc(actName(r.a)), r.a.name || '', false)}${bad && !gone ? ` <span class="flag">⚠ ${esc(bad.msg)}</span>` : ''}</span>${cells}</div>`;
   }).join('');
   return `<div class="schw"><div class="schl"><div class="schh">${o.compact ? '<span>Activity</span><span>Moved</span>' : '<span>Activity</span><span>Days</span><span>Start</span><span>Finish</span>'}</div>${list}</div>
     <div class="schc"><svg class="hd" width="${g.width}" height="${SCH_HDR}">${g.head}</svg><svg width="${g.width}" height="${g.height}">${g.body}</svg></div></div>`;
@@ -1432,7 +1480,7 @@ function schHTML(p) {
     const rng = ganttRange(on ? [sc, vsc] : [sc], today), px = o.pxcur = pxOf(rng);
     const crit = o.cpto && vsc.dates[o.cpto] ? criticalTo(view, vsc, o.cpto) : null;
     if (crit) tools = tools.replace('<!--cp-->', `<span class="clash" style="background:#fdecea;color:#b42318" title="Red bars and ties">${crit.acts.size} rows, ${crit.days} working days from the first start to ${esc(actName(view.acts.find(a => a.id === o.cpto)))}</span>`);
-    const chart = P.acts.length ? ganttHTML(view, vsc, rows, { ...rng, px, crit, ties: !o.noties, today, sel: p.act, closed: o.closed, drag: !on, ...(on ? { base: sc, hi: w.hi, late: w.late, gone: w.gone, cal: planCalendar(P.holidays) } : {}) })
+    const chart = P.acts.length ? ganttHTML(view, vsc, rows, { ...rng, px, crit, ties: !o.noties, today, sel: p.act, closed: o.closed, drag: !on, edit: !on, pane: S.panes.indexOf(p), ...(on ? { base: sc, hi: w.hi, late: w.late, gone: w.gone, cal: planCalendar(P.holidays) } : {}) })
       : '<p class="empty">No schedule yet. Start with “+ Activity” for a plant or system, then add rows under it.</p>';
     const cards = risk => openOpps(P).filter(x => (x.kind === 'risk') === risk).map(x => cardHTML(P, x, sc, ids, today)).join('');
     const files = P.opps.some(x => x.decideSource === 'file') ? '<button data-act="oppfile" title="Load a newer P6 or Project file and update decide-by and expected-by dates">Reload dates file</button>' : '';
@@ -1468,17 +1516,61 @@ function openActCard(id, kind = 'bar', parent = '') {
     <div class="cgrid"><label>${k === 'ms' ? 'Date' : 'Start'}<input type="date" id="astart" value="${esc(a?.start)}"></label>
     <label ${k === 'ms' ? 'hidden' : ''}>Finish<input type="date" id="afinish" value="${esc(a?.finish)}"></label>
     <label ${k === 'ms' ? 'hidden' : ''}>Duration (working days)<input type="number" min="1" step="1" id="adur" value="${esc(a?.dur)}"></label></div>
-    <p class="lv" style="margin:0">With a predecessor, enter the duration only. Without one, any two of start, finish and duration.</p>
+    <p class="lv" style="margin:0">Enter any two of start, finish and duration; the third is shown in grey. With a predecessor, enter the duration only.</p><p class="clash" id="aerr"></p>
     <fieldset><legend>Comes after</legend><div id="ties">${tieRows()}</div><button type="button" data-tie="add">+ Tie</button></fieldset>`}
     ${succ.length ? `<p class="lv">Drives: ${esc(succ.join(', '))}</p>` : ''}
     ${a ? `<p><button type="button" data-tie="del">Delete this row</button></p>` : ''}`;
+  actDraft.typed = { start: a?.start || '', finish: a?.finish || '', dur: a?.dur || '' }; actDraft.kids = !!kids; actDraft.err = '';
+  if (!kids) paintActDates();
   card.dataset.kind = 'act'; card.returnValue = '';
   card.showModal(); $('#aname').select();
 }
+// The card's date boxes: what is typed, and in grey what is worked out from it (or from the ties, which also lock start and finish)
+const ACT_DATES = ['start', 'finish', 'dur'];
+const actTied = () => actDraft.ties.some(t => t.from);
+function paintActDates() {
+  const P = plan(), t = actDraft.typed, ms = $('#akind').value === 'ms', tied = actTied();
+  let d;
+  const own = ms ? null : planSchedule({ acts: [{ id: 'x', ...t }], holidays: P.holidays }).dates.x; // from the typed pair alone
+  const dur = t.dur || (tied && own ? String(own.dur) : ''); // a tie keeps the duration the typed dates made
+  if (tied) {
+    const r = editAct(P, { id: actDraft.id, name: 'x', kind: ms ? 'ms' : 'bar', p: $('#apar').value, ...t, dur, ties: actDraft.ties }, uid);
+    d = r.plan && planSchedule(r.plan).dates[r.id];
+  } else d = own;
+  for (const k of ACT_DATES) {
+    const el = $('#a' + k), lock = tied && k !== 'dur', given = tied && k === 'dur' ? dur : t[k];
+    const v = lock ? String(d?.[k] || '') : given || String(d?.[k] || '');
+    el.value = v; el.readOnly = lock;
+    if (v && (lock || !given)) el.dataset.calc = '1'; else delete el.dataset.calc;
+  }
+}
+// A date or duration changed in the card (field), or the ties or type did (no field)
+function actDateChange(field) {
+  if (actDraft.kids) return;
+  if (field) {
+    const el = $('#a' + field), ms = $('#akind').value === 'ms';
+    const r = applyDateEdit({ ...actDraft.typed, kind: ms ? 'ms' : 'bar' }, field, el.value, { tied: actTied(), holidays: plan().holidays });
+    actDraft.err = r.error || '';
+    $('#aerr').textContent = actDraft.err;
+    if (r.error) return; // the other boxes stay; Save refuses until it is put right
+    actDraft.typed = actTied() ? { ...actDraft.typed, dur: r.dur || '' } // the typed dates stay until Save, which asks before the ties clear them
+      : { start: '', finish: '', dur: '', ...r };
+  }
+  paintActDates();
+}
+$('#card').addEventListener('change', e => {
+  if ($('#card').dataset.kind !== 'act') return;
+  const id = e.target.id || '', field = ACT_DATES.find(k => id === 'a' + k);
+  const tie = /^t(from|type|lag)\d/.test(id);
+  if (tie) actDraft.ties = readTies();
+  if (field || tie || id === 'akind') actDateChange(field);
+});
 function saveActCard() {
+  if (actDraft.err) { alert(actDraft.err); card.returnValue = ''; return card.showModal(); }
+  const typed = k => ($('#a' + k).dataset.calc ? actDraft.typed[k] : $('#a' + k).value); // a grey box is not typed
   const P = plan(), kids = P.acts.some(x => x.p === actDraft.id);
   const r = editAct(P, { id: actDraft.id, name: $('#aname').value, kind: $('#akind').value || 'bar', p: $('#apar').value, level: +$('#alevel').value,
-    start: $('#astart').value, finish: $('#afinish').value, dur: $('#adur').value, ties: kids ? [] : readTies() }, uid);
+    start: typed('start'), finish: typed('finish'), dur: typed('dur'), ties: kids ? [] : readTies() }, uid);
   if (r.error) { alert(r.error); card.returnValue = ''; return card.showModal(); } // nothing lost: the card opens again as typed
   if (r.clears.length && !confirm(`This clears ${r.clears.join(' and ')}. Continue?`)) { card.returnValue = ''; return card.showModal(); }
   S.plan = r.plan;
@@ -1610,6 +1702,7 @@ document.addEventListener('click', e => { // buttons inside the activity card
   actDraft.ties = readTies();
   if (b.dataset.tie === 'add') actDraft.ties.push({ from: '', type: 'FS', lag: 0 }); else actDraft.ties.splice(+b.dataset.i, 1);
   $('#ties').innerHTML = tieRows();
+  actDateChange();
 });
 // ---- PDF export: one HTML document, a summary page then schedule pages, turned into a PDF by Electron (printToPDF) ----
 // Paper in inches (landscape). Pages are cut here, so every page repeats its title, legend and month header.
@@ -1876,13 +1969,29 @@ document.addEventListener('change', e => { if (e.target.id === 'cop') $('#copfie
 
 // Schedule rows drag on their own (the WBS handlers work on system nodes): top or bottom quarter = before or after, middle = under
 let schDrag = null;
-// Delete or Backspace on the Schedule tab deletes the selected row after a confirm (deleteAct asks)
+// Delete or Backspace on the Level 2 tab deletes the selected row after a confirm (deleteAct asks)
 document.addEventListener('keydown', e => {
   if (S?.tab !== 'sch' || !/^(Delete|Backspace)$/.test(e.key) || e.metaKey || e.ctrlKey || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName) || e.target.closest?.('#card, dialog[open]')) return;
   const p = S.panes[S.fp || 0];
   if (!p?.act || !plan().acts.some(a => a.id === p.act)) return;
   e.preventDefault();
   if (deleteAct(p.act)) { p.act = null; commit(); }
+});
+// Editing a cell in the row list: Enter saves, Escape cancels, Tab goes to the next editable cell, a press anywhere else saves
+document.addEventListener('keydown', e => {
+  if (!schEdit || !e.target.classList?.contains('sed')) return;
+  if (e.key === 'Escape') { e.preventDefault(); schEdit = null; return render(); }
+  if (e.key !== 'Enter' && e.key !== 'Tab') return;
+  e.preventDefault(); commitCell(e.key === 'Tab' ? (e.shiftKey ? -1 : 1) : 0);
+});
+document.addEventListener('input', e => { // kept, so a redraw meanwhile keeps what was typed
+  if (schEdit && e.target.classList?.contains('sed')) Object.assign(schEdit, { val: e.target.value, bad: !!e.target.validity?.badInput });
+});
+document.addEventListener('mousedown', e => { // before the click: saving redraws, so a click on another row is taken here
+  if (!schEdit || e.target.classList?.contains('sed')) return;
+  const row = e.target.closest?.('[data-act="schsel"], [data-act="schbar"]'), pe = row?.closest('[data-pane]');
+  if (pe) { S.panes[+pe.dataset.pane].act = row.dataset.id; detailClick(row); }
+  commitCell();
 });
 // Copy and paste of schedule rows (Ctrl/Cmd+C, Ctrl/Cmd+V with a row selected, or the Copy and Paste buttons)
 let schClip = null;
@@ -2094,7 +2203,7 @@ function guideHTML() {
   }).join('');
   return guideFrame('Guide: new project', `<div class="gsum">${n} of ${steps.length} steps done<div class="gbar"><i style="width:${Math.round(100 * n / steps.length)}%"></i></div></div><div class="gbody">${rows}</div>${n === steps.length ? '<div class="gdone"><button data-act="gsetup">Project Setup Complete</button><small>Hides the New project list. Undo (Ctrl/Cmd+Z) brings it back.</small></div>' : ''}`);
 }
-const GUIDE_TABS = { sch: 'Schedule', ms: 'Milestones', wbs: 'WBS', del: 'Deliverables', rs: 'Resources', ct: 'Contracts', if: 'Interfaces', base: 'Baselines' };
+const GUIDE_TABS = { sch: 'Level 2', ms: 'Milestones', wbs: 'WBS', del: 'Deliverables', rs: 'Resources', ct: 'Contracts', if: 'Interfaces', base: 'Baselines' };
 let holdGuide = false;
 function renderGuide() {
   const el = $('#guide');
@@ -2126,11 +2235,11 @@ function render() {
   document.querySelectorAll('.wrap,.schw').forEach((w, i) => sc[i] && (w.scrollTop = sc[i][0], w.scrollLeft = sc[i][1]));
   sysBarHTML();
   document.querySelectorAll('header [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.tab));
-  $('#filepdf').hidden = S.tab !== 'sch'; // File > Export schedule PDF is for the Schedule tab
+  $('#filepdf').hidden = S.tab !== 'sch'; // File > Export schedule PDF is for the Level 2 tab
   document.querySelectorAll('[data-act=split],[data-act=stackv]').forEach(b => { b.hidden = S.tab === 'ov'; });
   const two = S.panes.length > 1 && S.tab !== 'ov', stk = two && !!S.panes[0].stackV;
   $('[data-act=split]').classList.toggle('on', two && !stk); $('[data-act=stackv]').classList.toggle('on', stk); main.classList.toggle('col', stk);
-  const ed = main.querySelector('.ed');
+  const ed = main.querySelector('.ed, .sed');
   if (ed) { ed.focus(); ed.select(); }
   else if (!holdGuide) main.querySelector(`[data-pane="${S.fp || 0}"] .wrap`)?.focus({ preventScroll: true }); // a Guide field being left keeps the focus where it went
   S.panes.forEach((p, i) => { if (p.sel !== p._seen) { main.querySelector(`[data-pane="${i}"] .sel`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); p._seen = p.sel; } });
@@ -2146,7 +2255,7 @@ function detailClick(a) { // true when the click was the bar's own button
   if (act === 'detedit') { const q = S.panes[S.fp || 0] || S.panes[0]; if (detail?.opp) openOppCard(detail.opp); else if (detail?.act) openActCard(detail.act); else { const s = S.systems.find(x => x.id === detail?.sys), n = s?.nodes.find(x => x.id === detail.id); if (n) openCard(q, n, s); } return true; }
   const kind = DET_ACTS[act]; if (!kind || !a.dataset.id || (act === 'sel' && S.tab !== 'wbs')) return false;
   const pe = a.closest('[data-pane]'), p = pe && S.panes[+pe.dataset.pane];
-  detail = kind === 'node' ? { sys: a.dataset.sys || (p && sysOf(p).id), id: a.dataset.id } : kind === 'act' ? { act: a.dataset.id } : { opp: a.dataset.id };
+  detail = kind === 'node' ? { sys: a.dataset.sys || (p && sysOf(p).id), id: a.dataset.id } : kind === 'act' ? { act: a.dataset.id, pane: +pe?.dataset.pane || 0 } : { opp: a.dataset.id };
   renderDetail(); return false; // the click still does what it did
 }
 const kv = (l, v) => (v === undefined || v === null || v === '' ? '' : `<dt>${l}</dt><dd>${v}</dd>`);
@@ -2170,10 +2279,18 @@ function nodeDetail(s, n) {
     ${hands.length ? `<h4>Interfaces</h4>${dl2(hands.map(x => kv(x.need ? esc(x.need) : 'Interface', esc(x.name || ''))))}` : ''}
     ${n.note ? `<h4>Notes</h4><div style="white-space:pre-wrap">${esc(n.note)}</div>` : ''}</div>`;
 }
-function actDetail(a) {
-  const P = plan(), sc = planSchedule({ ...emptyPlan(), ...P }), d = sc.dates?.[a.id] || {}, sy = S.systems.find(x => x.id === a.systemId), pa = P.acts.find(x => x.id === a.p);
-  return `<div class="gh"><span>${esc(a.name)}</span><span><button data-act="detedit">Edit</button> <button data-act="detclose" title="Close" aria-label="Close the details">×</button></span></div><div class="dbody">
-    <h4>${a.kind === 'ms' ? 'Milestone' : 'Schedule bar'}</h4>${dl2([kv('Part of', pa && esc(pa.name)), kv('System', sy && esc(sy.name)), kv('Start', d.start && esc(d.start)), kv('Finish', d.finish && esc(d.finish)), kv('Duration', a.dur && esc(a.dur) + ' working days'), kv('Typed start', a.start && esc(a.start)), kv('Typed finish', a.finish && esc(a.finish)),
+// The Details bar shows a row as the pane it was clicked in draws it: with that pane's what-if set on, its dates, and the base ones where they differ
+function actDetail(id, pane) {
+  const base = { ...emptyPlan(), ...plan() }, sc = planSchedule(base), p = S.panes[pane] || S.panes[0], o = p.sch || {};
+  const set = !['cmp', 'base', 'ms'].includes(o.view) && setFor(base, setsOf()[o.set || 'a'], sc), on = !!set && set.on.length > 0;
+  const P = on ? set.plan : base, own = base.acts.find(x => x.id === id), a = P.acts.find(x => x.id === id) || own;
+  if (!a) return '';
+  const removed = on && !P.acts.includes(a), d = (removed ? null : (on ? set.sc : sc).dates[id]) || {}, was = (on && sc.dates[id]) || {};
+  const sy = S.systems.find(x => x.id === a.systemId), pa = P.acts.find(x => x.id === a.p);
+  const differs = k => on && own && String(was[k] ?? '') !== String(d[k] ?? '');
+  return `<div class="gh"><span>${esc(a.name)}</span><span>${own ? '<button data-act="detedit">Edit</button>' : ''} <button data-act="detclose" title="Close" aria-label="Close the details">×</button></span></div><div class="dbody">
+    <h4>${a.kind === 'ms' ? 'Milestone' : 'Schedule bar'}</h4>${dl2([kv('Part of', pa && esc(pa.name)), kv('System', sy && esc(sy.name)), kv('What-if', removed ? 'Removed by the set' : on && !own ? 'Added by the set' : ''), kv('Start', d.start && esc(d.start)), kv('Finish', d.finish && esc(d.finish)), kv('Duration', !d.ms && (d.dur || a.dur) ? esc(d.dur || a.dur) + ' working days' : ''),
+      kv('Base start', differs('start') ? esc(was.start || 'none') : ''), kv('Base finish', differs('finish') ? esc(was.finish || 'none') : ''), kv('Base duration', !was.ms && differs('dur') ? esc(was.dur ?? 'none') + ' working days' : ''), kv('Typed start', a.start && esc(a.start)), kv('Typed finish', a.finish && esc(a.finish)),
       kv('Ahead of it', P.ties.filter(t => t.to === a.id).map(t => esc(P.acts.find(x => x.id === t.from)?.name || '') + ` (${t.type}${t.lag ? ' ' + (t.lag > 0 ? '+' : '') + t.lag : ''})`).join('<br>')), kv('After it', P.ties.filter(t => t.from === a.id).map(t => esc(P.acts.find(x => x.id === t.to)?.name || '')).join('<br>'))])}</div>`;
 }
 function oppDetail(o) {
@@ -2187,7 +2304,7 @@ function renderDetail() {
   const el = $('#detail'); if (!el) return;
   let html = '';
   if (detail?.opp) { const o = plan().opps.find(x => x.id === detail.opp); if (o) html = oppDetail(o); }
-  else if (detail?.act) { const a = plan().acts.find(x => x.id === detail.act); if (a) html = actDetail(a); }
+  else if (detail?.act) html = actDetail(detail.act, detail.pane);
   else if (detail) { const s = S.systems.find(x => x.id === detail.sys), n = s?.nodes.find(x => x.id === detail.id); if (n) html = nodeDetail(s, n); }
   if (!html) detail = null; // what it showed is gone
   el.classList.toggle('closed', !html);
@@ -2536,7 +2653,10 @@ document.addEventListener('click', e => { // the File menu closes after a pick o
     return;
   }
   if (e.detail === 2 && (a.dataset.act === 'schsel' || a.dataset.act === 'schbar') && plan().acts.some(x => x.id === a.dataset.id)) { // a Schedule row or bar: double-click opens its card
-    const p = S.panes[+a.closest('[data-pane]').dataset.pane]; p.act = a.dataset.id; render(); return openActCard(a.dataset.id);
+    const i = +a.closest('[data-pane]').dataset.pane, p = S.panes[i], k = e.target.closest?.('[data-cell]')?.dataset.cell;
+    p.act = a.dataset.id;
+    if (k) { schEdit = { pane: i, id: a.dataset.id, k }; return render(); } // on an editable cell: edit it in the row
+    render(); return openActCard(a.dataset.id);
   }
   run(a.dataset.act, a);
 });
@@ -2599,7 +2719,7 @@ document.addEventListener('change', e => {
     return commit();
   }
   if (t.dataset.ctf) { p.ctf = { ...(p.ctf || {}), [t.dataset.ctf]: t.value.trim() }; return commit(); } // Contracts list filters (view only)
-  if (t.dataset.sch === 'cpto') { schOpts(p).cpto = t.value; return commit(); } // Schedule tab: critical path to a milestone (view only)
+  if (t.dataset.sch === 'cpto') { schOpts(p).cpto = t.value; return commit(); } // Level 2 tab: critical path to a milestone (view only)
   if (t.dataset.ov) { p[t.dataset.ov] = t.value; if (t.dataset.ov === 'ovSys') p.ovL1 = ''; return commit(); } // Overview filters, and the Deliverables status filter
   if (t.dataset.person !== undefined && t.dataset.k) { // spreadsheet person cell: name -> person id (may ask to add the person)
     const s = sysOf(p), n = s.nodes.find(x => x.id === t.dataset.id), k = t.dataset.k;

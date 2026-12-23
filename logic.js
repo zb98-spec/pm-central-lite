@@ -857,6 +857,26 @@ function overConstraint(a, hasKids, tied) {
   if (tied) return a.start || a.finish ? 'An activity with a predecessor takes a duration only: clear its start and finish.' : null;
   return typed.length === 3 ? 'Enter any two of start, finish and duration, not all three.' : null;
 }
+// A date or duration box of row a that cannot be typed: rows under it, a tied milestone, or the start and finish of a tied bar
+const dateLocked = (a, field, kids, tied) => !!kids || (a.kind === 'ms' ? field !== 'start' || !!tied : !!tied && field !== 'dur');
+// One edit of start, finish or dur (value '' clears it). Returns what is then typed on the row, never all three: {start?, finish?, dur?}, or {error}.
+// A new duration or start moves the finish; a new finish changes the duration.
+function applyDateEdit(a, field, value, { kids = false, tied = false, holidays = [] } = {}) {
+  if (dateLocked(a, field, kids, tied)) return { error: 'That is worked out here and cannot be typed.' };
+  const v = String(value ?? '').trim(), cur = {};
+  for (const k of ['start', 'finish', 'dur']) if (a[k]) cur[k] = a[k];
+  if (v && (field === 'dur' ? !/^[1-9]\d*$/.test(v) : !isDate(v))) return { error: field === 'dur' ? 'Duration is a whole number of working days, 1 or more.' : `The ${field} date is not a real date.` };
+  if (a.kind === 'ms') return v ? { start: v } : {};
+  if (tied) return v ? { dur: v } : {};
+  if (!v) { delete cur[field]; return cur; }
+  const one = x => planSchedule({ acts: [{ id: 'x', ...x }], holidays }), all = { ...cur, ...one(cur).dates.x }; // the third, worked out
+  const dur = all.dur && String(all.dur);
+  const next = field === 'dur' ? (all.start ? { start: all.start, dur: v } : { ...cur, dur: v })
+    : field === 'start' ? (dur ? { start: v, dur } : { ...cur, start: v })
+    : all.start ? { start: all.start, finish: v } : { ...cur, finish: v };
+  const bad = one(next).issues.x;
+  return bad?.kind === 'blocked' ? { error: bad.msg } : next;
+}
 // Dates of every activity, worked out from what is typed and the ties. Returns { dates: {id: {start, finish, dur, ms?, summary?}},
 // issues: {id: {kind: 'blocked'|'missing', msg}}, start, finish }. An activity with an issue has no dates, so no bar.
 function planSchedule(plan) {
@@ -1536,4 +1556,4 @@ function monthlyItems(S, today) {
   return grouped({ reports: 'Contract reports this month', miles: 'Milestones late or due in 30 days', bases: 'Changes since baseline' }, g);
 }
 const checkItems = (mode, S, today) => ({ daily: dailyItems, weekly: weeklyItems, monthly: monthlyItems }[mode])(S, today);
-if (typeof module !== 'undefined') module.exports = { duplicateNode, searchItems, MIGRATIONS, MAX_CHAIN, chainLen, chainProblem, linkProblem, statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan , flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom};
+if (typeof module !== 'undefined') module.exports = { dateLocked, applyDateEdit, duplicateNode, searchItems, MIGRATIONS, MAX_CHAIN, chainLen, chainProblem, linkProblem, statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan , flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom};
