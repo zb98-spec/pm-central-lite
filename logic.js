@@ -1373,36 +1373,89 @@ function dropInto(plan, id, tid, spec, mkId) {
   for (const a of made) if ((a.start || a.finish) && P.ties.some(t => t.to === a.id)) { delete a.start; delete a.finish; clears.push(`the typed dates of “${a.name}” (its ties set them now)`); }
   return { plan: P, clears, id };
 }
-// Removes a row, what is under it and their ties. left: the successors that now have neither a predecessor nor enough dates.
+// Several selected rows (Level 2 tab). withUnder: those rows and everything under them. planTops: the selected rows that are not
+// under another selected row, in tree order.
+function withUnder(acts, ids) {
+  const sel = new Set([].concat(ids)), byId = new Map(acts.map(a => [a.id, a]));
+  return new Set(acts.filter(a => { for (let q = a; q; q = byId.get(q.p)) if (sel.has(q.id)) return true; return false; }).map(a => a.id));
+}
+function planTops(plan, ids) {
+  const sel = new Set([].concat(ids)), byId = new Map((plan?.acts || []).map(a => [a.id, a]));
+  return planRows(plan).map(r => r.a.id).filter(id => { for (let q = byId.get(byId.get(id).p); q; q = byId.get(q.p)) if (sel.has(q.id)) return false; return sel.has(id); });
+}
+// Ties the rows FS, lag 0, in the order given. All or nothing; pairs already tied are skipped. Returns {plan, clears} or {error}.
+function linkActs(plan, ids, mkId) {
+  const P = { ...emptyPlan(), ...copy(plan) }, clears = [], byId = new Map(P.acts.map(a => [a.id, a]));
+  for (let i = 1; i < ids.length; i++) {
+    const from = ids[i - 1], to = ids[i], bad = tieProblem(P, from, to, 'FS');
+    if (bad === 'These two are already tied.') continue;
+    if (bad) return { error: `Nothing was linked. “${actName(byId.get(from))}” to “${actName(byId.get(to))}”: ${bad}` };
+    P.ties.push({ id: mkId(), from, to, type: 'FS', lag: 0 });
+    const a = byId.get(to);
+    if (!a.start && !a.finish) continue;
+    if (a.kind !== 'ms' && !a.dur) { // start and finish typed: keep the length they made
+      const d = planSchedule({ acts: [{ ...a, p: '' }], holidays: P.holidays }).dates[a.id];
+      if (d) a.dur = String(d.dur);
+    }
+    delete a.start; delete a.finish; clears.push(`the typed dates of “${actName(a)}” (its ties set them now)`);
+  }
+  return { plan: P, clears };
+}
+// Indent (dir 1: under the nearest row above that is not selected) or outdent (dir -1: after the parent) of several rows.
+// All or nothing. Returns {plan, clears}, {error}, or null when no row can move.
+function indentActs(plan, ids, dir) {
+  const acts = plan.acts, tops = planTops(plan, ids), sel = new Set(tops), moves = [];
+  for (const id of tops) {
+    const a = acts.find(x => x.id === id), sibs = acts.filter(x => x.p === a.p);
+    if (dir > 0) {
+      const to = sibs.slice(0, sibs.indexOf(a)).reverse().find(x => !sel.has(x.id));
+      if (to) moves.push([id, to.id, null]);
+    } else {
+      const up = acts.find(x => x.id === a.p);
+      if (!up) continue;
+      const after = acts.filter(x => x.p === up.p);
+      moves.push([id, up.p, after[after.indexOf(up) + 1]?.id ?? null]);
+    }
+  }
+  let P = plan; const clears = [];
+  for (const [id, pid, before] of moves) {
+    const r = moveAct(P, id, pid, before);
+    if (r.error) return r;
+    P = r.plan; clears.push(...r.clears);
+  }
+  return moves.length ? { plan: P, clears } : null;
+}
+// Removes a row (or several), what is under it and their ties. left: the successors that now have neither a predecessor nor enough dates.
 function removeAct(plan, id) {
-  const P = { ...emptyPlan(), ...copy(plan) }, gone = new Set([id, ...planUnder(P, id)]);
+  const P = { ...emptyPlan(), ...copy(plan) }, gone = withUnder(P.acts, id);
   const names = P.acts.filter(a => gone.has(a.id)).map(actName), succ = new Set(P.ties.filter(t => gone.has(t.from) && !gone.has(t.to)).map(t => t.to));
   P.acts = P.acts.filter(a => !gone.has(a.id));
   P.ties = P.ties.filter(t => !gone.has(t.from) && !gone.has(t.to));
   const sc = planSchedule(P);
   return { plan: P, gone: names, left: P.acts.filter(a => succ.has(a.id) && !sc.dates[a.id]).map(actName) };
 }
-// Copy and paste of rows. clipActs takes a row, what is under it and the ties that lead into them; pasteActs puts a fresh copy
-// (new ids, root named "... copy") beside `afterId` (after its rows), or after the original when afterId is empty. Ties from rows that are gone are dropped.
+// Copy and paste of rows. clipActs takes one row or several, what is under them and the ties that lead into them; pasteActs puts a fresh copy
+// (new ids, each top row named "... copy") beside `afterId` (after its rows), or after the last original when afterId is empty. Ties from rows that are gone are dropped.
 function clipActs(plan, id) {
-  const P = plan || emptyPlan(), ids = new Set([id, ...planUnder(P, id)]);
-  if (!P.acts.some(a => a.id === id)) return null;
-  return { root: id, acts: copy(P.acts.filter(a => ids.has(a.id))), ties: copy(P.ties.filter(t => ids.has(t.to))) };
+  const P = plan || emptyPlan(), roots = planTops(P, id), ids = withUnder(P.acts, roots);
+  if (!roots.length) return null;
+  const order = planRows(P).map(r => r.a).filter(a => ids.has(a.id)); // tree order
+  return { roots, acts: copy(order), ties: copy(P.ties.filter(t => ids.has(t.to))) };
 }
 function pasteActs(plan, clip, afterId, mkId) {
-  const P = { ...emptyPlan(), ...copy(plan || {}) }, map = new Map(clip.acts.map(a => [a.id, mkId()]));
-  const at = P.acts.find(a => a.id === afterId) || P.acts.find(a => a.id === clip.root);
-  const parent = at ? at.p : clip.acts.find(a => a.id === clip.root).p, keep = new Set(P.acts.map(a => a.id));
-  const made = clip.acts.map(a => ({ ...copy(a), id: map.get(a.id), p: a.id === clip.root ? (parent && keep.has(parent) ? parent : '') : map.get(a.p) }));
-  made[0].name += ' copy';
+  const P = { ...emptyPlan(), ...copy(plan || {}) }, map = new Map(clip.acts.map(a => [a.id, mkId()])), tops = new Set(clip.roots), last = clip.roots.at(-1);
+  const at = P.acts.find(a => a.id === afterId) || P.acts.find(a => a.id === last);
+  const parent = at ? at.p : clip.acts.find(a => a.id === last).p, keep = new Set(P.acts.map(a => a.id));
+  const made = clip.acts.map(a => ({ ...copy(a), id: map.get(a.id), p: tops.has(a.id) ? (parent && keep.has(parent) ? parent : '') : map.get(a.p), ...(tops.has(a.id) ? { name: a.name + ' copy' } : {}) }));
   let i = P.acts.length;
-  if (at) { const gone = new Set([at.id, ...planUnder(P, at.id)]); i = Math.max(...P.acts.map((a, k) => (gone.has(a.id) ? k : -1))) + 1; }
+  if (at) { const gone = withUnder(P.acts, at.id); i = Math.max(...P.acts.map((a, k) => (gone.has(a.id) ? k : -1))) + 1; }
   P.acts.splice(i, 0, ...made);
   const ties = clip.ties.filter(t => map.has(t.from) || keep.has(t.from)).map(t => ({ ...copy(t), id: mkId(), from: map.get(t.from) || t.from, to: map.get(t.to) }));
   P.ties.push(...ties);
   if (tooDeep(P.acts)) return { error: DEEP };
   unnest(P);
-  return { plan: P, id: map.get(clip.root) };
+  const ids = clip.roots.map(x => map.get(x));
+  return { plan: P, id: ids[0], ids };
 }
 // Holiday list typed as lines "YYYY-MM-DD name". Returns {holidays} or {error}.
 function parseHolidays(text) {
@@ -1985,4 +2038,4 @@ function monthlyItems(S, today) {
   return grouped({ reports: 'Contract reports this month', miles: 'Milestones late or due in 30 days', bases: 'Changes since baseline' }, g);
 }
 const checkItems = (mode, S, today) => ({ daily: dailyItems, weekly: weeklyItems, monthly: monthlyItems }[mode])(S, today);
-if (typeof module !== 'undefined') module.exports = { unitCount, unitName, instName, rowOf, unitOf, setRepeat, setUnit, setUnits, unitDrops, syncUnitRows, expandUnits, dateLocked, applyDateEdit, duplicateNode, searchItems, MIGRATIONS, MAX_CHAIN, chainLen, chainProblem, linkProblem, statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan, flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom, msTarget, msFor, scopeStrays, setMsScope, systemMilestones, releaseMilestones, dropMilestone, previewMsLinks, applyMsLinks, msOfficial };
+if (typeof module !== 'undefined') module.exports = { unitCount, unitName, instName, rowOf, unitOf, setRepeat, setUnit, setUnits, unitDrops, syncUnitRows, expandUnits, dateLocked, applyDateEdit, duplicateNode, searchItems, MIGRATIONS, MAX_CHAIN, chainLen, chainProblem, linkProblem, statusDateOf, behindItems, keyChanges, criticalSummary, periodKey, weeklyItems, monthlyItems, checkItems, dailyItems, guideSteps, info, dfs, collapseIds, ok, why, diff, changesOf, pendingOf, validate, toCsv, stampChanged, keepChanges, FILE_SCHEMA, readFile, writeFile, exportText, countsOf, lastChangeAt, extraChanges, extrasOf, pruneLinks, FREQS, CONTRACT_STATUSES, nextReport, contractAfterWbs, ovContractUpcoming, localDay, addDays, isOverdue, STATUS_BUCKETS, statusOf, weekStart, notThisWeek, deliverableDefaults, ovItems, ovCounts, ovStale, ovUpcoming, dueLv, daysSince, ageLv, ovAlerts, PERSON_KEYS, SIGN_KEYS, DEFAULT_ORGS, personName, roleClash, personItems, reassign, namesToPeople, checkPeople, handoffPlanned, linksDone, handoffLv, handoffRows, handoffsToAsk, isWork, addWork, workBetween, durOf, schedule, applySchedule, stampActuals, finishOf, msForecast, planCalendar, planSchedule, planDays, criticalTo, tieProblem, overConstraint, planParents, TIE_TYPES, emptyPlan, checkPlan, OPP_STATUSES, RISK_STATUSES, isApplied, isClosed, residualOf, asResidual, RISK_IMPACTS, levelOf, planRows, planUnder, editAct, moveAct, removeAct, clipActs, pasteActs, dropInto, parseHolidays, opText, applyOpps, oppConflict, planGain, oppSet, riskRating, riskTotals, approveOpp, revertOpp, decideInfo, ovCards, parseScheduleFile, reloadDecideDates, planPending, majorMilestones, approveBaseline, rejectPlan, flowOf, personTasks, compareRevs, msBySystem, changeType, CHANGE_TYPES, itemHistory, restoreFrom, msTarget, msFor, scopeStrays, setMsScope, systemMilestones, releaseMilestones, dropMilestone, previewMsLinks, applyMsLinks, msOfficial, planTops, linkActs, indentActs };

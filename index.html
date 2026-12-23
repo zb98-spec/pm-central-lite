@@ -221,9 +221,9 @@ td input,td select{width:100%}
 .schl{flex:none;width:430px;position:sticky;left:0;z-index:2;background:#fff;border-right:1px solid var(--k29)}
 .schh,.schr{display:grid;grid-template-columns:minmax(0,1fr) 40px 74px 74px;gap:4px;align-items:center;padding:0 6px;white-space:nowrap}
 .schh{height:34px;font-size:11px;font-weight:600;color:#667;background:var(--k31);border-bottom:1px solid var(--k29);position:sticky;top:0;z-index:3}
-.schr{height:26px;border-bottom:1px solid #d3d8e1;font-size:12px;cursor:pointer}
+.schr{height:26px;border-bottom:1px solid #d3d8e1;font-size:12px;cursor:pointer;user-select:none}
 .schr .nm{overflow:hidden;text-overflow:ellipsis}.schr .nm .code{margin:0 6px 0 2px;min-width:0}
-.schr.sum{font-weight:600}.schr.sel{background:var(--k12)}
+.schr.sum{font-weight:600}.schr.sel{background:var(--k12)}.schr .ord{display:inline-block;min-width:15px;margin-right:3px;border-radius:8px;background:#3b5998;color:#fff;font-size:10px;text-align:center}
 .schr .flag{color:#b45309;font-weight:400}
 .schr .chev{display:inline-block}
 .schr .calc,#card input[data-calc]{color:#8a93a6;font-weight:400}
@@ -1227,8 +1227,7 @@ function ganttSVG(rows, P, sc, o) {
     if (m === 1 || d === o.t0) months += `<text x="${x + 3}" y="13" font-size="11" font-weight="700" fill="#1f2a44">${d.slice(0, 4)}</text>`;
   }
   let body = '';
-  const si = o.sel ? rows.findIndex(r => r.a.id === o.sel) : -1;
-  if (si >= 0) body += `<rect x="0" y="${si * SCH_ROW}" width="${W}" height="${SCH_ROW}" fill="#dbe7ff"/>`; // the selected row, across the chart
+  rows.forEach((r, i) => { if (o.sels?.includes(r.a.id)) body += `<rect x="0" y="${i * SCH_ROW}" width="${W}" height="${SCH_ROW}" fill="#dbe7ff"/>`; }); // the selected rows, across the chart
   body += grid;
   rows.forEach((r, i) => {
     body += `<line x1="0" y1="${(i + 1) * SCH_ROW}" x2="${W}" y2="${(i + 1) * SCH_ROW}" stroke="#d3d8e1"/>`;
@@ -1295,7 +1294,7 @@ function commitCell(next) {
   commit();
   if (error) alert(error);
 }
-// The rows list and the chart side by side. o: see ganttSVG; plus sel, closed, edit (cells open to a double-click), pane.
+// The rows list and the chart side by side. o: see ganttSVG; plus sels (selected ids in click order), closed, edit (cells open to a double-click), pane.
 function ganttHTML(P, sc, rows, o) {
   const g = ganttSVG(rows, P, sc, o), tied = new Set((P.ties || []).map(t => t.to));
   // one cell of a row: the editor when it is open, else the text, marked as editable and grey when worked out
@@ -1315,8 +1314,9 @@ function ganttHTML(P, sc, rows, o) {
     const days = () => { const v = r.a.kind === 'ms' ? '' : String((d ? d.dur : r.a.dur) ?? ''); return cell(r, 'dur', v && v + 'd', v, v && !r.a.dur); };
     const cells = o.compact ? `<span class="${moved < 0 ? 'good' : moved > 0 ? 'badc' : ''}" title="Working days the finish moves">${moved ? (moved > 0 ? '+' : '') + moved + 'd' : ''}</span>`
       : days() + day('start') + day('finish', r.a.kind === 'ms');
-    return `<div class="schr ${r.kids ? 'sum' : ''} ${o.sel === r.a.id ? 'sel' : ''}" ${o.compact || gone ? '' : `data-act="schsel" data-id="${esc(r.a.id)}"`} ${o.drag && !gone && !open ? 'draggable="true"' : ''} style="${o.late?.has(r.a.id) ? 'background:#fdecea' : hi ? 'background:#e6f4ea' : ''}">
-      <span class="nm" style="padding-left:${(r.depth - 1) * (o.compact ? 9 : 14)}px" title="${esc(bad ? bad.msg : actName(r.a))}">${r.kids ? `<span class="chev" data-act="schtog" data-id="${esc(r.a.id)}">${o.closed?.[r.a.id] ? '▸' : '▾'}</span>` : '<span class="chev"></span>'}<span class="code">${r.code}</span>${r.a.kind === 'ms' ? '◆ ' : ''}${gone ? `<s>${esc(actName(r.a))}</s> (removed)` : cell(r, 'name', esc(actName(r.a)), r.a.name || '', false)}${bad && !gone ? ` <span class="flag">⚠ ${esc(bad.msg)}</span>` : ''}</span>${cells}</div>`;
+    const n = o.sels?.indexOf(r.a.id) ?? -1;
+    return `<div class="schr ${r.kids ? 'sum' : ''} ${n >= 0 ? 'sel' : ''}" ${o.compact || gone ? '' : `data-act="schsel" data-id="${esc(r.a.id)}"`} ${o.drag && !gone && !open ? 'draggable="true"' : ''} style="${o.late?.has(r.a.id) ? 'background:#fdecea' : hi ? 'background:#e6f4ea' : ''}">
+      <span class="nm" style="padding-left:${(r.depth - 1) * (o.compact ? 9 : 14)}px" title="${esc(bad ? bad.msg : actName(r.a))}">${r.kids ? `<span class="chev" data-act="schtog" data-id="${esc(r.a.id)}">${o.closed?.[r.a.id] ? '▸' : '▾'}</span>` : '<span class="chev"></span>'}${n >= 0 && o.sels.length > 1 ? `<b class="ord">${n + 1}</b>` : ''}<span class="code">${r.code}</span>${r.a.kind === 'ms' ? '◆ ' : ''}${gone ? `<s>${esc(actName(r.a))}</s> (removed)` : cell(r, 'name', esc(actName(r.a)), r.a.name || '', false)}${bad && !gone ? ` <span class="flag">⚠ ${esc(bad.msg)}</span>` : ''}</span>${cells}</div>`;
   }).join('');
   return `<div class="schw"><div class="schl"><div class="schh">${o.compact ? '<span>Activity</span><span>Moved</span>' : '<span>Activity</span><span>Days</span><span>Start</span><span>Finish</span>'}</div>${list}</div>
     <div class="schc"><svg class="hd" width="${g.width}" height="${SCH_HDR}">${g.head}</svg><svg width="${g.width}" height="${g.height}">${g.body}</svg></div></div>`;
@@ -1462,7 +1462,7 @@ function schHTML(p) {
   const btn = (act, v, label, on) => `<button data-act="${act}" data-v="${v}" class="${on ? 'on' : ''}">${label}</button>`;
   let tools = `<div class="tb">${cmp ? (P.baselines.length ? `<span>Compare with ${btn('schvs', '', 'Working schedule', !o.vsBase)}${btn('schvs', '1', 'Official baseline', o.vsBase)}</span>` : '<span class="lv" style="margin:0">Grey: working schedule · green: what-if</span>')
       : `<button data-act="schadd" data-v="bar">+ Activity</button><button data-act="schadd" data-v="ms">+ Milestone</button>
-    <button data-act="schedit" ${p.act ? '' : 'disabled'}>Edit</button><button data-act="schcopy" title="Copy the selected row and the rows under it (Ctrl/Cmd+C)" ${p.act ? '' : 'disabled'}>Copy</button><button data-act="schpaste" title="Paste after the selected row (Ctrl/Cmd+V)" ${schClip ? '' : 'disabled'}>Paste</button><button data-act="schin" title="Indent: put under the row above" ${p.act ? '' : 'disabled'}>→</button><button data-act="schout" title="Outdent" ${p.act ? '' : 'disabled'}>←</button>`}
+    <button data-act="schedit" ${p.act ? '' : 'disabled'}>Edit</button><button data-act="schcopy" title="Copy the selected rows and the rows under them (Ctrl/Cmd+C)" ${p.act ? '' : 'disabled'}>Copy</button><button data-act="schpaste" title="Paste after the selected rows (Ctrl/Cmd+V)" ${schClip ? '' : 'disabled'}>Paste</button><button data-act="schin" title="Indent: put under the row above" ${p.act ? '' : 'disabled'}>→</button><button data-act="schout" title="Outdent" ${p.act ? '' : 'disabled'}>←</button><button data-act="schtie" title="Tie the selected rows finish-to-start, in the order picked (Ctrl+F2, or Cmd+L on Mac)" ${schSel(p).length > 1 ? '' : 'disabled'}>Link</button>`}
     <span>${btn('schlv', '1', 'Level 1', o.lv1)}${btn('schlv', '2', 'Level 1 + 2', !o.lv1)}</span>
     ${cmp ? '' : `<span title="Mouse wheel over the chart zooms too">${zo.pxv ? btn('schzoom', 'm', 'Reset zoom', false) : ''}</span>${S.panes[1] === p ? btn('schlink', '', 'Match zoom', o.linked).replace('<button', '<button title="Use the first view\'s zoom and move both views together"') : ''}`}
     ${cmp ? '' : `<select data-sch="cpto" title="Highlight in red the rows and ties that decide this milestone's date">${[['', 'Critical path to…'], ...P.acts.filter(a => a.kind === 'ms').map(a => [a.id, a.name || '(unnamed)'])].map(([v, l]) => `<option value="${esc(v)}" ${v === (o.cpto || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><!--cp-->`}
@@ -1480,7 +1480,7 @@ function schHTML(p) {
     const rng = ganttRange(on ? [sc, vsc] : [sc], today), px = o.pxcur = pxOf(rng);
     const crit = o.cpto && vsc.dates[o.cpto] ? criticalTo(view, vsc, o.cpto) : null;
     if (crit) tools = tools.replace('<!--cp-->', `<span class="clash" style="background:#fdecea;color:#b42318" title="Red bars and ties">${crit.acts.size} rows, ${crit.days} working days from the first start to ${esc(actName(view.acts.find(a => a.id === o.cpto)))}</span>`);
-    const chart = P.acts.length ? ganttHTML(view, vsc, rows, { ...rng, px, crit, ties: !o.noties, today, sel: p.act, closed: o.closed, drag: !on, edit: !on, pane: S.panes.indexOf(p), ...(on ? { base: sc, hi: w.hi, late: w.late, gone: w.gone, cal: planCalendar(P.holidays) } : {}) })
+    const chart = P.acts.length ? ganttHTML(view, vsc, rows, { ...rng, px, crit, ties: !o.noties, today, sels: schSel(p), closed: o.closed, drag: !on, edit: !on, pane: S.panes.indexOf(p), ...(on ? { base: sc, hi: w.hi, late: w.late, gone: w.gone, cal: planCalendar(P.holidays) } : {}) })
       : '<p class="empty">No schedule yet. Start with “+ Activity” for a plant or system, then add rows under it.</p>';
     const cards = risk => openOpps(P).filter(x => (x.kind === 'risk') === risk).map(x => cardHTML(P, x, sc, ids, today)).join('');
     const files = P.opps.some(x => x.decideSource === 'file') ? '<button data-act="oppfile" title="Load a newer P6 or Project file and update decide-by and expected-by dates">Reload dates file</button>' : '';
@@ -1969,13 +1969,54 @@ document.addEventListener('change', e => { if (e.target.id === 'cop') $('#copfie
 
 // Schedule rows drag on their own (the WBS handlers work on system nodes): top or bottom quarter = before or after, middle = under
 let schDrag = null;
-// Delete or Backspace on the Level 2 tab deletes the selected row after a confirm (deleteAct asks)
+// Delete or Backspace on the Level 2 tab deletes the selected rows after a confirm (deleteAct asks)
 document.addEventListener('keydown', e => {
   if (S?.tab !== 'sch' || !/^(Delete|Backspace)$/.test(e.key) || e.metaKey || e.ctrlKey || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName) || e.target.closest?.('#card, dialog[open]')) return;
-  const p = S.panes[S.fp || 0];
-  if (!p?.act || !plan().acts.some(a => a.id === p.act)) return;
+  const p = S.panes[S.fp || 0], sel = schSel(p);
+  if (!sel.length) return;
   e.preventDefault();
-  if (deleteAct(p.act)) { p.act = null; commit(); }
+  if (deleteAct(sel)) { p.act = null; commit(); }
+});
+// Selected rows of a pane, in the order picked. p.act is the current row; p.acts the whole selection, which counts only while it
+// holds p.act (so anything that just sets p.act selects one row). Rows hidden or gone are left out.
+function schSel(p) {
+  if (!p?.act) return [];
+  const shown = new Set(planRows(plan(), schOpts(p)).map(r => r.a.id));
+  return (p.acts?.includes(p.act) ? p.acts : [p.act]).filter(id => shown.has(id));
+}
+// A click on a row or bar: plain selects it, Ctrl/Cmd adds or removes it, Shift takes the range from the last plain or Ctrl/Cmd click
+function schClick(p, id, e = {}) {
+  if (e.shiftKey && p.act) {
+    const ids = planRows(plan(), schOpts(p)).map(r => r.a.id), from = ids.indexOf(ids.includes(p.anchor) ? p.anchor : p.act), to = ids.indexOf(id);
+    if (from >= 0 && to >= 0) {
+      p.anchor = ids[from]; p.act = id;
+      p.acts = from <= to ? ids.slice(from, to + 1) : ids.slice(to, from + 1).reverse();
+      return;
+    }
+  }
+  if (e.ctrlKey || e.metaKey) {
+    const sel = schSel(p);
+    p.acts = sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id];
+    p.act = p.acts.includes(id) ? id : p.acts.at(-1) || null;
+  } else { p.act = id; p.acts = [id]; }
+  p.anchor = id;
+}
+function schLink(p) { const sel = schSel(p); if (sel.length > 1) applyMove(linkActs(plan(), sel, uid)); }
+// Up and Down move the selection, with Shift they extend it; Ctrl+F2 (Cmd+L on Mac) ties the selected rows
+document.addEventListener('keydown', e => {
+  if (S?.tab !== 'sch' || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.closest?.('#card, dialog[open]')) return;
+  const p = S.panes[S.fp || 0];
+  if (!p || ['cmp', 'base', 'ms'].includes(p.sch?.view)) return;
+  if ((e.key === 'F2' && (e.ctrlKey || e.metaKey)) || (e.metaKey && e.key.toLowerCase() === 'l')) { e.preventDefault(); return schLink(p); }
+  if (!/^Arrow(Up|Down)$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const ids = planRows(plan(), schOpts(p)).map(r => r.a.id), i = ids.indexOf(p.act);
+  if (!ids.length) return;
+  e.preventDefault();
+  const id = ids[i < 0 ? 0 : Math.max(0, Math.min(ids.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+  schClick(p, id, { shiftKey: e.shiftKey });
+  if (detail?.act) detail = { act: id, pane: S.panes.indexOf(p) };
+  commit();
+  main.querySelector(`[data-pane="${S.panes.indexOf(p)}"] .schr[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest' });
 });
 // Editing a cell in the row list: Enter saves, Escape cancels, Tab goes to the next editable cell, a press anywhere else saves
 document.addEventListener('keydown', e => {
@@ -1990,16 +2031,17 @@ document.addEventListener('input', e => { // kept, so a redraw meanwhile keeps w
 document.addEventListener('mousedown', e => { // before the click: saving redraws, so a click on another row is taken here
   if (!schEdit || e.target.classList?.contains('sed')) return;
   const row = e.target.closest?.('[data-act="schsel"], [data-act="schbar"]'), pe = row?.closest('[data-pane]');
-  if (pe) { S.panes[+pe.dataset.pane].act = row.dataset.id; detailClick(row); }
+  if (pe) { schClick(S.panes[+pe.dataset.pane], row.dataset.id, e); detailClick(row); }
   commitCell();
 });
 // Copy and paste of schedule rows (Ctrl/Cmd+C, Ctrl/Cmd+V with a row selected, or the Copy and Paste buttons)
 let schClip = null;
-function schCopy(p) { const c = p.act && clipActs(plan(), p.act); if (c) { schClip = c; render(); } }
+function schCopy(p) { const c = clipActs(plan(), schSel(p)); if (c) { schClip = c; render(); } }
 function schPaste(p) {
   if (!schClip) return;
-  const r = pasteActs(plan(), schClip, p.act || '', uid);
-  S.plan = r.plan; p.act = r.id; commit();
+  const r = pasteActs(plan(), schClip, planTops(plan(), schSel(p)).at(-1) || '', uid);
+  if (r.error) return alert(r.error);
+  S.plan = r.plan; p.act = r.ids.at(-1); p.acts = r.ids; commit();
 }
 document.addEventListener('keydown', e => {
   if (S?.tab !== 'sch' || !(e.metaKey || e.ctrlKey) || e.shiftKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.closest?.('#card') || getSelection().toString()) return;
@@ -2442,11 +2484,12 @@ async function run(act, a) {
     case 'sum': p.nosum = !p.nosum; break;
     case 'band': p.bands ||= {}; p.bands[a.dataset.band] ? delete p.bands[a.dataset.band] : p.bands[a.dataset.band] = 1; break;
     case 'schadd': { const x = plan().acts.find(q => q.id === p.act); return openActCard(null, a.dataset.v, x?.p || ''); } // a new row goes beside the selected one
-    case 'schsel': p.act = id; break; // a click selects the row; a double-click opens its card (see the click handler)
-    case 'schbar': if (!plan().acts.some(x => x.id === id)) return; p.act = id; break; // a bar that only exists in a what-if has no row to select
+    case 'schsel': schClick(p, id); break; // a click selects the row; a double-click opens its card (see the click handler)
+    case 'schbar': if (!plan().acts.some(x => x.id === id)) return; schClick(p, id); break; // a bar that only exists in a what-if has no row to select
     case 'schedit': return p.act && openActCard(p.act);
     case 'schcopy': return schCopy(p);
     case 'schpaste': return schPaste(p);
+    case 'schtie': return schLink(p);
     case 'schtog': { const c = schOpts(p).closed; c[id] ? delete c[id] : c[id] = 1; break; }
     case 'schlv': schOpts(p).lv1 = a.dataset.v === '1'; break;
     case 'schzoom': { const z = zoomOpts(p); z.zoom = a.dataset.v; delete z.pxv; break; }
@@ -2479,15 +2522,7 @@ async function run(act, a) {
       alert(`${r.moved.length ? 'Decide-by dates that moved:\n' + r.moved.join('\n') : 'No decide-by date moved.'}${r.missing.length ? '\n\nNot found in this file (date kept): ' + r.missing.join(', ') : ''}`);
       break;
     }
-    case 'schin': case 'schout': {
-      const P = plan(), x = P.acts.find(q => q.id === p.act);
-      if (!x) return;
-      const sibs = P.acts.filter(q => q.p === x.p), prev = sibs[sibs.indexOf(x) - 1], up = P.acts.find(q => q.id === x.p);
-      if (act === 'schin') return prev && applyMove(moveAct(P, x.id, prev.id));
-      if (!up) return;
-      const after = P.acts.filter(q => q.p === up.p), next = after[after.indexOf(up) + 1];
-      return applyMove(moveAct(P, x.id, up.p, next?.id ?? null));
-    }
+    case 'schin': case 'schout': { const r = indentActs(plan(), schSel(p), act === 'schin' ? 1 : -1); return r && applyMove(r); }
     case 'tog': p.collapsed[id] ? delete p.collapsed[id] : p.collapsed[id] = 1; break;
     case 'exp': p.collapsed = {}; delete p.focusBack; break;
     case 'lvstep': lvStep(p, s, +a.dataset.v); break;
@@ -2639,6 +2674,12 @@ document.addEventListener('click', e => { // the File menu closes after a pick o
     const n = sysOf(p).nodes.find(x => x.id === a.dataset.id);
     if (n) { p.sel = n.id; render(); return openCard(p, n); }
     return;
+  }
+  if ((a.dataset.act === 'schsel' || a.dataset.act === 'schbar') && (e.ctrlKey || e.metaKey || e.shiftKey)) { // adding to the selection
+    if (!plan().acts.some(x => x.id === a.dataset.id)) return;
+    S.fp = +a.closest('[data-pane]').dataset.pane; // the keys act on this view
+    schClick(S.panes[S.fp], a.dataset.id, e);
+    return commit();
   }
   if (a.dataset.act === 'oppcard') { // a Schedule card: one click switches it on or off (after a moment), a double-click opens it and switches nothing
     const wait = cardWait; clearTimeout(wait?.t); cardWait = null;

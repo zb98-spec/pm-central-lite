@@ -1231,6 +1231,40 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   assert(!gone.plan.ties.some(t => t.from === 'z' && t.to === gone.id), 'a tie from a deleted row is dropped');
 }
 
+// Level 2: several rows at once (planTops, linkActs, indentActs, removeAct and clipActs with a list)
+{
+  const L = require('./logic.js');
+  let n = 0; const mk = () => 'n' + ++n;
+  const A = (id, p = '', o = { dur: '2' }) => ({ id, p, name: id, kind: 'bar', ...o });
+  const P = { ...L.emptyPlan(), acts: [A('s', '', {}), A('a', 's', { start: '2027-01-04', dur: '5' }), A('b', 's', { start: '2027-02-01', finish: '2027-02-03' }), A('c', 's'), A('d', '')], ties: [{ id: 't', from: 'a', to: 'c', type: 'SS', lag: 1 }] };
+  const names = r => r.plan.acts.map(a => a.id + ':' + a.p).join(' ');
+  assert.deepEqual(L.planTops(P, ['d', 'c', 's']), ['s', 'd'], 'tree order, and no row whose parent is picked');
+  // link, in the order picked
+  const l = L.linkActs(P, ['a', 'c', 'b', 'd'], mk);
+  assert.deepEqual(l.plan.ties.map(t => t.from + t.to + t.type), ['acSS', 'cbFS', 'bdFS'], 'the pair already tied is skipped');
+  assert.equal(l.clears.length, 1); assert.deepEqual(l.plan.acts.find(a => a.id === 'b'), A('b', 's', { dur: '3' }), 'typed start and finish give way to their length');
+  assert.match(L.linkActs(P, ['d', 'c', 'a'], mk).error, /Nothing was linked.*loop/);
+  assert.match(L.linkActs(P, ['d', 's'], mk).error, /no rows under them/);
+  assert.equal(P.ties.length, 1, 'the source plan is untouched');
+  // indent and outdent
+  const Q = { ...P, ties: [] }, i = L.indentActs(Q, ['c', 'b'], 1);
+  assert.equal(names(i), 's: a:s d: b:a c:a'); assert.equal(i.clears.length, 1, 'the new parent loses its typed dates once');
+  assert.match(L.indentActs(P, ['b', 'c'], 1).error, /has ties/);
+  assert.equal(L.indentActs(P, ['a', 'b'], 1), null, 'the first of a group has nothing above it to go under');
+  assert.match(L.indentActs({ ...P, ties: [{ id: 't', from: 'b', to: 'd', type: 'FS', lag: 0 }] }, ['c'], 1).error, /has ties/);
+  const o = L.indentActs(P, ['b', 'c', 'd'], -1);
+  assert.equal(o.plan.acts.filter(a => !a.p).map(a => a.id).join(''), 'sbcd', 'outdented rows follow their old parent in order');
+  assert.equal(L.indentActs(P, ['d'], -1), null);
+  // delete and copy
+  assert.deepEqual(L.removeAct(P, ['a', 'd']).plan.acts.map(a => a.id), ['s', 'b', 'c']);
+  assert.equal(L.removeAct(P, ['s', 'a']).gone.length, 4);
+  const c = L.clipActs(P, ['c', 'a', 's']);
+  assert.deepEqual(c.roots, ['s']); assert.equal(c.acts.length, 4);
+  const v = L.pasteActs(P, L.clipActs(P, ['c', 'a']), 'd', mk);
+  assert.deepEqual(v.plan.acts.slice(-2).map(a => a.name + '/' + a.p), ['a copy/', 'c copy/'], 'tree order, beside the row pasted after');
+  assert(v.plan.ties.some(t => t.from === v.ids[0] && t.to === v.ids[1]), 'the tie between the copies follows them');
+}
+
 // Dropping a row into one that has ties: refused, unless the ties are removed (moveAct dropTies)
 {
   const L = require('./logic.js');
@@ -1571,7 +1605,7 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
   assert.equal(L.editAct(chosen, { id: 'b', name: 'b', kind: 'bar', dur: '5', ties: [{ from: 'a', type: 'FS', units: '' }] }, mk).plan.ties.at(-1).units, undefined);
   const pasted = L.pasteActs(chosen, L.clipActs(chosen, 'b'), 'b', mk).plan;
   assert.deepEqual([pasted.acts.find(a => a.name === 'b copy').repeat, pasted.ties.at(-1).units], [{}, 2]);
-  const inGroup = L.pasteActs({ ...marked.plan, acts: [...marked.plan.acts, A('r', { dur: '1', repeat: {} })] }, { root: 'r', acts: [A('r', { dur: '1', repeat: {} })], ties: [] }, 'x', mk).plan;
+  const inGroup = L.pasteActs({ ...marked.plan, acts: [...marked.plan.acts, A('r', { dur: '1', repeat: {} })] }, { roots: ['r'], acts: [A('r', { dur: '1', repeat: {} })], ties: [] }, 'x', mk).plan;
   assert(!inGroup.acts.find(a => a.name === 'r copy').repeat); ok(inGroup);
   assert.equal(L.moveAct({ ...marked.plan, acts: [...marked.plan.acts, A('r', { dur: '1', repeat: {} })] }, 'r', 'g').clears.length, 1);
   // cards: change types for chosen units, the chain op, approve and revert, conflicts and text

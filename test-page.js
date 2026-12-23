@@ -963,6 +963,32 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
       p.fire('click', { target: a, detail: 2 }); assert.deepEqual(p.ev('__acts.slice()'), ['a'], act + ': double-click opens the card');
     }
   });
+  await run('Level 2: several rows are picked, linked, copied, moved and deleted', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: ['a', 'b', 'c', 'd'].map(id => ({ id, p: '', name: id.toUpperCase(), kind: 'bar', dur: '2', ...(id === 'd' ? { start: '2027-01-04' } : {}) })) }; commit()`);
+    p.ev('getSelection = () => ""');
+    const click = (id, keys = {}) => { const a = { dataset: { act: 'schsel', id }, tagName: 'DIV', closest(s) { return s === '[data-pane]' ? { dataset: { pane: '0' } } : s === '[data-act]' ? this : null; } }; p.fire('click', { target: a, detail: 1, ...keys }); };
+    const sel = () => p.ev('schSel(S.panes[0]).join("")');
+    const press = (key, keys = {}) => p.fire('keydown', { key, ...keys, preventDefault() {}, target: { tagName: 'BODY', classList: { contains: () => false }, closest: () => null } });
+    click('c'); click('a', { ctrlKey: true }); click('b', { metaKey: true }); assert.equal(sel(), 'cab', 'click order');
+    assert.match(p.ev('schHTML(S.panes[0])'), /class="ord">3<\/b><span class="code">2</);
+    click('a', { ctrlKey: true }); assert.equal(sel(), 'cb', 'toggled off');
+    click('b'); assert.equal(sel(), 'b', 'a plain click selects one');
+    click('d', { shiftKey: true }); assert.equal(sel(), 'bcd');
+    press('ArrowUp', { shiftKey: true }); assert.equal(sel(), 'bc');
+    press('ArrowDown'); assert.equal(sel(), 'd', 'arrow moves from the current row');
+    click('a', { ctrlKey: true }); press('F2', { ctrlKey: true });
+    assert.deepEqual(p.state().plan.ties.map(t => t.from + t.to), ['da']);
+    click('a'); click('d', { ctrlKey: true }); press('l', { metaKey: true });
+    assert.match(p.host.alerts.at(-1), /Nothing was linked.*loop/); assert.equal(p.state().plan.ties.length, 1);
+    click('b'); click('d', { ctrlKey: true }); p.host.confirmAnswer = false; press('F2', { ctrlKey: true });
+    assert.match(p.host.confirms.at(-1), /typed dates of “D”/); assert.equal(p.state().plan.ties.length, 1, 'said no'); p.host.confirmAnswer = true;
+    click('b'); click('c', { ctrlKey: true }); press('c', { ctrlKey: true }); press('v', { ctrlKey: true });
+    assert.equal(p.state().plan.acts.map(a => a.name).join(), 'A,B,C,B copy,C copy,D'); assert.equal(p.ev('schSel(S.panes[0]).length'), 2, 'the copies are selected');
+    press('Delete'); assert.match(p.host.confirms.at(-1), /Delete 2 rows/); assert.equal(p.state().plan.acts.length, 4);
+    click('c'); click('d', { ctrlKey: true }); p.ev("run('schin', { dataset: {}, closest: () => ({ dataset: { pane: '0' } }) })"); await null;
+    assert.equal(p.state().plan.acts.map(a => a.p).join(), ',,b,b');
+  });
   await run('WBS Focus: clicking another item moves the focus to it', async () => {
     const p = await loadPage({ loaded: sample() });
     p.ev("S.tab = 'wbs'; S.panes[0].sel = 'w3'; wbsFocus(S.panes[0], S.systems[0])");
