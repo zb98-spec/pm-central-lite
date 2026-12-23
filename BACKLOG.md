@@ -38,7 +38,6 @@ Automated and OS-independent already: `test-win.js` (paths, backup names, CRLF/B
 - [ ] Check in the app after v0.13.0: home screen shows "Main project" with your data; Details bar starts at the top for a new item and keeps its place on a redraw
 - [ ] Decide: was #73 (deep Schedule nesting) the bug meant by "fix this first" on 2026-12-22? If not, describe the other one
 - [ ] Clean up: delete `~/Documents/PM-Central-backups/dev-before-refresh-2026-12-22-1909` when the old dev data is not wanted
-- [ ] Clean up: delete the merged local branches `feature/ui-changes` and `fix/critical-path-limits` (needs your yes)
 - [ ] Resources: make the organization breakdown reflect the Level 1 breakdown, so it is clear which resources can be pulled from for a task (design to settle first; see the question under Resources in the session notes)
 - [ ] Clean up the Baselines page
 - [ ] Clean up the Interfaces page; it can probably be combined with other information if packaged properly
