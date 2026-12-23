@@ -877,7 +877,7 @@ function applyDateEdit(a, field, value, { kids = false, tied = false, holidays =
   if (dateLocked(a, field, kids, tied)) return { error: 'That is worked out here and cannot be typed.' };
   const v = String(value ?? '').trim(), cur = {};
   for (const k of ['start', 'finish', 'dur']) if (a[k]) cur[k] = a[k];
-  if (v && (field === 'dur' ? !/^[1-9]\d*$/.test(v) : !isDate(v))) return { error: field === 'dur' ? 'Duration is a whole number of working days, 1 or more.' : `The ${field} date is not a real date.` };
+  if (v && (field === 'dur' ? !/^[1-9]\d*$/.test(v) : !isDate(v) || v < '1900')) return { error: field === 'dur' ? 'Duration is a whole number of working days, 1 or more.' : `The ${field} date is not a real date.` };
   if (a.kind === 'ms') return v ? { start: v } : {};
   if (tied) return v ? { dur: v } : {};
   if (!v) { delete cur[field]; return cur; }

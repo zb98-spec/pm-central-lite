@@ -1462,6 +1462,7 @@ assert(!/^\s*(const|let|var|function)\s+api\b/m.test(require('fs').readFileSync(
 { // one edit of a start, finish or duration (card and row list). 2027-01-04 is a Monday.
   const { applyDateEdit, planSchedule } = require('./logic.js'), holidays = ['2027-01-06'];
   const set = (a, field, value, o = {}) => applyDateEdit({ kind: 'bar', ...a }, field, value, { holidays, ...o });
+  assert(set({ finish: '2027-01-15' }, 'start', '0002-01-04').error, 'a year still being typed is not taken');
   const at = a => { const d = planSchedule({ acts: [{ id: 'x', kind: 'bar', ...a }], holidays }).dates.x; return `${d.start} ${d.finish} ${d.dur}`; };
   const sd = { start: '2027-01-04', dur: '5' }, sf = { start: '2027-01-04', finish: '2027-01-11' }, fd = { finish: '2027-01-11', dur: '5' };
   for (const a of [sd, sf, fd]) assert.equal(at(a), '2027-01-04 2027-01-11 5', 'the holiday is not a working day');

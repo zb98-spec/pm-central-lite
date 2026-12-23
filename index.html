@@ -495,7 +495,7 @@ function findItem(label) {
   const hit = searchItems(S.systems).find(x => x.label === label);
   if (!hit) return false;
   const q = S.panes[S.fp || 0] || S.panes[0], s = S.systems.find(x => x.id === hit.sys), byId = new Map(s.nodes.map(n => [n.id, n]));
-  S.tab = 'wbs'; q.sys = s.id; q.sel = hit.id; q._seen = null;
+  schEdit = null; S.tab = 'wbs'; q.sys = s.id; q.sel = hit.id; q._seen = null;
   if (byId.get(hit.id).t === 'd') q.hideD = false;
   for (let n = byId.get(byId.get(hit.id).p); n; n = byId.get(n.p)) delete q.collapsed[n.id];
   if (q.focusBack) { q.focusId = hit.id; applyFocus(q, s); }
@@ -1311,7 +1311,7 @@ function ganttHTML(P, sc, rows, o) {
     const moved = o.base && d && was ? planDays(o.cal, was.finish, d.finish) : 0;
     const open = o.edit && schEdit?.pane === o.pane && schEdit.id === r.a.id;
     const day = (k, hide) => { const v = hide ? '' : (d ? d[k] : r.a[k]) || ''; return cell(r, k, schDate(v), v, v && !r.a[k], was && d && was[k] !== d[k] ? 'Was ' + schDate(was[k]) : ''); };
-    const days = () => { const v = r.a.kind === 'ms' ? '' : String((d ? d.dur : r.a.dur) ?? ''); return cell(r, 'dur', v && v + 'd', v, v && !r.a.dur); };
+    const days = () => { const v = r.a.kind === 'ms' ? '' : String((d ? d.dur : r.a.dur) ?? ''); return cell(r, 'dur', v && esc(v) + 'd', v, v && !r.a.dur); };
     const cells = o.compact ? `<span class="${moved < 0 ? 'good' : moved > 0 ? 'badc' : ''}" title="Working days the finish moves">${moved ? (moved > 0 ? '+' : '') + moved + 'd' : ''}</span>`
       : days() + day('start') + day('finish', r.a.kind === 'ms');
     const n = o.sels?.indexOf(r.a.id) ?? -1;
@@ -1420,7 +1420,7 @@ function compareCol(p, key, P, sc, today) {
   const w = whatIf(base, baseSc, set), rows = planRows(w.view, o), range = ganttRange([baseSc, set.sc], today);
   const avail = (main.clientWidth || 1200) / cols() / 2 - 250, px = Math.max(1, Math.min(6, avail / ((Date.parse(range.t1) - Date.parse(range.t0)) / 864e5)));
   const chips = openOpps(P).filter(x => !isClosed(x)).map(x => `<button data-act="opptog" data-v="${key}" data-id="${esc(x.id)}" class="${x.kind === 'risk' ? 'risk ' : ''}${ids.includes(x.id) ? 'on' : ''}">${ids.includes(x.id) ? '☑' : '☐'} ${x.kind === 'risk' ? '⚠ ' : ''}${esc(x.name)}</button>`).join('');
-  return `<div class="schcol"><div class="sum-box"><b>Set ${key.toUpperCase()}</b> ${setSummary(set, sc, base !== P)}<div class="opchk">${chips || 'No open cards'}</div></div>
+  return `<div class="schcol" data-col="${key}"><div class="sum-box"><b>Set ${key.toUpperCase()}</b> ${setSummary(set, sc, base !== P)}<div class="opchk">${chips || 'No open cards'}</div></div>
     <div class="schbody">${ganttHTML(w.view, set.sc, rows, { ...range, px, ties: !o.noties, today, closed: o.closed, base: baseSc, hi: w.hi, late: w.late, gone: w.gone, compact: true, cal: planCalendar(P.holidays) })}</div></div>`;
 }
 // ---- Schedule baseline control ----
@@ -2031,9 +2031,11 @@ document.addEventListener('input', e => { // kept, so a redraw meanwhile keeps w
 document.addEventListener('mousedown', e => { // before the click: saving redraws, so a click on another row is taken here
   if (!schEdit || e.target.classList?.contains('sed')) return;
   const row = e.target.closest?.('[data-act="schsel"], [data-act="schbar"]'), pe = row?.closest('[data-pane]');
-  if (pe) { schClick(S.panes[+pe.dataset.pane], row.dataset.id, e); detailClick(row); }
+  if (!row) return; // any other target: saved on its click, so the redraw does not swallow the press
+  if (pe) { S.fp = +pe.dataset.pane; schClick(S.panes[S.fp], row.dataset.id, e); detailClick(row); }
   commitCell();
 });
+document.addEventListener('click', e => { if (schEdit && !e.target.classList?.contains('sed')) commitCell(); }, true); // before the click is acted on
 // Copy and paste of schedule rows (Ctrl/Cmd+C, Ctrl/Cmd+V with a row selected, or the Copy and Paste buttons)
 let schClip = null;
 function schCopy(p) { const c = clipActs(plan(), schSel(p)); if (c) { schClip = c; render(); } }
@@ -2297,7 +2299,7 @@ function detailClick(a) { // true when the click was the bar's own button
   if (act === 'detedit') { const q = S.panes[S.fp || 0] || S.panes[0]; if (detail?.opp) openOppCard(detail.opp); else if (detail?.act) openActCard(detail.act); else { const s = S.systems.find(x => x.id === detail?.sys), n = s?.nodes.find(x => x.id === detail.id); if (n) openCard(q, n, s); } return true; }
   const kind = DET_ACTS[act]; if (!kind || !a.dataset.id || (act === 'sel' && S.tab !== 'wbs')) return false;
   const pe = a.closest('[data-pane]'), p = pe && S.panes[+pe.dataset.pane];
-  detail = kind === 'node' ? { sys: a.dataset.sys || (p && sysOf(p).id), id: a.dataset.id } : kind === 'act' ? { act: a.dataset.id, pane: +pe?.dataset.pane || 0 } : { opp: a.dataset.id };
+  detail = kind === 'node' ? { sys: a.dataset.sys || (p && sysOf(p).id), id: a.dataset.id } : kind === 'act' ? { act: a.dataset.id, pane: +pe?.dataset.pane || 0, col: a.closest('[data-col]')?.dataset.col } : { opp: a.dataset.id };
   renderDetail(); return false; // the click still does what it did
 }
 const kv = (l, v) => (v === undefined || v === null || v === '' ? '' : `<dt>${l}</dt><dd>${v}</dd>`);
@@ -2322,9 +2324,9 @@ function nodeDetail(s, n) {
     ${n.note ? `<h4>Notes</h4><div style="white-space:pre-wrap">${esc(n.note)}</div>` : ''}</div>`;
 }
 // The Details bar shows a row as the pane it was clicked in draws it: with that pane's what-if set on, its dates, and the base ones where they differ
-function actDetail(id, pane) {
+function actDetail(id, pane, col) { // col: the Compare column that was clicked
   const base = { ...emptyPlan(), ...plan() }, sc = planSchedule(base), p = S.panes[pane] || S.panes[0], o = p.sch || {};
-  const set = !['cmp', 'base', 'ms'].includes(o.view) && setFor(base, setsOf()[o.set || 'a'], sc), on = !!set && set.on.length > 0;
+  const key = o.view === 'cmp' ? col : !['base', 'ms'].includes(o.view) && (o.set || 'a'), set = key && setFor(base, setsOf()[key], sc), on = !!set && set.on.length > 0;
   const P = on ? set.plan : base, own = base.acts.find(x => x.id === id), a = P.acts.find(x => x.id === id) || own;
   if (!a) return '';
   const removed = on && !P.acts.includes(a), d = (removed ? null : (on ? set.sc : sc).dates[id]) || {}, was = (on && sc.dates[id]) || {};
@@ -2346,7 +2348,7 @@ function renderDetail() {
   const el = $('#detail'); if (!el) return;
   let html = '';
   if (detail?.opp) { const o = plan().opps.find(x => x.id === detail.opp); if (o) html = oppDetail(o); }
-  else if (detail?.act) html = actDetail(detail.act, detail.pane);
+  else if (detail?.act) html = actDetail(detail.act, detail.pane, detail.col);
   else if (detail) { const s = S.systems.find(x => x.id === detail.sys), n = s?.nodes.find(x => x.id === detail.id); if (n) html = nodeDetail(s, n); }
   if (!html) detail = null; // what it showed is gone
   el.classList.toggle('closed', !html);
