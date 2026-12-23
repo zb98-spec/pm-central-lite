@@ -1487,5 +1487,68 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.equal(p.ev('validate(S).join()'), '');
   });
 
+  await run('details panel: a field saves when left, by the card rules, one undo step each; a refused value changes nothing', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const later = () => new Promise(r => setTimeout(r, 5));
+    const bar = () => p.els['#detail'], node = id => p.state().systems[0].nodes.find(n => n.id === id);
+    const field = (det, v, value, tagName = 'INPUT') => ({ tagName, value, dataset: { det, v }, closest: () => null });
+    const open = d => p.ev(`detail = ${JSON.stringify(d)}; render()`);
+    const leave = async (det, v, value) => { p.fire('focusout', { target: field(det, v, value) }); await later(); };
+    open({ sys: 's1', id: 'd2' });
+    assert(bar().innerHTML.includes('data-det="name"') && bar().innerHTML.includes('data-det="preparer"') && bar().innerHTML.includes('data-act="detmin"'), 'editable, along the bottom');
+    const steps = p.ev('hist.undo.length');
+    await leave('name', 'Plan', 'Plan B'); assert.equal(node('d2').name, 'Plan B'); assert.equal(p.ev('hist.undo.length'), steps + 1); assert(bar().innerHTML.includes('Plan B'));
+    await leave('name', 'Plan B', 'Plan B'); assert.equal(p.ev('hist.undo.length'), steps + 1, 'unchanged: nothing saved');
+    await leave('name', 'Plan B', ''); assert.equal(node('d2').name, 'Plan B'); assert.equal(p.host.alerts.length, 1, 'refused with the reason');
+    await leave('dur', '', '1.5'); await leave('evmStart', '', '0002-01-05'); assert.equal(p.host.alerts.length, 3); assert(!node('d2').dur && !node('d2').evmStart);
+    await leave('status', 'Not started', 'Complete'); assert.equal(node('d2').status, 'Complete'); assert(node('d2').actualFinish, 'the actual dates are stamped');
+    assert(/data-det="plannedStart"[^>]*disabled/.test(bar().innerHTML), 'planned dates are locked, as in the card');
+    p.ev('undo()'); assert(!node('d2').status);
+
+    // a press elsewhere: saved on the click, to the item typed on, and the click still acts
+    p.fire('mousedown', { target: { closest: () => null } });
+    p.fire('focusout', { target: field('note', '', 'kept') });
+    assert(!node('d2').note, 'waits for the click');
+    const a = { dataset: { act: 'sel', id: 'd1' }, tagName: 'DIV', closest: q => (q === '[data-act]' ? a : q === '[data-pane]' ? { dataset: { pane: '0' } } : null) };
+    p.fire('click', { target: a, detail: 1 }); p.fire('mouseup', {}); await later();
+    assert.equal(node('d2').note, 'kept'); assert.equal(p.ev('detail.id'), 'd1'); assert(bar().innerHTML.includes('Spec'));
+
+    // typing is not thrown away by a redraw, and keys in the panel do not reach the rows
+    const typing = field('name', 'Spec', 'Sp'); bar().contains = x => x === typing;
+    p.ctx.document.activeElement = typing; const was = bar().innerHTML; p.ev("S.systems[0].nodes[2].name = 'Other'; render()");
+    assert.equal(bar().innerHTML, was); p.ctx.document.activeElement = { tagName: 'BODY' };
+
+    p.ctx.localStorage = { getItem: k => ({ pmclDetRO: '1', pmclDetPos: 'right' })[k] || null, setItem() {} };
+    p.ev('render()'); assert(!bar().innerHTML.includes('data-det') && !bar().innerHTML.includes('detmin'), 'read only, on the right side');
+
+    // Settings: saved on Save, dropped on Cancel
+    const set = []; p.ctx.localStorage = { getItem: () => null, setItem: (k, v) => set.push(k + '=' + v) };
+    const choose = how => { p.ev('openSettings()'); for (const [id, v] of [['setdetedit', '1'], ['setdetpos', 'right'], ['setunits', ''], ['setstatus', ''], ['hols', '']]) p.setVal(id, v); p.closeCard(how); };
+    choose('cancel'); assert(!set.some(x => x.startsWith('pmclDet')));
+    choose('save'); assert(set.includes('pmclDetRO=1') && set.includes('pmclDetPos=right'));
+  });
+  await run('details panel: schedule rows and risk cards edit by the same rules; what-ifs, Compare columns and decided cards are read-only', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const later = () => new Promise(r => setTimeout(r, 5));
+    const bar = () => p.els['#detail'];
+    const act = id => p.state().plan.acts.find(a => a.id === id);
+    const leave = async (det, v, value) => { p.fire('focusout', { target: { tagName: 'INPUT', value, dataset: { det, v }, closest: () => null } }); await later(); };
+    p.ev(`S.plan = { ...emptyPlan(), acts: [{ id: 'a', p: '', name: 'Fab', kind: 'bar', start: '2027-01-04', dur: '5' }, { id: 'b', p: '', name: 'Install', kind: 'bar', dur: '2' }], ties: [{ id: 't', from: 'a', to: 'b', type: 'FS', lag: 0 }],
+      opps: [{ id: 'r', kind: 'risk', name: 'Flood', status: 'Open', decideSource: 'date', changes: [], actions: [] }] }; S.tab = 'sch'; commit(); detail = { act: 'a', pane: 0 }; render()`);
+    assert(bar().innerHTML.includes('data-det="finish" data-v="2027-01-08"'), 'the worked-out finish shows');
+    await leave('finish', '2027-01-08', '2027-01-12'); assert.deepEqual([act('a').finish, act('a').dur], ['2027-01-12', undefined], 'a new finish changes the duration, as in the card');
+    await leave('finish', '2027-01-12', '2026-01-01'); assert.equal(act('a').finish, '2027-01-12'); assert.equal(p.host.alerts.length, 1);
+    p.ev("detail = { act: 'b', pane: 0 }; render()");
+    assert(/data-det="start"[^>]*disabled/.test(bar().innerHTML) && !/data-det="dur"[^>]*disabled/.test(bar().innerHTML), 'tied: duration only');
+    await leave('dur', '2', '4'); assert.deepEqual([act('b').dur, p.state().plan.ties[0].id], ['4', 't']);
+    p.ev("S.plan.sets = { a: ['r'], b: [] }; render()"); assert(!bar().innerHTML.includes('data-det'), 'what-if on');
+    p.ev("S.plan.sets = { a: [], b: [] }; detail = { act: 'a', pane: 0, col: 'base' }; render()"); assert(!bar().innerHTML.includes('data-det'), 'a Compare column');
+    p.ev("detail = { opp: 'r' }; render()");
+    await leave('likelihoodPct', '', '40'); assert.equal(p.state().plan.opps[0].likelihoodPct, 40);
+    await leave('likelihoodPct', '40', '400'); assert.equal(p.state().plan.opps[0].likelihoodPct, 40);
+    p.host.confirmAnswer = true; await leave('status', 'Open', 'Mitigated'); assert(p.state().plan.opps[0].decidedOn, 'closed as the card closes it');
+    assert(!bar().innerHTML.includes('data-det'), 'decided: read-only');
+  });
+
   finish();
 })();

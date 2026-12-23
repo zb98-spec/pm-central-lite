@@ -268,7 +268,13 @@ td input,td select{width:100%}
 #detail.closed{width:0;margin-left:0;margin-right:0;border-width:0;overflow:hidden;visibility:hidden;transition:width .2s,margin .2s,visibility 0s .2s}
 #detail .gh{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--k8);font-weight:700;font-size:14px}
 #detail .dbody{flex:1;min-height:0;overflow:auto;padding:6px 12px 12px}#detail h4{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#778;margin:12px 0 2px;font-weight:600}
-#detail dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px}#detail dt{color:#667}#detail dd{margin:0;overflow-wrap:anywhere}
+#detail dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px}#detail dt{color:#667}#detail dd{margin:0;overflow-wrap:anywhere}
+#detail input,#detail select,#detail textarea{width:100%;box-sizing:border-box;font:inherit}#detail .ro,#detail .calc,#detail :disabled{color:#889}
+.mid.bot{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto}.mid.bot>main{grid-column:1;grid-row:1}.mid.bot>#guide{grid-column:2;grid-row:1}
+.mid.bot>#detail{grid-column:1/-1;grid-row:2;width:auto;height:240px;max-height:70vh;margin:0 8px 6px;transition:none}.mid.bot>#detail.closed{display:none}
+.mid.bot>#detail.min{height:auto}.mid.bot>#detail.min .dbody{display:none}
+.mid.bot>#detail .dcols{columns:260px;column-gap:28px}html.dark #detail{background:var(--k5)}.mid.bot>#detail h4{break-after:avoid}
+#detail .dgrip{height:5px;flex:none;cursor:ns-resize;background:var(--k8)}
 #gtab{position:fixed;top:50%;right:0;transform:translateY(-50%);z-index:30;width:20px;height:56px;padding:0;border-radius:6px 0 0 6px;border-right:0;background:var(--k2);color:#fff;border-color:var(--k2);font-size:14px;line-height:1;transition:right .2s}
 #gtab.open{right:329px;border-radius:6px 0 0 6px}
 #guide .gh{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--k8);font-weight:700;font-size:14px}
@@ -431,7 +437,8 @@ function track() {
   return changed;
 }
 // Saves only when the data changed. Selection and view changes just redraw (pane state is saved with the next data change).
-const commit = () => { if (track()) { if (askHandoffs()) track(); save(); } render(); };
+const commitData = () => { if (track()) { if (askHandoffs()) track(); save(); } };
+const commit = () => { commitData(); render(); };
 // When every deliverable linked to an interface is Complete, ask once: complete the interface, or keep it open (then it is an open item
 // on the Overview). A kept-open interface whose deliverables are no longer all complete is asked about again later.
 function askHandoffs() {
@@ -1833,14 +1840,21 @@ function saveActCard() {
   const r = editAct(P0, { id: actDraft.id, name: $('#aname').value, kind: $('#akind').value || 'bar', p: $('#apar').value, level: +$('#alevel').value,
     start: typed('start'), finish: typed('finish'), dur: typed('dur'), ties: kids ? [] : readTies() }, uid);
   if (r.error) return again(r.error);
-  const u = saveRepeat(r.plan, was, r.id, kids), bad = [];
-  if (!u.error && unitCount(P) > 1) checkPlan(u.plan, bad);
-  if (u.error || bad.length) return again(u.error || bad.slice(0, 6).join('\n'));
-  const clears = [...r.clears, ...u.clears];
-  if (clears.length && !confirm(`This clears ${clears.join(' and ')}. Continue?`)) return again();
-  S.plan = u.plan;
+  const u = saveRepeat(r.plan, was, r.id, kids);
+  if (u.error) return again(u.error);
+  const done = finishAct(P, u, [...r.clears, ...u.clears]);
+  if (!done.plan) return again(done.error);
+  S.plan = done.plan;
   if (S.panes[S.fp || 0]) S.panes[S.fp || 0].act = r.id;
   commit();
+}
+// The last checks before an edited row goes in (the card and the Details panel): {plan}, {error}, or {} when the clearing is not confirmed
+function finishAct(was, u, clears) {
+  const bad = [];
+  if (unitCount(was) > 1) checkPlan(u.plan, bad);
+  if (bad.length) return { error: bad.slice(0, 6).join('\n') };
+  if (clears.length && !confirm(`This clears ${clears.join(' and ')}. Continue?`)) return {};
+  return { plan: u.plan };
 }
 function deleteAct(id) {
   const r = removeAct(plan(), id);
@@ -1938,7 +1952,9 @@ function openSettings() {
 ${esc((plan().units?.names || []).join('\n'))}</textarea></label>
     <p class="lv" style="margin:6px 0 0">Schedule logic: working days are Monday to Friday, less the holidays below. A deliverable with a duration gets its dates from the project start and its links; a Complete one keeps its dates.</p>
     <label>Holidays (one per line: date, then a name)<textarea id="hols" rows="7" placeholder="2027-01-01 New Year">${esc(plan().holidays.map(x => `${x.date} ${x.name || ''}`.trim()).join('\n'))}</textarea></label></div>
-    <div data-setpanel="system" hidden><p class="lv" style="margin:0 0 6px">This computer.</p><button type="button" id="dk" title="Toggle dark mode">Dark mode</button></div>
+    <div data-setpanel="system" hidden><p class="lv" style="margin:0 0 6px">This computer.</p><button type="button" id="dk" title="Toggle dark mode">Dark mode</button>
+      <label>Details panel<select id="setdetedit"><option value="">Editable</option><option value="1" ${detRO() ? 'selected' : ''}>Read only</option></select></label>
+      <label>Position<select id="setdetpos"><option value="">Bottom</option><option value="right" ${detBot() ? '' : 'selected'}>Right side</option></select></label></div>
     <p class="lv" style="margin:8px 0 0">Changes save when you close this window (click outside it, or Save). Cancel throws them away.</p>`;
   card.dataset.kind = 'set'; card.returnValue = ''; card.showModal();
 }
@@ -1962,6 +1978,7 @@ function saveSettings() {
   const st = $('#setstatus').value; if ((S.guide?.statusDate || '') !== st) setOpt((S.guide ||= {}), 'statusDate', st > localDay() ? localDay() : st);
   if (u) S.milestones = u.milestones;
   if (next || S.plan || r.holidays.length) S.plan = { ...emptyPlan(), ...(next || plan()), holidays: r.holidays };
+  setPref('pmclDetRO', $('#setdetedit').value); setPref('pmclDetPos', $('#setdetpos').value);
   commit();
 }
 function openHolCard() {
@@ -2187,7 +2204,6 @@ function saveOppCard() {
   const P = { ...emptyPlan(), ...copy(plan()) }, v = id => $('#' + id).value.trim(), again = msg => { if (msg) alert(msg); card.returnValue = ''; card.showModal(); };
   let o = P.opps.find(x => x.id === oppDraft.id);
   const risk = oppDraft.kind === 'risk', first = risk ? 'Open' : 'Idea', was = o?.status || first, status = v('ostatus') || was, src = v('odsrc') || 'act';
-  const applies = risk ? 'Realized' : 'Approved', closes = isClosed({ status });
   if (!v('oname')) return again(risk ? 'Give the risk a name.' : 'Give the opportunity a name.');
   if (!o) { o = { id: oppDraft.id }; P.opps.push(o); }
   Object.assign(o, { name: v('oname'), status: was, decideSource: src, changes: oppDraft.changes, risks: readRisks().filter(r => Object.keys(r).length > 1) }); // an untouched risk row is dropped
@@ -2208,25 +2224,31 @@ function saveOppCard() {
     const a = schFile?.activities.find(x => x.uid === v('ofile')), ref = a ? { uid: a.uid, name: a.name, file: schFile.name } : oppDraft.fileRef;
     if (ref) { o.decideRef = ref; o.decideBy = a ? a.date : oppDraft.fileDate; }
   }
+  const r = settleOpp(P, o, was, status);
+  if (!r.plan) return again(r.error);
+  S.plan = r.plan;
+  commit();
+}
+// What a card's status change does to the plan, then the checks (the card and the Details panel): {plan}, {error}, or {} when not confirmed
+function settleOpp(P, o, was, status) {
+  const risk = o.kind === 'risk', applies = risk ? 'Realized' : 'Approved', closes = isClosed({ status });
   if (closes) o.decidedOn ||= localDay(); else { delete o.decidedOn; delete o.decidedBy; }
   let next = P;
   if (was === applies && status !== applies) {
     const r = revertOpp(next, o.id, status);
-    if (r.edited.length && !confirm(`These were edited again since this went into the schedule, and go back to how they were before it: ${r.edited.join(', ')}. Continue?`)) return again();
+    if (r.edited.length && !confirm(`These were edited again since this went into the schedule, and go back to how they were before it: ${r.edited.join(', ')}. Continue?`)) return {};
     next = r.plan;
   } else if (status === applies && was !== applies) {
     const r = approveOpp(next, o.id);
     const warn = r.problems.length ? `\n\nCheck these:\n${r.problems.join('\n')}` : '';
     const n = (o.realizeAs === 'residual' ? residualOf(o) : o).changes.length;
-    if ((n || warn) && !confirm(`${risk ? 'Mark as realized' : 'Approve'} “${o.name}”? Its ${n} change(s) go into the working schedule. The official baseline does not change.${warn}`)) return again();
+    if ((n || warn) && !confirm(`${risk ? 'Mark as realized' : 'Approve'} “${o.name}”? Its ${n} change(s) go into the working schedule. The official baseline does not change.${warn}`)) return {};
     next = r.plan;
   } else next.opps.find(x => x.id === o.id).status = status;
   if (closes) next.sets = Object.fromEntries(Object.entries(setsOf()).map(([k, l]) => [k, l.filter(x => x !== o.id)]));
   const bad = [];
   checkPlan(next, bad);
-  if (bad.length) return again(bad.slice(0, 6).join('\n'));
-  S.plan = next;
-  commit();
+  return bad.length ? { error: bad.slice(0, 6).join('\n') } : { plan: next };
 }
 async function loadSchFile() {
   try {
@@ -2582,6 +2604,7 @@ function sysBarHTML() {
 }
 let lastTab;
 function render() {
+  painted++;
   renderDetail(); renderGuide(); // first: the panes measure the width that is left
   const sc = lastTab === S.tab ? [...document.querySelectorAll('.wrap,.schw')].map(w => [w.scrollTop, w.scrollLeft]) : [];
   lastTab = S.tab;
@@ -2595,20 +2618,28 @@ function render() {
   $('[data-act=split]').classList.toggle('on', two && !stk); $('[data-act=stackv]').classList.toggle('on', stk); main.classList.toggle('col', stk);
   const ed = main.querySelector('.ed, .sed');
   if (ed) { ed.focus(); ed.select(); ed.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
-  else if (!holdGuide) main.querySelector(`[data-pane="${S.fp || 0}"] .wrap`)?.focus({ preventScroll: true }); // a Guide field being left keeps the focus where it went
+  else if (!holdGuide && !detFocus()) main.querySelector(`[data-pane="${S.fp || 0}"] .wrap`)?.focus({ preventScroll: true }); // a Guide field being left keeps the focus where it went
   S.panes.forEach((p, i) => { if (p.sel !== p._seen) { main.querySelector(`[data-pane="${i}"] .sel`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); p._seen = p.sel; } });
 }
 
 
-// ---- Details side bar: a click on a deliverable, WBS element, schedule row or card opens its metadata on the right (read-only; Edit opens the card) ----
+// ---- Details panel: a click on a deliverable, WBS element, schedule row or card opens its metadata along the bottom or on the right (Settings).
+// Editable (the default): a field saves when it is left, through the same functions as the cards. Edit opens the card. ----
 let detail = null; // { sys, id } a WBS element or deliverable | { act } a Schedule row | { opp } a risk or opportunity card
 const DET_ACTS = { sel: 'node', card: 'node', cpsel: 'node', fvsel: 'node', schsel: 'act', schbar: 'act', oppcard: 'opp' };
+// This computer's panel settings (localStorage, like dark mode)
+const pref = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const detRO = () => pref('pmclDetRO') === '1', detBot = () => pref('pmclDetPos') !== 'right', detMin = () => detBot() && pref('pmclDetMin') === '1';
+let detOpened = false; // the last click opened the panel, which may have moved what was under the pointer
 function detailClick(a) { // true when the click was the bar's own button
   const act = a.dataset.act;
   if (act === 'detclose') { detail = null; renderDetail(); return true; }
+  if (act === 'detmin') { setPref('pmclDetMin', detMin() ? '' : '1'); renderDetail(); return true; }
   if (act === 'detedit') { const q = S.panes[S.fp || 0] || S.panes[0]; if (detail?.opp) openOppCard(detail.opp); else if (detail?.act) openActCard(detail.act); else { const s = S.systems.find(x => x.id === detail?.sys), n = s?.nodes.find(x => x.id === detail.id); if (n) openCard(q, n, s); } return true; }
   const kind = DET_ACTS[act]; if (!kind || !a.dataset.id || (act === 'sel' && S.tab !== 'wbs')) return false;
   const pe = a.closest('[data-pane]'), p = pe && S.panes[+pe.dataset.pane];
+  detOpened = !detail;
   detail = kind === 'node' ? { sys: a.dataset.sys || (p && sysOf(p).id), id: a.dataset.id } : kind === 'act' ? { act: rowOf(a.dataset.id), unit: unitOf(a.dataset.id), pane: +pe?.dataset.pane || 0, col: a.closest('[data-col]')?.dataset.col } : { opp: a.dataset.id };
   renderDetail(); return false; // the click still does what it did
 }
@@ -2624,14 +2655,25 @@ function nodeDetail(s, n) {
   const kids = n.t === 'w' ? s.nodes.filter(x => x.p === n.id) : [];
   const who = k => n[k] && esc(personName(s, n[k]));
   const m = S.milestones.find(x => x.id === n.ms);
-  return `<div class="gh"><span>${esc(n.name)}</span><span><button data-act="detedit">Edit</button> <button data-act="detclose" title="Close" aria-label="Close the details">×</button></span></div><div class="dbody">
-    <h4>${n.t === 'w' ? 'WBS element' : 'Deliverable'}</h4>${dl2([kv('Code', I.code[n.id]), kv('Level', 'L' + I.lvl[n.id]), kv('System', esc(s.name)), kv('Path', esc(path.join(' › ')) || '(system root)'), kv('Status', n.t === 'd' ? esc(statusOf(n)) : ''), kv('Milestone', m && esc(m.name)), kv('P6 ID', n.p6id && esc(n.p6id)), kv('Updated', n.updated && esc(n.updated.slice(0, 10)))])}
-    <h4>People</h4>${dl2([kv('CAM', who('cam')), kv('Manager', who('manager')), kv('Preparer', who('preparer')), kv('Reviewer', who('reviewer')), kv('Approver', who('approver'))]) || '<small class="lv">None set.</small>'}
-    ${n.t === 'd' ? `<h4>Dates</h4>${dl2([kv('Duration', n.dur && esc(n.dur) + ' working days'), ...CARD_DATES.map(([k, l]) => kv(l, n[k] && esc(n[k])))]) || '<small class="lv">None set.</small>'}` : `<h4>Contains</h4>${dl2([kv('Elements', kids.filter(x => x.t === 'w').length || ''), kv('Deliverables', kids.filter(x => x.t === 'd').length || '')]) || '<small class="lv">Nothing yet.</small>'}`}
+  const ed = !detRO(), d = n.t === 'd', locked = plannedLock(n), person = (k, l) => kv(l, pin(s, `data-det="${k}" data-v="${esc(personName(s, n[k]))}" aria-label="${l}"`, n[k]));
+  const top = [kv('Code', ro(ed, I.code[n.id])), kv('Level', ro(ed, 'L' + I.lvl[n.id])), kv('System', ro(ed, esc(s.name))), kv('Path', ro(ed, esc(path.join(' › ')) || '(system root)'))];
+  if (ed) {
+    top.unshift(kv('Name', detInput('name', n.name, 'Name')), kv('WBS parent', detSelect('par', n.p || '', 'WBS parent', [['', '(system root)'], ...dfs(I).filter(x => x.t === 'w' && x.id !== n.id).map(w => [w.id, `${I.code[w.id]} ${esc(w.name)}`])])));
+    if (d) top.push(kv('Status', detSelect('status', statusOf(n), 'Status', DELIV_STATUSES.map(x => [x, x]))), kv('Milestone', detSelect('ms', n.ms || '', 'Milestone', [['', '(none)'], ...msFor(S, s.id).map(x => [x.id, esc(x.name)])])), kv('P6 ID', detInput('p6id', n.p6id, 'P6 ID')));
+  } else top.push(kv('Status', d ? esc(statusOf(n)) : ''), kv('Milestone', m && esc(m.name)), kv('P6 ID', n.p6id && esc(n.p6id)));
+  top.push(kv('Updated', n.updated && ro(ed, esc(n.updated.slice(0, 10)))));
+  const people = !ed ? [kv('CAM', who('cam')), ...CARD_TEXT.map(([k, l]) => kv(l.replace('Responsible manager', 'Manager'), who(k)))]
+    : d ? [kv('CAM', who('cam') && ro(ed, who('cam'))), ...CARD_TEXT.map(([k, l]) => person(k, l.replace('Responsible manager', 'Manager')))] : [person('cam', 'CAM')];
+  const dates = !ed ? [kv('Duration', n.dur && esc(n.dur) + ' working days'), ...CARD_DATES.map(([k, l]) => kv(l, n[k] && esc(n[k])))]
+    : [kv('Duration (days)', detInput('dur', n.dur, 'Duration in working days', 'number', 'min="1" step="1"')), ...CARD_DATES.map(([k, l]) => kv(l, detInput(k, n[k], l, 'date', lockAttr(n, k))))];
+  return `${detHead(n.name)}<div class="dbody">
+    <h4>${d ? 'Deliverable' : 'WBS element'}</h4>${dl2(top)}
+    <h4>People</h4>${dl2(people) || '<small class="lv">None set.</small>'}${ed ? pdl(s) : ''}
+    ${d ? `<h4>Dates</h4>${dl2(dates) || '<small class="lv">None set.</small>'}${ed && locked ? `<small class="lv">${locked}</small>` : ''}` : `<h4>Contains</h4>${dl2([kv('Elements', kids.filter(x => x.t === 'w').length || ''), kv('Deliverables', kids.filter(x => x.t === 'd').length || '')]) || '<small class="lv">Nothing yet.</small>'}`}
     ${n.t === 'd' ? `<h4>Logic</h4>${dl2([kv('Predecessors', links.filter(l => l[1] === n.id).map(l => nm(l[0])).join('<br>')), kv('Successors', links.filter(l => l[0] === n.id).map(l => nm(l[1])).join('<br>'))]) || '<small class="lv">No links.</small>'}` : ''}
     ${cons.length ? `<h4>Contracts</h4>${dl2(cons.map(c => kv(esc(c.number || 'Contract'), esc(c.name || '') + (c.vendor ? ' · ' + esc(c.vendor) : ''))))}` : ''}
     ${hands.length ? `<h4>Interfaces</h4>${dl2(hands.map(x => kv(x.need ? esc(x.need) : 'Interface', esc(x.name || ''))))}` : ''}
-    ${n.note ? `<h4>Notes</h4><div style="white-space:pre-wrap">${esc(n.note)}</div>` : ''}</div>`;
+    ${ed ? `<h4>Notes</h4>${detArea('note', n.note, 'Notes')}` : n.note ? `<h4>Notes</h4><div style="white-space:pre-wrap">${esc(n.note)}</div>` : ''}</div>`;
 }
 // The Details bar shows a row as the pane it was clicked in draws it: with that pane's what-if set on, its dates, and the base ones where they differ
 function actDetail(id, pane, col, unit) { // col: the Compare column that was clicked; unit: the unit's row that was
@@ -2643,19 +2685,51 @@ function actDetail(id, pane, col, unit) { // col: the Compare column that was cl
   const removed = on && !P.acts.includes(a), d = (removed ? null : (on ? set.sc : sc).dates[inst]) || {}, was = (on && sc.dates[inst]) || {};
   const sy = S.systems.find(x => x.id === a.systemId), pa = P.acts.find(x => x.id === a.p);
   const differs = k => on && own && String(was[k] ?? '') !== String(d[k] ?? ''), rpt = repeated(P).has(a.id), leaf = !P.acts.some(x => x.p === a.id);
-  return `<div class="gh"><span>${esc(a.name)}</span><span>${own ? '<button data-act="detedit">Edit</button>' : ''} <button data-act="detclose" title="Close" aria-label="Close the details">×</button></span></div><div class="dbody">
-    <h4>${a.kind === 'ms' ? 'Milestone' : 'Schedule bar'}</h4>${dl2([kv('Part of', pa && esc(pa.name)), kv('Unit', inst !== id && esc(unitName(P, unit))), kv('System', sy && esc(sy.name)), kv('What-if', removed ? 'Removed by the set' : on && !own ? 'Added by the set' : ''), kv('Start', d.start && esc(d.start)), kv('Finish', d.finish && esc(d.finish)), kv('Duration', !d.ms && (d.dur || a.dur) ? esc(d.dur || a.dur) + ' working days' : ''),
+  const ed = !detRO() && !!own && !on && !col && inst === id; // a what-if, a Compare column or one unit's row is only looked at
+  let fields;
+  if (ed) {
+    const I = info(P.acts), below = new Set(planUnder(P, a.id)), tied = P.ties.some(t => t.to === a.id), kids = !leaf, ms = a.kind === 'ms';
+    const date = (k, l, type, extra = '') => { const calc = !a[k] && !!d[k], lock = cellLocked(a, k, kids, tied, rpt);
+      return kv(l, detInput(k, a[k] || d[k], l, type, `${extra}${calc ? ' class="calc"' : ''}${lock ? ` disabled title="${kids ? 'Comes from the rows under this one' : tied ? 'Set by its ties' : 'Repeats per unit: typed on the card'}"` : ''}`)); };
+    fields = [kv('Name', detInput('name', a.name, 'Name')),
+      kv('Under', detSelect('p', a.p || '', 'Under', [['', '(top level)'], ...dfs(I).filter(x => x.id !== a.id && !below.has(x.id) && x.kind !== 'ms').map(x => [x.id, `${I.code[x.id]} ${esc(actName(x))}`])])),
+      kv('Level', detSelect('level', String(a.level || ''), 'Level', [['', 'By position'], ['1', 'Level 1'], ['2', 'Level 2']])), kv('Type', detSelect('kind', ms ? 'ms' : 'bar', 'Type', [['bar', 'Bar'], ['ms', 'Milestone']])),
+      kv('System', sy && ro(ed, esc(sy.name))), date('start', ms ? 'Date' : 'Start', 'date'), ...(ms ? [] : [date('finish', 'Finish', 'date'), date('dur', 'Duration (days)', 'number', 'min="1" step="1"')])];
+  } else fields = [kv('Part of', pa && esc(pa.name)), kv('Unit', inst !== id && esc(unitName(P, unit))), kv('System', sy && esc(sy.name)), kv('What-if', removed ? 'Removed by the set' : on && !own ? 'Added by the set' : ''), kv('Start', d.start && esc(d.start)), kv('Finish', d.finish && esc(d.finish)), kv('Duration', !d.ms && (d.dur || a.dur) ? esc(d.dur || a.dur) + ' working days' : '')];
+  return `${detHead(a.name, !!own)}<div class="dbody">
+    <h4>${a.kind === 'ms' ? 'Milestone' : 'Schedule bar'}</h4>${dl2([...fields,
       kv('Repeats', rpt ? `${unitCount(P)} units, ${a.repeat ? esc(ruleText(a.repeat)) : 'with its group'}` : ''), kv('Days per unit', rpt && leaf && a.kind !== 'ms' && a.dur ? esc(a.dur) : ''),
-      kv('Base start', differs('start') ? esc(was.start || 'none') : ''), kv('Base finish', differs('finish') ? esc(was.finish || 'none') : ''), kv('Base duration', !was.ms && differs('dur') ? esc(was.dur ?? 'none') + ' working days' : ''), kv('Typed start', a.start && esc(a.start)), kv('Typed finish', a.finish && esc(a.finish)),
+      kv('Base start', differs('start') ? esc(was.start || 'none') : ''), kv('Base finish', differs('finish') ? esc(was.finish || 'none') : ''), kv('Base duration', !was.ms && differs('dur') ? esc(was.dur ?? 'none') + ' working days' : ''), kv('Typed start', ed ? '' : a.start && esc(a.start)), kv('Typed finish', ed ? '' : a.finish && esc(a.finish)),
       kv('Ahead of it', P.ties.filter(t => t.to === a.id).map(t => esc(P.acts.find(x => x.id === t.from)?.name || '') + ` (${t.type}${t.lag ? ' ' + (t.lag > 0 ? '+' : '') + t.lag : ''})`).join('<br>')), kv('After it', P.ties.filter(t => t.from === a.id).map(t => esc(P.acts.find(x => x.id === t.to)?.name || '')).join('<br>'))])}</div>`;
 }
 function oppDetail(o) {
-  const risk = o.kind === 'risk';
-  return `<div class="gh"><span>${esc(o.name)}</span><span><button data-act="detedit">Edit</button> <button data-act="detclose" title="Close" aria-label="Close the details">×</button></span></div><div class="dbody">
-    <h4>${risk ? 'Risk' : 'Opportunity'}</h4>${dl2([kv('Status', esc(o.status)), kv('Owner', o.owner && esc(o.owner)), kv(risk ? 'Likelihood' : 'Cost', risk ? (o.likelihoodPct != null && o.likelihoodPct !== '' ? o.likelihoodPct + '%' : '') : mny(o.cost)), risk ? kv('Cost if realized', o.costLow || o.costHigh ? mny(o.costLow) + ' to ' + mny(o.costHigh) : '') : kv('Cost note', o.costNote && esc(o.costNote)),
-      kv(risk ? 'Expected by' : 'Decide by', o.decideBy && esc(o.decideBy)), kv('Decided on', o.decidedOn && esc(o.decidedOn)), kv('Scope', o.scope && esc(o.scope)), kv('Schedule changes', (o.changes || []).length || ''), kv(risk ? 'Actions' : 'Risks', ((risk ? o.actions : o.risks) || []).length || '')])}
-    ${o.desc ? `<h4>Description</h4><div style="white-space:pre-wrap">${esc(o.desc)}</div>` : ''}</div>`;
+  const risk = o.kind === 'risk', ed = !detRO() && !isClosed(o) && !o.archivedRev; // a decided card is changed in the pop-up
+  const count = [kv('Schedule changes', ro(ed, (o.changes || []).length || '')), kv(risk ? 'Actions' : 'Risks', ro(ed, ((risk ? o.actions : o.risks) || []).length || ''))];
+  let fields;
+  if (ed) {
+    const num = (k, l, extra = '') => kv(l, detInput(k, o[k], l, 'number', extra)), src = o.decideSource || 'act', by = risk ? 'Expected by' : 'Decide by';
+    const when = src === 'date' ? o.decideBy : decideInfo({ ...emptyPlan(), ...plan() }, o, planSchedule(plan()), localDay()).date;
+    fields = [kv('Name', detInput('name', o.name, 'Name')), kv('Status', detSelect('status', o.status, 'Status', (risk ? RISK_STATUSES : OPP_STATUSES).map(x => [x, x]))), kv('Owner', detInput('owner', o.owner, 'Owner')),
+      ...(risk ? [num('likelihoodPct', 'Likelihood %', 'min="0" max="100"'), num('costLow', 'Cost if realized, $ low'), num('costHigh', 'Cost if realized, $ high')] : [num('cost', 'Cost impact, $')]),
+      kv('Note on the estimate', detInput('costNote', o.costNote, 'Note on the estimate')),
+      kv(by, detInput('decideBy', when, by, 'date', src === 'date' ? '' : 'disabled title="Worked out from the schedule or the file (change the source in the card)"')),
+      src === 'act' ? num('leadDays', 'Lead time (working days)', 'min="0" step="1"') : '', ...count];
+  } else fields = [kv('Status', esc(o.status)), kv('Owner', o.owner && esc(o.owner)), kv(risk ? 'Likelihood' : 'Cost', risk ? (o.likelihoodPct != null && o.likelihoodPct !== '' ? o.likelihoodPct + '%' : '') : mny(o.cost)), risk ? kv('Cost if realized', o.costLow || o.costHigh ? mny(o.costLow) + ' to ' + mny(o.costHigh) : '') : kv('Cost note', o.costNote && esc(o.costNote)),
+    kv(risk ? 'Expected by' : 'Decide by', o.decideBy && esc(o.decideBy)), kv('Decided on', o.decidedOn && esc(o.decidedOn)), kv('Scope', o.scope && esc(o.scope)), ...count];
+  const text = (k, l) => (ed ? `<h4>${l}</h4>${detArea(k, o[k], l)}` : o[k] && k === 'desc' ? `<h4>${l}</h4><div style="white-space:pre-wrap">${esc(o[k])}</div>` : '');
+  return `${detHead(o.name)}<div class="dbody">
+    <h4>${risk ? 'Risk' : 'Opportunity'}</h4>${dl2(fields)}
+    ${text('desc', 'Description')}${ed ? text('scope', 'Scope impact') : ''}</div>`;
 }
+// ponytail: detInput and friends build one control; data-v is what it showed, so leaving it unchanged saves nothing
+const detInput = (k, v, label, type = 'text', extra = '') => `<input type="${type}" data-det="${k}" data-v="${esc(v)}" value="${esc(v)}" aria-label="${label}" ${extra}>`;
+const detArea = (k, v, label) => `<textarea rows="3" data-det="${k}" data-v="${esc(v)}" aria-label="${label}">${esc(v)}</textarea>`;
+const detSelect = (k, cur, label, opts) => `<select data-det="${k}" data-v="${esc(cur)}" aria-label="${label}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+const ro = (ed, v) => (ed && v !== '' ? `<span class="ro">${v}</span>` : v); // worked out: grey among the fields
+const detHead = (name, edit = true) => `<div class="gh"><span>${esc(name)}</span><span>${edit ? '<button data-act="detedit">Edit</button> ' : ''}${detBot() ? `<button data-act="detmin" title="${detMin() ? 'Show the details' : 'Minimize'}" aria-label="${detMin() ? 'Show the details' : 'Minimize the details'}">${detMin() ? '▴' : '▾'}</button> ` : ''}<button data-act="detclose" title="Close" aria-label="Close the details">×</button></span></div>`;
+let detHTML = '', detPainting = false, painted = 0; // painted counts render()
+const detFocus = () => { const el = $('#detail'), a = document.activeElement; return a?.dataset?.det && el.contains?.(a) ? a : null; };
+const detDirty = t => t.value !== t.dataset.v || !!t.validity?.badInput;
 function renderDetail() {
   const el = $('#detail'); if (!el) return;
   let html = '';
@@ -2663,12 +2737,103 @@ function renderDetail() {
   else if (detail?.act) html = actDetail(detail.act, detail.pane, detail.col, detail.unit);
   else if (detail) { const s = S.systems.find(x => x.id === detail.sys), n = s?.nodes.find(x => x.id === detail.id); if (n) html = nodeDetail(s, n); }
   if (!html) detail = null; // what it showed is gone
-  el.classList.toggle('closed', !html);
-  if (html) { // a redraw of the same item keeps the scroll; another item starts at the top
-    const key = JSON.stringify(detail), at = el.dataset.key === key ? el.querySelector('.dbody')?.scrollTop || 0 : 0;
-    el.innerHTML = html; el.dataset.key = key; const b = el.querySelector('.dbody'); if (b) b.scrollTop = at;
-  }
+  const bot = detBot(), min = detMin();
+  $('.mid').classList.toggle('bot', bot);
+  el.classList.toggle('closed', !html); el.classList.toggle('min', min);
+  el.style.height = bot && !min && pref('pmclDetH') ? pref('pmclDetH') + 'px' : '';
+  if (!html) { detHTML = ''; return; }
+  html = html.replace('<div class="dbody">', '<div class="dbody"><div class="dcols">') + '</div>'; // the columns sit inside the scrolling body, so it scrolls down, not sideways
+  if (bot && !min) html = '<div class="dgrip" title="Drag to resize"></div>' + html;
+  const key = JSON.stringify(detail), same = el.dataset.key === key, f = same ? detFocus() : null;
+  if (f && detDirty(f)) return; // being typed in: it is drawn again when the field is left
+  if (same && html === detHTML) return;
+  // a redraw of the same item keeps the scroll and the field in use; another item starts at the top
+  const at = same ? el.querySelector('.dbody')?.scrollTop || 0 : 0, sel = f && [f.dataset.det, f.selectionStart, f.selectionEnd];
+  detPainting = true; el.innerHTML = html; detPainting = false; // removing the focused field is not leaving it
+  detHTML = html; el.dataset.key = key; const b = el.querySelector('.dbody'); if (b) b.scrollTop = at;
+  if (sel) { const x = el.querySelector(`[data-det="${sel[0]}"]`); x?.focus({ preventScroll: true }); try { x.setSelectionRange(sel[1], sel[2]); } catch {} }
 }
+// ---- saving a field of the panel: what was typed waits in detQ until the click that left it has found its target ----
+let detQ = null, pressed = false, grip = null;
+function detQueue(t) {
+  const key = $('#detail').dataset.key;
+  if (!t.dataset?.det || !key || !detDirty(t)) return false;
+  detFlush();
+  detQ = { d: JSON.parse(key), k: t.dataset.det, v: t.value.trim(), bad: !!t.validity?.badInput }; // the item the field belongs to
+  t.dataset.v = t.value;
+  return true;
+}
+// Saves what waits. The redraw comes after whatever is handling the event, unless that redraws itself.
+function detFlush() {
+  const q = detQ; if (!q) return;
+  detQ = null; detHTML = ''; // drawn again even when refused: the field goes back to what is stored
+  const done = () => { const at = painted; setTimeout(() => { if (painted === at) render(); }); };
+  const r = detSave(q);
+  if (r?.then) r.then(done); else done();
+}
+function detSave({ d, k, v, bad }) {
+  if (bad) return alert('That is not a complete date or number.');
+  if (/date|start|finish|decideBy/i.test(k) && v && !(isDate(v) && v >= '1900')) return alert(`${v} is not a real date.`);
+  if (d.act) return detSaveAct(d.act, k, v);
+  if (d.opp) return detSaveOpp(d.opp, k, v);
+  const s = S.systems.find(x => x.id === d.sys), n = s?.nodes.find(x => x.id === d.id);
+  if (!n) return;
+  if (k === 'name' && !v) return alert('Give it a name.');
+  if (k === 'dur' && v && !/^[1-9]\d*$/.test(v)) return alert('Duration is a whole number of working days, 1 or more.');
+  const r = putNode(s, n, { [k]: v });
+  if (r?.then) return r.then(okay => okay && commitData());
+  if (r) commitData();
+}
+function detSaveAct(id, k, v) {
+  const P = plan(), a = P.acts.find(x => x.id === id);
+  if (!a) return;
+  const ties = P.ties.filter(t => t.to === id);
+  let dates = { start: a.start, finish: a.finish, dur: a.dur };
+  if (ACT_DATES.includes(k)) {
+    const r = applyDateEdit(a, k, v, { kids: P.acts.some(x => x.p === id), tied: ties.length > 0, holidays: P.holidays });
+    if (r.error) return alert(r.error);
+    dates = r;
+  }
+  const r = editAct(P, { id, name: a.name, kind: a.kind, p: a.p, level: a.level, ties, ...(ACT_DATES.includes(k) ? {} : { [k]: k === 'level' ? +v : v }), ...dates }, uid);
+  if (r.error) return alert(r.error);
+  const done = finishAct(P, r, r.clears);
+  if (done.error) return alert(done.error);
+  if (done.plan) { S.plan = done.plan; commitData(); }
+}
+function detSaveOpp(id, k, v) {
+  const P = { ...emptyPlan(), ...copy(plan()) }, o = P.opps.find(x => x.id === id);
+  if (!o || isClosed(o)) return;
+  const was = o.status;
+  if (k === 'name' && !v) return alert(o.kind === 'risk' ? 'Give the risk a name.' : 'Give the opportunity a name.');
+  if (['likelihoodPct', 'cost', 'costLow', 'costHigh', 'leadDays'].includes(k)) { if (v === '') delete o[k]; else o[k] = Number(v); }
+  else if (k !== 'status') setOpt(o, k, v);
+  const r = settleOpp(P, o, was, k === 'status' ? v : was);
+  if (r.error) return alert(r.error);
+  if (r.plan) { S.plan = r.plan; commitData(); }
+}
+document.addEventListener('focusout', e => {
+  if (detPainting || e.target === document.activeElement) return; // the window lost focus, not the field
+  if (e.target.dataset?.det && detQueue(e.target) && !pressed) setTimeout(detFlush);
+});
+document.addEventListener('mousedown', e => {
+  pressed = true;
+  if (e.target.classList?.contains('dgrip')) { e.preventDefault(); grip = { y: e.clientY, h: $('#detail').offsetHeight }; }
+}, true);
+document.addEventListener('mousemove', e => { if (grip) $('#detail').style.height = (grip.now = Math.max(90, Math.round(grip.h + grip.y - e.clientY))) + 'px'; });
+const release = () => { pressed = false; if (grip?.now) setPref('pmclDetH', grip.now); grip = null; setTimeout(detFlush); };
+document.addEventListener('mouseup', release, true);
+document.addEventListener('dragend', release);
+document.addEventListener('click', e => { const f = detFocus(); if (f && !e.target.closest?.('#detail')) detQueue(f); detFlush(); }, true); // saved before the click is acted on
+document.addEventListener('change', e => { if (e.target.dataset?.det && e.target.tagName === 'SELECT') detQueue(e.target); detFlush(); }, true);
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  pressed = false; // a key means no press is under way (a native pop-up list can swallow the mouseup)
+  if (!t.dataset?.det) return detFlush();
+  const k = e.key.toLowerCase();
+  if (k === 'enter' && t.tagName === 'INPUT') { e.preventDefault(); if (detQueue(t)) detFlush(); }
+  else if (k === 'escape') { e.preventDefault(); t.value = t.dataset.v; }
+  else if ((e.metaKey || e.ctrlKey) && (k === 'z' || k === 'y') && !detDirty(t)) { e.preventDefault(); detFlush(); (k === 'y' || e.shiftKey) ? redo() : undo(); }
+});
 $('#detail')?.addEventListener('transitionend', e => { if (e.propertyName === 'width') render(); }); // the panes measure the width that is left
 
 // ---- events ----
@@ -2712,24 +2877,33 @@ card.addEventListener("close", () => {
 async function saveCard() {
   const s = S.systems.find(x => x.id === card.dataset.sys), n = s?.nodes.find(x => x.id === card.dataset.node);
   if (!n) return;
-  const np = $("#cpar").value;
-  if (np !== (n.p || "") && !ok(s.nodes, n, np)) return alert(NO); // e.g. the parent cannot be a deliverable
   const val = id => $("#" + id).value.trim();
-  const name = val("cname");
-  if (name) n.name = name;
-  n.p = np;
-  n.note = $("#cnote").value.trim();
-  const typed = Object.fromEntries((n.t === "w" ? ["cam"] : CARD_TEXT.map(([k]) => k)).map(k => [k, val("c_" + k)])); // read before any add-person dialog
-  for (const [k, v] of Object.entries(typed)) { const id = await personFor(s, v, n[k]); if (id !== null) setOpt(n, k, id); }
+  const v = { name: val("cname"), par: $("#cpar").value, note: val("cnote") };
+  for (const k of n.t === "w" ? ["cam"] : CARD_TEXT.map(([k]) => k)) v[k] = val("c_" + k); // read before any add-person dialog
   if (n.t !== "w") {
-    const locked = plannedLock(n);
-    for (const [k] of CARD_DATES) if (!(locked && /^planned/.test(k))) setOpt(n, k, val("c_" + k));
-    setOpt(n, "dur", cleanDur(val("c_dur")));
-    setOpt(n, "p6id", val("c_p6id"));
-    setOpt(n, "status", val("c_status"));
-    setOpt(n, "ms", val("cms"));
+    for (const [k] of CARD_DATES) v[k] = val("c_" + k);
+    Object.assign(v, { dur: val("c_dur"), p6id: val("c_p6id"), status: val("c_status"), ms: val("cms") });
   }
-  commit();
+  if (await putNode(s, n, v)) commit();
+}
+// Puts edited fields {name, par, note, people, dates, dur, p6id, status, ms} on a node, by the card's rules (the card and the Details panel).
+// Only the keys given change. False = refused. A promise only when a person field is among them.
+function putNode(s, n, v) {
+  if ('par' in v && v.par !== (n.p || "") && !ok(s.nodes, n, v.par)) { alert(NO); return false; } // e.g. the parent cannot be a deliverable
+  if (v.name) n.name = v.name;
+  if ('par' in v) n.p = v.par;
+  if ('note' in v) n.note = v.note;
+  const rest = () => {
+    if (n.t !== "w") {
+      const locked = plannedLock(n);
+      for (const [k] of CARD_DATES) if (k in v && !(locked && /^planned/.test(k))) setOpt(n, k, v[k]);
+      if ('dur' in v) setOpt(n, "dur", cleanDur(v.dur));
+      for (const k of ['p6id', 'status', 'ms']) if (k in v) setOpt(n, k, v[k]);
+    }
+    return true;
+  };
+  const typed = ['cam', ...CARD_TEXT.map(([k]) => k)].filter(k => k in v);
+  return typed.length ? (async () => { for (const k of typed) { const id = await personFor(s, v[k], n[k]); if (id !== null) setOpt(n, k, id); } return rest(); })() : rest();
 }
 const ask = (msg, val) => new Promise(r => { $('#dl').textContent = msg; $('#di').value = val; dlg.returnValue = ''; dlg.onclose = () => r(dlg.returnValue === 'ok' ? $('#di').value.trim() : null); dlg.showModal(); $('#di').select(); });
 // A baseline may hold tags of a milestone since deleted or given to another system: they are dropped, or the save is refused
@@ -2993,8 +3167,10 @@ document.addEventListener('click', e => { // the File menu closes after a pick o
     if (was.k) { schEdit = { ...was }; return render(); }
     render(); return openActCard(was.id);
   }
+  const opened = detOpened; detOpened = false;
+  if (e.detail === 2 && opened && e.target.closest?.('#detail')) { clearTimeout(cardWait?.t); cardWait = null; return detailClick({ dataset: { act: 'detedit' } }); }
   if (e.detail === 1 && a?.dataset.act === 'schsel' && plan().acts.some(x => x.id === rowOf(a.dataset.id)))
-    firstCell = { pane: +a.closest('[data-pane]').dataset.pane, id: a.dataset.id, k: e.target.closest('[data-cell]')?.dataset.cell };
+    firstCell = { pane: +a.closest('[data-pane]').dataset.pane, id: rowOf(a.dataset.id), k: e.target.closest('[data-cell]')?.dataset.cell };
   if (!a || /^(SELECT|INPUT)$/.test(a.tagName) || e.target.tagName === 'INPUT') return;
   if (detailClick(a)) return;
   // Double-click on an element starts a rename. The first click already re-rendered the pane (so the browser
@@ -3348,7 +3524,7 @@ async function importProject() {
     reloads++;
     synced = j; applyState(j); resetHist();
     if (JSON.stringify(S.systems) !== JSON.stringify(JSON.parse(j).systems)) save(); // the change log was re-worked from the new data: store it
-    if (!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) render(); // don't re-render under a field being typed in (milestone text too, #45)
+    if (detFocus() || !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) render(); // don't re-render under a field being typed in (milestone text too, #45)
   });
 })();
 </script>
