@@ -88,7 +88,7 @@ Automated and OS-independent already: `test-win.js` (paths, backup names, CRLF/B
 12. [ ] Schedule tab: link rows to deliverables and milestones, with one milestone list (needs its own plan)
 13. [ ] Risk cards: rate by likelihood and impact (worse of high cost and delay), in place of likelihood only
 14. [ ] Risk cards: contingency in dollars and days, shown against weighted open risk, with a shortfall flag
-15. [ ] Risk cards: finish date with 80% confidence from repeated runs, on request (builds on item 15; listed risks only)
+15. [ ] Risk cards: finish date with 80% confidence from repeated runs, on request (builds on item 14; listed risks only)
 16. [ ] Scope: Scope and Acceptance criteria fields on WBS elements and deliverables (no schema change)
 17. [ ] Scope: require a note on baseline approval, pre-filled with the changed items so reasons can be typed
 18. [ ] Scope: list elements with no deliverables, owner or acceptance criteria
