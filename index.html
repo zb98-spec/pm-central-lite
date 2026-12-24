@@ -1385,7 +1385,7 @@ function lobPages(P, sc, opts = {}) {
     return g;
   });
   const top = ly + 52, avail = (opts.height || 620) - top - 8;
-  const per = opts.screen ? N : Math.max(1, Math.min(N, Math.floor(avail / 18))), rowH = opts.screen ? Math.max(28, Math.min(90, Math.floor(avail / N))) : Math.min(34, avail / per); // screen: few units fill the height
+  const per = opts.screen ? N : Math.max(1, Math.min(N, Math.floor(avail / 18))), rowH = opts.screen ? Math.max(28, Math.floor(avail / N)) : Math.min(34, avail / per); // screen: few units fill the height
   const pages = [];
   for (let lo = 1; lo <= N; lo += per) {
     const hi = Math.min(N, lo + per - 1), bottom = top + (hi - lo + 1) * rowH, Y = n => +(bottom - (n - lo + .5) * rowH).toFixed(1);
