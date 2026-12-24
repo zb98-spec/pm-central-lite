@@ -4,104 +4,115 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 
 ## Next (by priority)
 
+### Before merging Level 2 (feature/level2-schedule)
+- [ ] Check in the dev window: unknown person name then Edit (one dialog), arrow keys on details-bar lists, drag onto unit rows, System picker and relink preview, "1 working day late", the exported PDF; then your own try-out
+- [ ] Confirm: a row named like another system's milestone stays unlinked until given that system; line of balance rows stretch with no maximum; an unconfirmed new person name is not saved on quit
+
 ### Priority 0: Windows (end goal)
-1. [ ] Windows: run the app on Windows, measure startup, save and redraw on a large system against Mac, and fix what is slower
-2. [ ] Run `npm run bench` on Mac and Windows and compare (`bench.js` is in the repo)
-3. [ ] Windows installer: `npm run dist:win` on a Windows machine or GitHub Actions; check `node:sqlite` works in that build
-4. [ ] Add the Level 1 and 2 schedule calculation to bench.js, then time it and the Schedule tab redraw on Mac and Windows
+- [ ] Run the app on Windows (Electron and the Chrome package); work through the Windows checks below and fix what is slower than the Mac
+- [ ] Run `npm run bench` on Mac and Windows and compare (the schedule timing is in `bench.js`)
+- [ ] Windows installer: `npm run dist:win` on a Windows machine or GitHub Actions; check `node:sqlite` works in that build
+- [ ] Windows package check in the workflow: stamp the version into dist-browser, hash the files, test the unzipped copy in Chrome on Windows, and block the ship until it passes on the same hash
 
-### Windows test list for v0.13.0 (run on a Windows machine, Electron app and Chrome package; tick when done)
-Automated and OS-independent already: `test-win.js` (paths, backup names, CRLF/BOM, dates in other time zones, the browser file API with fake pickers). Still to do by hand:
-- [ ] Electron: first launch shows the home screen; Open, + New project (folder `projects\<name>` appears under `%APPDATA%\pm-central-lite`), Rename, the Projects button, switching back and forth with no data crossing over.
-- [ ] Electron: an older-schema database refuses on open with a message on the home screen (migration only with `PMCL_ALLOW_MIGRATE=1`), and migrates with a backup when allowed.
-- [ ] Electron: open `samples\reactor-project.json` through File > Import JSON; check four systems, the Schedule tab, Critical path and the Details side bar.
-- [ ] Electron: system bar on every tab, Details side bar (WBS, Deliverables cards, Critical path, Flow, Schedule rows and cards), Settings tabs and click-outside save, P6 ID column, Guide folding.
-- [ ] Electron: `npm run bench` against the Mac numbers; startup, save and redraw on the reactor and a large system; `node cli.js projects` and `PMCL_PROJECT` in PowerShell.
-- [ ] Chrome package (`dist-browser`): pick a data file, save, edit the file outside and see the reload, open an older `schemaVersion` file (migrates), Export/Import JSON, dark mode and Guide state kept per browser profile.
-- [ ] Windows installer (`npm run dist:win`): `node:sqlite` works in the packaged app.
-
-### Checks to do after v0.12.0 (from the 2026-12-22 session)
-- [ ] Settings button: project start per system, status date, holidays (bad line keeps the pop-up open), dark mode inside it, Cancel changes nothing.
-- [ ] Milestones tab: Edit milestones pop-up (rename, target, description, goal, add, delete); the matrix is current after closing; the Schedule tab's Milestones view has the same button.
-- [ ] Milestones by system: each system's date and the Project row's named system match the tagging (latest finish of tagged deliverables; "met" only when all Complete).
-- [ ] WBS toolbar: Expand all / Collapse all are gone; the stepper and Focus work in the tree and the diagram.
-- [ ] Overview: the right-hand boxes' minimize buttons sit at their top left, all six meet in the middle.
-- [ ] Decide: milestone dates from tagged deliverables (built) or a milestone row per system lane on the Schedule tab.
-- [ ] Decide: more in Settings (a stored project finish, schedule logic options); today finish is worked out and working days are fixed Mon-Fri.
-- [ ] fix/critical-path-limits: in the app, check the Critical path tab's type-ahead (add, refuse a loop), the WBS parent list on the Deliverables sheet, Reports to on Resources and + link on Contracts (open each with the mouse and the keyboard).
-- [ ] Windows: Schedule tab, both PDFs, drop card, Settings, Milestones views, header never run on Windows; run `npm run bench` there.
-- [ ] ERROR_LOG #24: start the app on a copy with schema 99 and open it from the home screen; expect the readable error on the home screen and nothing opened (since projects, the error no longer quits the app).
-- [ ] Clean up: delete the old DEV_PLAN_2026-12-22*.md files if not wanted.
-
-### Asked 2026-12-22 (feature/ui-changes)
-- [ ] Decide: was #73 (deep Schedule nesting) the bug meant by "fix this first" on 2026-12-22? If not, describe the other one
-- [ ] Clean up: delete `~/Documents/PM-Central-backups/dev-before-refresh-2026-12-22-1909` when the old dev data is not wanted
-- [ ] Resources: make the organization breakdown reflect the Level 1 breakdown, so it is clear which resources can be pulled from for a task (design to settle first; see the question under Resources in the session notes)
-- [ ] Clean up the Baselines page
-- [ ] Clean up the Interfaces page; it can probably be combined with other information if packaged properly
+### Priority 1: planning
 - [ ] Review the Critical path, Schedule and Flow views; they can probably be combined into one if packaged properly
-- [ ] Schedule tab: show risks unmitigated or after mitigation (the toolbar switch was removed on 2026-12-22 so nothing in the chart depends on it; the cards still show their after-mitigation lines and the data is kept)
-- [ ] Check in the app: Focus follows a click; a Schedule card clicked once switches, double-clicked opens (also closed cards); the system bar on every tab and with two views; Flow inside Deliverables; row lines, month lines and row highlight on Critical path, Schedule and Flow
+- [ ] Milestone passing criteria, readable by the MCP (description and goal shipped in v0.6.0). Which fields, and who checks them?
+- [ ] Mini schedules inside each deliverable (its own steps and durations) that work out its planned finish date
+- [ ] What-if view: pick a milestone or deliverable, change a predecessor's duration or put items in series/parallel, and see the effect on finish and resource overlap. Lightest version: Flow view with a temporary duration override, nothing saved
+- [ ] Critical path: link types and lag (SS, FF, +/- days), and a "level of effort" flag that keeps an item off the path (ERROR_LOG #68)
+- [ ] Critical path: baseline bars under the current ones, and milestone forecast vs the last baseline's forecast (slip in days)
 
-- [ ] Projects: in the installed app, an "Upgrade this project? A backup is made first" button on the home screen for an older database (today it refuses without `PMCL_ALLOW_MIGRATE`)
+### Priority 2: reporting
+- [ ] Excel (.xlsx) export (needs a library; ask first) and a monthly snapshot (with a reminder at start when none was taken) so past reports can be reproduced. Approve one, or CSV only?
+
+### Priority 3: budget and progress
+- [ ] Budget per deliverable with rollups by WBS element, milestone, contract or Level 2 system (also budget, commitments, changes, forecast). Open: which rollups, and how are gaps handled?
+- [ ] Rules of credit for progress (earned value = budget x credit). Open: which rules (0/50/100, milestone-based, other)?
+
+## Schedule tab and risk cards
+- [ ] Total float and critical path for FS, SS and FF ties with lag and holidays
+- [ ] Data date, actual start and finish, remaining duration, variance from the last schedule baseline
+- [ ] Health list (missing predecessor or successor, negative lag, long activities, passed finish dates)
+- [ ] Link rows to deliverables and milestones, with one milestone list, and build Level 1 and 2 bars from them (needs its own plan)
+- [ ] Import activities from P6 or Project; try the decide-by import with a real file
+- [ ] Roll schedule baselines into the project baselines (needs a mapping step)
+- [ ] Show risks unmitigated or after mitigation (the toolbar switch was removed; the data is kept)
+- [ ] Likelihood-weighted completion date from the open risk cards, before and after mitigation
+- [ ] Risk cards: rate by likelihood and impact (worse of high cost and delay), not likelihood only
+- [ ] Risk cards: contingency in dollars and days against weighted open risk, with a shortfall flag
+- [ ] Risk cards: finish date with 80% confidence from repeated runs, on request (needs contingency; listed risks only)
+- [ ] Risk cards: trigger, response type and last-reviewed date, shown in the weekly check
+- [ ] Risk cards: link risks to deliverables, with open high risks on the Overview
+
+## Guide side bar (not built)
+Layout is the full checklist; steps are fixed; autofill always previews and fills blanks only. Full plan: https://claude.ai/artifact/JAojdfjZ2rD5nEiX9Jwi1y. Imports are on hold at your request.
+- [ ] P6 (XER, XML) and MS Project (XML) schedule import with a report before saving, using `p6id` as the key; decide whether a repeated ID is refused (on hold)
+- [ ] CSV and Excel import of deliverables, with a preview (`read-excel-file` approved; check its security record first) (on hold)
+- [ ] Suggest systems, WBS and milestones from schedule rows; you confirm
+- [ ] Templates: copy a system (new ids, no baselines) and start a new project from a template
+- [ ] Autofill rules and quick forms
+- [ ] Major changes: preview, then apply
+- [ ] Draft messages and period-to-period status history
+
+## Other
+- [ ] Projects: an "Upgrade this project? A backup is made first" button on the home screen for an older database
+- [ ] Projects: delete or archive from the home screen (needs a confirm; nothing deletes data today)
+- [ ] Projects: the MCP server picks a project (today the main project only)
 - [ ] Projects: the browser version remembers recent data files and offers them on a start screen
-- [ ] Projects: automated test for the open, new and switch code in `main.js`
+- [ ] Test: the open, new and switch code in `main.js`
 - [ ] Test: the Schedule nesting limit of 12 (`validate`, edit, move, paste; a parent loop still reports as a cycle) (ERROR_LOG #73)
-- [ ] Projects: a template for new projects (a new project starts empty for now)
-- [ ] Projects: delete or archive a project from the home screen (needs a confirm; nothing deletes data today)
-- [ ] Projects: the MCP server picks a project (today it uses the main project)
-- [ ] Check in the app: after v0.13.0: the home screen shows "Main project" with your data, the Details bar starts at the top for a new item and keeps its place on a redraw, Open, + New project, Rename, the Projects button, a new project's own backups; open the Reactor sample (samples/reactor-project.json, File > Import JSON) 
-- [ ] P6 ID: use `p6id` as the key when the P6 schedule import is built (Guide step 3); decide whether a repeat should be refused
-- [ ] Check in the app: Settings tabs, click outside saves, Cancel discards (dark mode too); P6 ID column and card field; Guide Daily/Weekly/Monthly sections fold (Minimize all, Show all)
+- [ ] Test: the move/reparent refusals in `index.html` (only the basic move is covered)
+- [ ] MCP: milestone criteria tool and "not updated" query (what must they report?), try with a real MCP client, and decide: keep MCP, `cli.js`, or both? Live data stays refused unless `PMCL_MCP_ALLOW_LIVE=1`. Adding the MCP SDK needs approval
+- [ ] Performance: save path is the measured limiter (about 0.21 s for a one-node save at 5,344 nodes with 2 baselines, 0.72 s with 24; `npm run bench -- 24`); then time `render()` at 5,000 items; undo keeps 100 full-state strings
+- [ ] Clean up the Baselines page
+- [ ] Clean up the Interfaces page; it can probably be combined with other information
+- [ ] Resources: organization breakdown reflects the Level 1 breakdown, so it is clear which resources a task can pull from (design first)
+- [ ] Hide columns in the deliverable table. Open: per pane or whole app, and which columns?
+- [ ] Diagram zoom: buttons, mouse wheel or both; what range?
+- [ ] Multiple reviewers per deliverable (each must differ from preparer and approver)
+- [ ] Scope and Acceptance criteria fields on WBS elements and deliverables
+- [ ] Require a note on baseline approval, pre-filled with the changed items
+- [ ] A reason, impact and approver on each change (extends the report's reasons)
 
-### Priority 1: baseline change tracking
-1. [ ] Performance: store baselines as changes from the previous baseline, not full copies. Schema change (ERROR_LOG #59): approve?
+## Decisions for you
+- [ ] Milestone dates from tagged deliverables (built), or a milestone row per system lane on the Schedule tab?
+- [ ] More in Settings (stored project finish, schedule logic options)? Today finish is worked out and working days are Mon-Fri
+- [ ] Was #73 (deep Schedule nesting) the bug meant by "fix this first" on 2026-12-22? If not, describe the other one
+- [ ] Backup retention: newest 10 automatic and 30 other copies (`backup.js`); a different number?
+- [ ] Risk limits: Low under $50k and 5 working days, High over $250k or 20 days are placeholders; is 80% the confidence level?
+- [ ] Schedule rules the tab was built on; change any that are wrong:
+  - An activity with a predecessor takes a duration only, no typed dates
+  - Activities are typed by hand; P6 and Project files supply decide-by dates only (.mpp saved as XML first)
+  - Opportunity cost is one one-time amount, separate from the dollar range on each risk
+  - Set A and Set B are saved with the schedule; you pick which go in the PDF
+  - A major milestone is any Level 1 milestone; duration runs from the previous one, change is against the previous baseline
+  - Declined cards move to History with approved ones when a baseline is rolled
+  - Compare shows the what-if against the working schedule, with a switch to the official baseline
 
-### Priority 2: planning
-1. [ ] Data model: one migration for budget per deliverable and the calendar setting (dependencies shipped in v0.10.0 as `cp` links). Approve, and list the fields?
-2. [ ] Planning still open: Gantt view for the Critical path tab, and the Level 1 and 2 schedule against milestones (calendar, holidays, ties and the Schedule tab shipped in v0.12.0). Which first?
-3. [ ] Milestone passing criteria, readable by the MCP (description and goal shipped in v0.6.0). Which fields, and who checks them?
-4. [ ] Mini schedules inside each deliverable (its own steps and durations) that work out the deliverable's planned finish date (asked 2026-12-19)
-5. [ ] What-if view: pick a milestone or deliverable, change a predecessor's duration or put items in series/parallel, and see the effect on its finish and on resource overlap. Lightest version: the Flow view with a temporary duration override, nothing saved (asked 2026-12-19, reviewer feedback #4)
+## Hand checks (built; tick when tried)
+On 2026-12-23 the rest of the list was run on the feature/sprint-cleanup dev build, driven by script on a copy of the Reactor sample. Still to try by hand on the Mac:
+- [ ] Dropdowns opened by mouse show their full list: Deliverables WBS parent, Resources Reports to, Contracts + link (the filling was checked, not the popup); add a predecessor on Critical path
+- [ ] PDFs and files through the real save and open dialogs: schedule PDF, status report PDF, Save PNG, CSV, File > Import JSON
+- [ ] Settings: project start per system
+- [ ] Milestones by system: dates match the tagging ("met" only when all Complete)
+- [ ] Schedule: closed cards; Guide checklist ticks
+- [ ] Installed app, after the next ship: your own data opens, Restore a backup lists your backups
 
-### Priority 3: reporting
-1. [ ] Reporting: Excel (.xlsx) export (needs a library; ask first) and a monthly snapshot so past reports can be reproduced. Approve one, or CSV only? (PDF status report and the Overview shipped.)
-
-### Priority 4: estimating
-1. [ ] Budget per deliverable with rollups by WBS element and milestone. Open: what is rolled up, and how are gaps handled?
-
-### Priority 5: progress
-1. [ ] Rules of credit for progress (earned value = budget x credit). Open: which rules (0/50/100, milestone-based, other)?
-
-### Other
-1. [ ] MCP: tool layer and stdio server shipped in v0.9.0 (550b2fe). Still open: milestone criteria tool and the "not updated" query (what must they report?), trying it with a real MCP client (only tested over pipes), and whether to keep MCP, `cli.js`, or both (a `cli.js add ...` command is the alternative). Live data stays refused unless `PMCL_MCP_ALLOW_LIVE=1`. Adding the MCP SDK needs approval
-2. [ ] Allow hiding columns in the deliverable table (an attempt on feature/hide-columns stopped before changing anything; not built). Open: per pane or whole app, and which columns?
-3. [ ] Performance: save path is the measured limiter (182 ms for a one-node save at 5,344 nodes: about five full-state passes; cache the stored text in main, diff against it). Then time `render()` at 5,000 items before windowing or row redraw; undo keeps 100 full-state strings
-4. [ ] Diagram zoom: buttons, mouse wheel or both; what range?
-5. [ ] Multiple reviewers per deliverable (reviewer becomes a list of person ids; each must still differ from preparer and approver)
-6. [ ] Project planning guide: walks through what a new system needs before its first baseline (details to be worked out with the user when built)
-7. [ ] Backup retention: automatic copies keep the newest 10 and other copies the newest 30 (`backup.js`); decide if a different N is wanted
-8. [ ] Schedule tab: likelihood-weighted completion date from the open risk cards (before and after mitigation)
-9. [ ] Schedule tab: total float and critical path for FS, SS and FF ties with lag and holidays
-10. [ ] Schedule tab: health list (missing predecessor or successor, negative lag, long activities, passed finish dates)
-11. [ ] Schedule tab: data date, actual start and finish, remaining duration, variance from the last schedule baseline
-12. [ ] Schedule tab: link rows to deliverables and milestones, with one milestone list (needs its own plan)
-13. [ ] Risk cards: rate by likelihood and impact (worse of high cost and delay), in place of likelihood only
-14. [ ] Risk cards: contingency in dollars and days, shown against weighted open risk, with a shortfall flag
-15. [ ] Risk cards: finish date with 80% confidence from repeated runs, on request (builds on item 14; listed risks only)
-16. [ ] Scope: Scope and Acceptance criteria fields on WBS elements and deliverables (no schema change)
-17. [ ] Scope: require a note on baseline approval, pre-filled with the changed items so reasons can be typed
-18. [ ] Scope: list elements with no deliverables, owner or acceptance criteria
-19. [ ] Risk cards: trigger, response type and last-reviewed date, shown in the weekly check
-20. [ ] Changes: a reason, impact and approver on each change (extends the report's reasons)
-21. [ ] Schedule: run it in the Electron app on Mac and Windows, and try the decide-by import with a real P6 or Project file
-22. [ ] Schedule dev plan: check the assumptions under Questions to confirm
-23. [ ] Risk limits: Low under $50k and 5 working days, High over $250k or 20 days are placeholders; is 80% the confidence level?
-24. [ ] Budget: track cost by contract, by Level 2 system, or both (also covers budget, commitments, changes, forecast)
-25. [ ] Guide steps 3-7 not built: schedule imports (P6 and Project), system suggestions, templates, CSV/Excel import and autofill (DEV_PLAN_2026-12-22_guide.md)
-
+On Windows:
+- [ ] Everything above, plus the drop card, the header, search, Duplicate and Restore a backup
+- [ ] First launch shows the home screen; `projects\<name>` appears under `%APPDATA%\pm-central-lite`; switching projects, no data crosses over
+- [ ] An older-schema database is refused with a message, and migrates with a backup under `PMCL_ALLOW_MIGRATE=1`
+- [ ] `node cli.js projects` and `PMCL_PROJECT` in PowerShell
+- [ ] Chrome package: pick a data file, save, see an outside edit reload, open an older `schemaVersion` file, Export/Import JSON, dark mode and Guide state per browser profile
 
 ## Done
+- [x] Level 2 schedule: tab renamed, autofill and row-list editing, multi-select with copy/paste and linking (Ctrl+F2, Cmd+L), project and system milestones with the official forecast, repeat per unit, rolled-up, by-unit and line of balance views, unit PDF (feature/level2-schedule, not shipped; DEV_PLAN_LEVEL2.md)
+- [x] Details bar along the bottom or on the right, editable or read only, set in Settings > System (feature/level2-schedule, not shipped)
+- [x] Baselines stored as differences, schema 9 (feature/sprint-cleanup, not shipped)
+- [x] Search across all systems, Duplicate (Ctrl/Cmd+D), Restore a backup inside the Electron app (feature/sprint-cleanup, not shipped)
+- [x] Ship steps back up and migrate every project; docs and backlog cleanup, old dev plans removed (feature/sprint-cleanup)
+- [x] Guide side bar: new-project checklist, daily, weekly and monthly lists, status date, status report PDF (v0.12.0, feature/guide-sidebar)
+- [x] Critical path tab Gantt chart (v0.10.0, feature/critical-path)
 - [x] v0.13.1 (fix/project-guards, 2026-12-22): every project in the live folder is treated as live data; a damaged project list no longer drops projects (ERROR_LOG #74, #75)
 - [x] v0.13.0 (feature/ui-changes, fix/critical-path-limits, 2026-12-22): Projects (one database each, home screen on every launch, `cli.js projects`, `PMCL_PROJECT`), Details side bar, Settings in Project and System tabs saved on close, P6 ID column, system bar on every tab, Flow inside Deliverables, gridlines and row highlight, Guide section folding, Reactor sample, browser data files upgraded on load, critical path limits and large-list speed (ERROR_LOG #65-68, #70-72)
 - [x] v0.12.0 (feature/guide-sidebar, 2026-12-22): Settings button, Milestones by system (matrix, swimlane, dot plot) with an Edit milestones pop-up, WBS level stepper and Focus, Overview minimize, Baselines filters and Revert, stacked layout with linked zoom, copy/paste and drop-into on the Schedule tab
@@ -139,41 +150,30 @@ Automated and OS-independent already: `test-win.js` (paths, backup names, CRLF/B
 31. [x] Lazymode cleanup (merged and shipped in v0.9.0), branches stacked in this order: docs/lazymode-review (1b4bdaf), feature/lazy-cleanup-1 (e541f1d: one write path, dataFolder, dlg), feature/lazy-guard-2 (58d26ea: commitGuarded, logic.why), feature/lazy-tests-3 (24b57ac: known-bugs harness removed, saveFromPage), feature/lazy-migrations-4 (6ea0a4d: schemas 1-3 and the blob refused, one DDL), feature/lazy-ui-5 (c66e68b: one column list, statuses from logic.js), feature/lazy-tests-baseline-6 (99cef7b, baseline tests).
 
 ## Future / open
-1. [ ] In-app chat panel (app calls the Claude API): needs an API key source and approval of the cost
-2. [ ] Embedded terminal pane running Claude Code inside the app window: scope, and wanted now?
-3. [ ] Windows package check in the workflow: stamp the version into dist-browser, hash the files, test the unzipped copy in Chrome on Windows (smoke list), and block the ship until it passes on the same hash
-4. [ ] Diagram: print/PDF export of the tree and diagram; fit-to-screen
-5. [ ] Per-element history; optional fields on WBS elements (card with CAM and notes is partly built)
-6. [ ] Distribution: real app icon, About/menu entries, auto-update (electron-updater), Apple Silicon and code signing (ERROR_LOG #17, won't fix for now)
-7. [ ] Move the single `index.html` into separate JS/CSS files (about 2,800 lines)
-8. [ ] Cover the move/reparent logic of `index.html` with tests (it is not in `logic.js`)
+- [ ] In-app chat panel (app calls the Claude API): needs an API key source and approval of the cost
+- [ ] Embedded terminal pane running Claude Code inside the app window: scope, and wanted now?
+- [ ] Diagram: print/PDF export of the tree and diagram; fit-to-screen
+- [ ] History on the selected item (the Baselines tab already searches item history); optional fields on WBS elements
+- [ ] Distribution: real app icon, About/menu entries, auto-update, Apple Silicon and code signing (ERROR_LOG #17, won't fix for now)
+- [ ] Split `index.html` into separate JS/CSS files (about 2,800 lines)
 
 ## Proposed (for review)
-Ideas from the Dec 2026 review, not yet approved. Sizes: S = small, M = medium.
+Not yet approved. S = small, M = medium.
 
-1. [ ] [S] Search box across all systems: find a WBS element or deliverable by name or code and jump to it
-2. [ ] [S] Duplicate the selected element or deliverable with its children and fields (Ctrl+D)
-3. [ ] [M] Multi-select for move, delete and milestone tagging
-4. [ ] [S] Status roll-up on each WBS element: count of deliverables by status
-5. [ ] [S] Owner workload: deliverables per manager, preparer and reviewer across all systems
-6. [ ] [S] Data health check panel: validation problems, dangling milestone tags, and leaf WBS elements with no deliverables
-7. [ ] [M] Restore a deleted element or deliverable from the last baseline
-8. [ ] [M] Restore a backup from inside the app: list the backups folder and restore one after a confirm
-9. [ ] [S] Monthly snapshot reminder at app start when no baseline was snapped this month
-10. [ ] [M] Import deliverables from CSV, the reverse of the CSV export, with a preview before anything is saved
-11. [ ] [S] Duplicate a whole system as a template, with new ids and no baselines
-12. [ ] [M] Cut and paste a WBS branch into another system
-13. [ ] [M] Compare two systems side by side
-14. [ ] [M] RACI view: deliverables by person and role (manager, preparer, reviewer, approver), printable
-15. [ ] [S] Export the diagram view as SVG for slides
-16. [ ] [S] Remember window size and position between launches
-17. [ ] [M] Keyboard access and ARIA roles for tree rows and diagram nodes
-18. [ ] [S] Font size setting for tables and cards, saved per user
-19. [ ] [M] Critical path: link types and lag (start-to-start, finish-to-finish, +/- days), and a "level of effort" flag that keeps an item off the path (ERROR_LOG #68)
-20. [ ] [S] Critical path: baseline bars under the current ones, and milestone forecast vs the last baseline's forecast (slip in days)
-21. [ ] [S] "No change" button on the card and on Overview "not updated" rows: stamps Last updated without editing, for the weekly status cadence
-22. [ ] [M] Weekly status view per person: their open deliverables not updated this week, with status, actual dates and notes editable in one list
-23. [ ] [S] Interfaces on the Critical path: need dates as markers on the Gantt, and a flag on interfaces whose linked deliverables are critical
-24. [ ] [M] Resource loading: deliverables in progress per person per week from the planned dates, with an over-allocation flag
-25. [ ] [M] Risk register per system: risks linked to deliverables (probability, impact, owner, due), with open high risks on the Overview
-26. [ ] [S] Update check: compare the running version with the latest GitHub release tag and say when a newer one exists
+- [ ] [M] Multi-select for move, delete and milestone tagging on the WBS (Level 2 rows have it)
+- [ ] [S] Status roll-up on each WBS element: count of deliverables by status
+- [ ] [S] Owner workload: a count per person by role across all systems
+- [ ] [M] Resource loading: deliverables in progress per person per week, with an over-allocation flag
+- [ ] [S] Data health panel: validation problems, dangling milestone tags, leaf WBS elements with no deliverables, items with no owner or acceptance criteria
+- [ ] [M] Restore a deleted element or deliverable from the last baseline
+- [ ] [M] Cut and paste a WBS branch into another system
+- [ ] [M] Compare two systems side by side
+- [ ] [M] RACI view by person and role, printable
+- [ ] [S] Export the diagram as SVG
+- [ ] [S] Remember window size and position
+- [ ] [M] Keyboard access and ARIA roles for tree rows and diagram nodes
+- [ ] [S] Font size setting for tables and cards
+- [ ] [S] "No change" button that stamps Last updated, for the weekly status cadence
+- [ ] [M] Weekly status view per person: their open deliverables not updated this week, editable in one list
+- [ ] [S] Interface need dates as markers on the Critical path Gantt, with a flag on those with critical deliverables
+- [ ] [S] Update check against the latest GitHub release tag

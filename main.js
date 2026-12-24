@@ -60,8 +60,14 @@ app.whenReady().then(() => {
   ipcMain.handle('load', () => last = store.storedText(need()));
   // check and write in one transaction, so a cli.js set cannot land between them (#55); store.saveFromPage holds the rule
   // a backup every 20 accepted saves, besides the daily one (backup.js keeps these apart)
-  ipcMain.handle('save', (_, { json, base }) => { const r = store.saveFromPage(need(), json, base); last = r.json; if (r.ok && ++saves % 20 === 0) backup(file, 'save'); return r; });
-  app.on('before-quit', closeProject);
+  ipcMain.handle('save', (_, { json, base }) => { const r = store.saveFromPage(need(), json, base); last = r.json; if (r.ok) { ownFrom = base; own = r.json; } if (r.ok && ++saves % 20 === 0) backup(file, 'save'); return r; });
+  // the page's last save as its window closes (a field still being edited). base may be the one behind the save that just went through
+  let ownFrom = null, own = null;
+  ipcMain.on('saveNow', (e, { json, base }) => {
+    try { const r = store.saveFromPage(need(), json, base === ownFrom ? own : base); last = r.json; e.returnValue = r.ok; }
+    catch (err) { console.error('last save failed:', err && err.message); e.returnValue = false; }
+  });
+  app.on('will-quit', closeProject); // after the windows have unloaded (before-quit comes first, and saveNow needs the database)
   ipcMain.handle('exportCsv', async (_, { name, text }) => { // save dialog, then write the file (no page downloads needed)
     const r = await dialog.showSaveDialog({ defaultPath: name, filters: [{ name: path.extname(name).slice(1).toUpperCase(), extensions: [path.extname(name).slice(1)] }] });
     if (r.canceled || !r.filePath) return false;
@@ -88,6 +94,8 @@ app.whenReady().then(() => {
     } finally { view.destroy(); fs.rmSync(tmp, { force: true }); }
     return true;
   });
+  ipcMain.handle('backups:list', () => { need(); return store.listBackups(file); });
+  ipcMain.handle('backups:restore', wrap(name => { store.restoreBackup(need(), file, name); last = store.storedText(db); return {}; })); // the page reloads itself
   ipcMain.handle('backupNow', () => { need(); backup(file, 'import'); }); // the db copy goes in backups/ beside it, before an import replaces the data
   win = new BrowserWindow({ width: 1400, height: 900, title: 'PM-Central Lite', webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   win.removeMenu?.();

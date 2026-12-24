@@ -29,6 +29,18 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert.equal(p.ev("msName('zzz')"), '(deleted milestone)');
   });
 
+  await run('duplicate selects the copy; search opens the item on the WBS tab, in any system', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.panes[0].sel = 'w2'; duplicate(S.panes[0])");
+    const s = p.state();
+    assert.equal(s.systems[0].nodes.find(n => n.id === s.panes[0].sel).name, 'Sub B copy');
+    assert.equal(s.systems[0].nodes.length, 8, 'the element and its deliverable');
+    p.ev("S.tab = 'ov'; S.panes[0].collapsed = { w1: 1, w2: 1 }; S.panes[0].hideD = true");
+    assert.equal(p.ev("findItem('nothing like it')"), false);
+    assert.equal(p.ev("findItem(searchItems(S.systems).find(x => x.id === 'd1').label)"), true);
+    assert.equal(p.ev("S.tab + ' ' + S.panes[0].sel + ' ' + JSON.stringify(S.panes[0].collapsed) + S.panes[0].hideD"), 'wbs d1 {}false');
+  });
+
   // ---- Summary panel ----
   const sumHTML = (p, sel) => p.ev(`summaryHTML(${JSON.stringify({ sys: 's1', view: 'tree', collapsed: {}, sel, msf: '' })}, S.systems[0], info(S.systems[0].nodes))`);
   await run('summary panel: a WBS element counts its deliverables and groups them by milestone', async () => {
@@ -49,8 +61,8 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
   await run('milestones tab: tagged counts and the description/goal fields', async () => {
     const p = await loadPage({ loaded: sample() });
     const h = p.ev('msEditHTML()');
-    assert(/<td>1<td><button data-act="delms" data-id="m1">/.test(h), 'Design freeze has one tagged deliverable');
-    assert(/<td>1<td><button data-act="delms" data-id="m2">/.test(h), 'Build has one');
+    assert(/<td>1<td><button type="button" data-act="delms" data-id="m1">/.test(h), 'Design freeze has one tagged deliverable');
+    assert(/<td>1<td><button type="button" data-act="delms" data-id="m2">/.test(h), 'Build has one');
     assert(h.includes('Design locked') && h.includes('No open design changes'), 'description and goal shown');
   });
 
@@ -889,6 +901,57 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     const chip = { dataset: { act: 'opptog', v: 'a', id: 'o1' }, tagName: 'BUTTON', closest(s) { return s === '[data-pane]' ? { dataset: { pane: '0' } } : s === '[data-act]' ? this : null; } };
     click(chip, 1); assert.deepEqual(on(), ['o1'], 'a Compare chip switches at once');
   });
+  await run('Level 2: the third of start, finish and duration shows in grey, rows are edited in place, the Details bar follows a what-if', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'b', p:'', name:'Steel', kind:'bar', dur:'10'}], ties: [{id:'t', from:'a', to:'b', type:'FS', lag:0}], opps: [{id:'o', name:'Fast', status:'Idea', changes:[{op:'dur', act:'a', dur:'5'}], risks:[]}] }; commit()`);
+    const html = () => p.ev('schHTML(S.panes[0])'), act = id => p.state().plan.acts.find(x => x.id === id);
+    assert(html().includes('<span data-cell="finish" class="calc" >Jan 15, 27</span>'), 'worked out: grey, and open to editing');
+    assert(html().includes('<span data-cell="start" class="" >Jan 4, 27</span>'), 'typed: black');
+    assert(html().includes('<span  class="calc" >Jan 18, 27</span>'), 'tied: read-only');
+    assert(p.els['#main'].innerHTML.includes('>Level 2<') || p.ev("GUIDE_TABS.sch") === 'Level 2');
+    const type = (k, v, key = 'Enter', id = 'a') => { p.ev(`schEdit = { pane: 0, id: '${id}', k: '${k}' }`); html();
+      const t = { value: v, classList: { contains: c => c === 'sed' }, closest: () => null, tagName: 'INPUT' };
+      p.fire('input', { target: t }); p.fire('keydown', { target: t, key, preventDefault() {} }); };
+    type('dur', '4', 'Escape'); assert.equal(act('a').dur, '10', 'Escape cancels');
+    type('finish', '2027-01-08'); assert.deepEqual([act('a').start, act('a').finish, act('a').dur], ['2027-01-04', '2027-01-08', undefined]);
+    p.ev('undo()'); assert.equal(act('a').dur, '10', 'undo works');
+    type('finish', '2027-01-15'); assert.equal(act('a').dur, '10', 'Enter on an unchanged worked-out value types nothing');
+    type('finish', '2027-01-01'); assert.match(p.host.alerts.at(-1), /No working days/); assert.equal(act('a').finish, undefined, 'refused: nothing changes');
+    type('name', ''); assert.match(p.host.alerts.at(-1), /name/); assert.equal(act('a').name, 'Found');
+    type('name', 'Footings', 'Tab'); assert.equal(act('a').name, 'Footings'); assert.equal(p.ev('schEdit.k'), 'dur', 'Tab goes to the next editable cell');
+    assert(html().includes('class="sed" data-sed="dur"'));
+    p.ev('schEdit = null'); type('finish', '', 'Tab'); assert.equal(p.ev("schEdit.id + ' ' + schEdit.k"), 'b name', 'and on to the next row');
+    p.ev('schEdit = null'); type('name', 'Steelwork', 'Tab', 'b'); assert.equal(p.ev('schEdit.k'), 'dur', 'a tied row: duration only');
+    p.ev('schEdit = null');
+    // double-click: on an editable cell it edits, elsewhere it opens the card
+    p.ev('var __acts = []; openActCard = id => __acts.push(id)');
+    const a = { dataset: { act: 'schsel', id: 'a' }, tagName: 'DIV', closest(s) { return s === '[data-pane]' ? { dataset: { pane: '0' } } : s === '[data-act]' ? this : null; } };
+    p.fire('click', { target: { tagName: 'SPAN', closest: s => (s === '[data-act]' ? a : s === '[data-cell]' ? { dataset: { cell: 'start' } } : null) }, detail: 2 });
+    assert.equal(p.ev('schEdit.k'), 'start'); assert.deepEqual(p.ev('__acts.slice()'), []);
+    p.ev('schEdit = null'); p.fire('click', { target: a, detail: 2 }); assert.deepEqual(p.ev('__acts.slice()'), ['a']);
+    // what-if: no editing, and the Details bar shows the row's dates with the base ones
+    p.ev("S.plan.sets = { a: ['o'], b: [] }; detail = { act: 'b', pane: 0 }; render()");
+    assert(!html().includes('data-cell'), 'no editing while a what-if is on');
+    const d = p.els['#detail'].innerHTML;
+    assert(d.includes('<dt>Start</dt><dd>2027-01-11</dd>') && d.includes('<dt>Base start</dt><dd>2027-01-18</dd>') && d.includes('<dt>Base finish</dt><dd>2027-01-29</dd>'), d);
+    p.ev("S.plan.sets = { a: [], b: [] }; render()"); assert(!p.els['#detail'].innerHTML.includes('<dt>Base '), p.els['#detail'].innerHTML);
+  });
+  await run('Level 2 card: grey third value is not saved as typed; a tie locks start and finish', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'p', p:'', name:'Pre', kind:'bar', start:'2027-02-01', dur:'5'}] }; commit()`);
+    const open = () => { p.ev("openActCard('a')"); for (const [k, v] of [['aname', 'Found'], ['akind', 'bar'], ['apar', ''], ['alevel', '']]) p.setVal(k, v); };
+    const box = k => p.els['#a' + k], change = (k, v) => { p.setVal('a' + k, v); p.ev(`actDateChange('${k}')`); };
+    open(); assert.equal(box('finish').value, '2027-01-15'); assert.equal(box('finish').dataset.calc, '1');
+    change('finish', '2027-01-08'); assert.equal(box('dur').value, '5'); assert.equal(box('dur').dataset.calc, '1'); assert.equal(box('finish').dataset.calc, undefined);
+    change('finish', '2027-01-01'); p.closeCard('save'); assert.match(p.host.alerts.at(-1), /No working days/);
+    assert.equal(p.state().plan.acts[0].dur, '10', 'refused: not saved');
+    change('finish', '2027-01-08'); p.closeCard('save');
+    const a = () => p.state().plan.acts[0]; assert.deepEqual([a().start, a().finish, a().dur], ['2027-01-04', '2027-01-08', undefined]);
+    open(); p.ev("actDraft.ties = [{ from: 'p', type: 'FS', lag: 0 }]; actDateChange()");
+    assert(box('start').readOnly && box('finish').readOnly && !box('dur').readOnly); assert.equal(box('start').value, '2027-02-08');
+    p.setVal('tfrom0', 'p'); p.setVal('ttype0', 'FS'); p.setVal('tlag0', '0'); p.closeCard('save');
+    assert.match(p.host.confirms.at(-1), /typed dates of “Found”/); assert.equal(a().start, undefined);
+  });
   await run('Schedule rows and bars: one click selects, a double-click opens the card', async () => {
     const p = await loadPage({ loaded: sample() });
     p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}] }; commit()`);
@@ -899,6 +962,32 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
       p.fire('click', { target: a, detail: 1 }); assert.equal(p.ev('S.panes[0].act'), 'a', act + ': selected'); assert.deepEqual(p.ev('__acts.slice()'), [], act + ': one click opens nothing');
       p.fire('click', { target: a, detail: 2 }); assert.deepEqual(p.ev('__acts.slice()'), ['a'], act + ': double-click opens the card');
     }
+  });
+  await run('Level 2: several rows are picked, linked, copied, moved and deleted', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: ['a', 'b', 'c', 'd'].map(id => ({ id, p: '', name: id.toUpperCase(), kind: 'bar', dur: '2', ...(id === 'd' ? { start: '2027-01-04' } : {}) })) }; commit()`);
+    p.ev('getSelection = () => ""');
+    const click = (id, keys = {}) => { const a = { dataset: { act: 'schsel', id }, tagName: 'DIV', closest(s) { return s === '[data-pane]' ? { dataset: { pane: '0' } } : s === '[data-act]' ? this : null; } }; p.fire('click', { target: a, detail: 1, ...keys }); };
+    const sel = () => p.ev('schSel(S.panes[0]).join("")');
+    const press = (key, keys = {}) => p.fire('keydown', { key, ...keys, preventDefault() {}, target: { tagName: 'BODY', classList: { contains: () => false }, closest: () => null } });
+    click('c'); click('a', { ctrlKey: true }); click('b', { metaKey: true }); assert.equal(sel(), 'cab', 'click order');
+    assert.match(p.ev('schHTML(S.panes[0])'), /class="ord">3<\/b><span class="code">2</);
+    click('a', { ctrlKey: true }); assert.equal(sel(), 'cb', 'toggled off');
+    click('b'); assert.equal(sel(), 'b', 'a plain click selects one');
+    click('d', { shiftKey: true }); assert.equal(sel(), 'bcd');
+    press('ArrowUp', { shiftKey: true }); assert.equal(sel(), 'bc');
+    press('ArrowDown'); assert.equal(sel(), 'd', 'arrow moves from the current row');
+    click('a', { ctrlKey: true }); press('F2', { ctrlKey: true });
+    assert.deepEqual(p.state().plan.ties.map(t => t.from + t.to), ['da']);
+    click('a'); click('d', { ctrlKey: true }); press('l', { metaKey: true });
+    assert.match(p.host.alerts.at(-1), /Nothing was linked.*loop/); assert.equal(p.state().plan.ties.length, 1);
+    click('b'); click('d', { ctrlKey: true }); p.host.confirmAnswer = false; press('F2', { ctrlKey: true });
+    assert.match(p.host.confirms.at(-1), /typed dates of “D”/); assert.equal(p.state().plan.ties.length, 1, 'said no'); p.host.confirmAnswer = true;
+    click('b'); click('c', { ctrlKey: true }); press('c', { ctrlKey: true }); press('v', { ctrlKey: true });
+    assert.equal(p.state().plan.acts.map(a => a.name).join(), 'A,B,C,B copy,C copy,D'); assert.equal(p.ev('schSel(S.panes[0]).length'), 2, 'the copies are selected');
+    press('Delete'); assert.match(p.host.confirms.at(-1), /Delete 2 rows/); assert.equal(p.state().plan.acts.length, 4);
+    click('c'); click('d', { ctrlKey: true }); p.ev("run('schin', { dataset: {}, closest: () => ({ dataset: { pane: '0' } }) })"); await null;
+    assert.equal(p.state().plan.acts.map(a => a.p).join(), ',,b,b');
   });
   await run('WBS Focus: clicking another item moves the focus to it', async () => {
     const p = await loadPage({ loaded: sample() });
@@ -957,7 +1046,7 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
   await run('Schedule chart: the selected row is shaded across the chart and the grid is drawn darker', async () => {
     const p = await loadPage({ loaded: sample() });
     p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), acts: [{id:'a', p:'', name:'Found', kind:'bar', start:'2027-01-04', dur:'10'}, {id:'b', p:'', name:'Steel', kind:'bar', start:'2027-02-04', dur:'10'}] }; S.panes[0].act = 'b'; commit()`);
-    const h = p.ev('schHTML(S.panes[0])'); assert(h.includes('<rect x="0" y="26" width=') && h.includes('fill="#dbe7ff"'), 'row b is shaded in the chart'); assert(h.includes('stroke="#d3d8e1"') && h.includes('stroke="#dfe3ea"'), 'row and month lines');
+    const h = p.ev('schHTML(S.panes[0])'); assert(h.includes('<rect class="selr" x="0" y="26" width=') && h.includes('fill="#dbe7ff"'), 'row b is shaded in the chart'); assert(h.includes('stroke="#d3d8e1"') && h.includes('stroke="#dfe3ea"'), 'row and month lines');
   });
   await run('projects: the home screen shows on launch and nothing loads until a project is opened; an error stays on the home screen; a project already open skips it', async () => {
     const calls = [], list = { ok: true, current: null, projects: [{ id: 'main', name: 'Main project', file: '/d/pmcl.db', exists: true, systems: 1, items: 6, lastOpened: '2026-12-20T10:00:00Z' }, { id: 'new-one', name: 'New one', file: '/d/projects/new-one/pmcl.db', exists: false }] };
@@ -1217,6 +1306,288 @@ const A = (id, extra = '') => `({dataset:{id:${JSON.stringify(id)}${extra}}, clo
     assert(panel.includes('days old') && panel.includes('Summary for the report') && panel.includes('Changes since baseline'));
     for (const h of ['status date Jan 6', 'On track &lt;ok&gt;', 'Decisions needed', 'Behind the status date', 'with reasons', 'Critical path']) assert(html.includes(h), h);
     assert(!html.includes('undefined') && !html.includes('NaN'));
+  });
+
+  // ---- Project and system milestones, and Level 2 rows ----
+  const change = (p, dataset, value, checked) => { p.fire('change', { target: { dataset, value, checked, tagName: 'INPUT', closest: () => null, classList: { contains: () => false } } }); };
+  const twoSys = async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.systems.push({ id: 's2', name: 'Other', nodes: [{ id: 'd9', p: '', t: 'd', name: 'X', ms: 'm1' }], baselines: [] }); resetHist()");
+    return p;
+  };
+  await run('system milestone: asks before removing tags; pickers offer only project and own milestones', async () => {
+    const p = await twoSys();
+    p.host.confirmAnswer = false;
+    change(p, { msScope: 'm1' }, 's1');
+    assert.equal(p.state().milestones[0].systemId, undefined, 'cancel changes nothing');
+    assert(p.host.confirms[0].includes('1 deliverable'));
+    p.host.confirmAnswer = true;
+    change(p, { msScope: 'm1' }, 's1');
+    assert.equal(p.state().milestones[0].systemId, 's1');
+    assert.equal(p.ev("S.systems[1].nodes[0].ms"), undefined);
+    assert(!p.ev("tagBox({ sys: 's2', sel: 'd9' })").includes('Design freeze'));
+    assert(p.ev("tagBox({ sys: 's1', sel: 'd1' })").includes('Design freeze'));
+    change(p, { msRoll: 'm1' }, 'm2');
+    assert.equal(p.state().milestones[0].rollsInto, 'm2');
+    assert.equal(p.ev('validate(S).join()'), '');
+    await p.ev(`run('delsys', {dataset:{}, closest:()=>({dataset:{pane:'0'}})})`);
+    assert.equal(p.state().systems.length, 1);
+    assert.equal(p.state().milestones[0].systemId, undefined, 'released to the project');
+    assert.equal(p.ev('validate(S).join()'), '');
+  });
+  await run('Level 2 rows: preview before linking; new and renamed rows stay in step; a deleted milestone stays deleted', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.plan = { ...emptyPlan(), acts: [{ id: 'r1', p: '', name: 'design freeze', kind: 'ms', start: '2027-02-01' }, { id: 'r2', p: '', name: 'Fuel load', kind: 'ms' }] }; resetHist()");
+    assert(p.ev('msByHTML(S.panes[0])').includes('Link 2 Level 2 milestone row(s)'));
+    p.ev('openMsLinkCard()');
+    assert(p.els['#cardbody'].innerHTML.includes('Fuel load') && p.state().plan.acts[0].milestoneId === undefined, 'shown, not applied');
+    p.ev('saveMsLinks()');
+    let s = p.state();
+    assert.equal(s.plan.acts[0].milestoneId, 'm1'); assert.equal(s.milestones.at(-1).name, 'Fuel load');
+    change(p, { msName: 'm1' }, 'Design locked');
+    assert.equal(p.state().plan.acts[0].name, 'Design locked');
+    p.ev("S.plan.acts[0].name = 'Freeze'; commit()");
+    assert.equal(p.state().milestones[0].name, 'Freeze');
+    p.ev("S.plan.acts.push({ id: 'r3', p: '', name: 'Turnover', kind: 'ms' }); commit()");
+    s = p.state();
+    assert.equal(s.milestones.at(-1).id, s.plan.acts[2].milestoneId);
+    const n = s.milestones.length;
+    await p.ev(`run('delms', ${A('m1')})`);
+    p.ev("S.plan.acts[0].start = '2027-02-02'; commit()");
+    assert.equal(p.state().milestones.length, n - 1, 'not re-created');
+    assert.equal(p.state().plan.acts[0].milestoneId, undefined);
+  });
+  await run('per unit milestone: unit targets, fill, repeating row with a diamond, forecast per unit', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.milestones[0].target = '2027-03-01'; S.plan = { ...emptyPlan(), units: { count: 3 }, acts: [{ id: 'r1', p: '', name: 'Design freeze', kind: 'ms', start: '2027-02-01', milestoneId: 'm1' }] }; resetHist()");
+    change(p, { msPer: 'm1' }, '', true);
+    assert.deepEqual(p.state().plan.acts[0].repeat, {});
+    assert(p.ev('msEditHTML()').includes('data-ms-unit="m1" data-n="3" value="2027-03-01"'));
+    change(p, { msUnit: 'm1', n: '1' }, '2027-02-01');
+    assert.deepEqual(p.state().milestones[0].targets, { 1: '2027-02-01', 3: '2027-03-01' });
+    await p.ev(`run('msfill', { dataset: { id: 'm1' }, closest: s => s === '[data-pane]' ? null : { querySelector: () => ({ value: '7' }) } })`);
+    assert.deepEqual(p.state().milestones[0].targets, { 1: '2027-02-01', 2: '2027-02-08', 3: '2027-02-15' });
+    assert.equal(p.ev('validate(S).join()'), '');
+    const h = p.ev('msByHTML(S.panes[0])');
+    assert(h.includes('Unit 3') && h.includes('10 working days ahead'), 'full plant against the last target');
+    assert(p.ev("ganttSVG(planRows(S.plan, {}), S.plan, planSchedule(S.plan), { t0: '2027-01-01', t1: '2027-04-01', px: 4 }).body").includes('l7 7l-7 7l-7-7z'));
+    change(p, { msPer: 'm1' }, '', false);
+    const s = p.state();
+    assert.equal(s.plan.acts[0].repeat, undefined); assert.equal(s.milestones[0].target, '2027-02-15');
+  });
+
+  await run('units: Settings sets the count and names, warns before dropping, and Cancel on the warning saves nothing', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const settings = (count, names) => { p.ev('openSettings()'); p.setVal('setunits', count); p.setVal('setunames', names); p.setVal('hols', ''); p.setVal('setstatus', ''); p.closeCard('save'); };
+    settings('4', 'North\nSouth\n\n');
+    assert.deepEqual(p.state().plan.units, { count: 4, names: ['North', 'South'] });
+    p.ev(`S.plan = { ...S.plan, acts: [{ id: 'a', p: '', name: 'Fab', kind: 'bar', start: '2027-01-04', dur: '5', repeat: {}, unit: { 3: { dur: '9' } } }] }; commit()`);
+    p.host.confirmAnswer = false; settings('2', 'North\nSouth');
+    assert(p.host.confirms.at(-1).includes('Unit 3') && p.state().plan.units.count === 4 && p.state().plan.acts[0].unit, 'declined: nothing changes');
+    p.host.confirmAnswer = true; settings('2', 'North\nSouth');
+    assert.equal(p.state().plan.units.count, 2); assert(!p.state().plan.acts[0].unit, 'the removed unit went');
+  });
+
+  await run('units: the activity card marks a row, edits one unit and picks the units of a tie; the row list shows it', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), units: { count: 3 }, acts: [{ id: 'a', p: '', name: 'Fab', kind: 'bar', start: '2027-01-04', dur: '5' }, { id: 'b', p: '', name: 'Install', kind: 'bar', dur: '2' }], ties: [{ id: 't', from: 'a', to: 'b', type: 'FS', lag: 0 }] }; commit()`);
+    const open = id => { p.ev(`openActCard('${id}')`); for (const [k, v] of [['aname', id === 'a' ? 'Fab' : 'Install'], ['akind', 'bar'], ['apar', ''], ['alevel', '']]) p.setVal(k, v);
+      for (let n = 1; n <= 3; n++) { for (const k of ['udur', 'ulag', 'unb']) p.setVal(k + n, ''); p.ev(`$('#uoff${n}').checked = false`); } };
+    assert(p.ev(`openActCard('a'); $('#cardbody').innerHTML`).includes('Repeat per unit (3 units)'));
+    open('a'); p.ev(`$('#arepeat').checked = true; actDraft.here = true`); p.setVal('artype', 'FS'); p.setVal('arlag', '0'); p.setVal('arlines', ''); p.setVal('udur2', '8'); p.closeCard('save');
+    const a = () => p.state().plan.acts[0];
+    assert.deepEqual([a().repeat, a().unit], [{ chain: { type: 'FS' } }, { 2: { dur: '8' } }]);
+    // the successor happens once: its tie can wait for one unit
+    assert(p.ev(`openActCard('b'); $('#cardbody').innerHTML`).includes('After the last unit'));
+    open('b'); p.ev(`$('#arepeat').checked = false`); p.setVal('tfrom0', 'a'); p.setVal('ttype0', 'FS'); p.setVal('tlag0', '0'); p.setVal('tunit0', '2'); p.closeCard('save');
+    assert.equal(p.state().plan.ties[0].units, 2);
+    const h = p.ev('schHTML(S.panes[0])');
+    assert(h.includes('class="rpt"') && h.includes('×3') && !h.includes('a~1'), 'marked, and no unit ids on screen');
+    assert(!/data-cell="start"[^>]*>Jan 4/.test(h), 'start of a repeated row is typed in the card');
+    p.ev(`S.plan.acts[0].dur = ''; commit()`);
+    assert(p.ev('schHTML(S.panes[0])').includes('1 row(s) need attention') || p.ev('schHTML(S.panes[0])').includes('2 row(s) need attention'), 'rows are counted, not units');
+  });
+
+  await run('units: comparing with a baseline uses its units; a card can reach chosen units and change the unit rule', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.plan = { ...emptyPlan(), units: { count: 3 }, acts: [{ id: 'a', p: '', name: 'Fab', kind: 'bar', start: '2027-01-04', dur: '5', repeat: { chain: { type: 'FS' } } }] }; S.plan = approveBaseline(S.plan, '', '2027-01-01T00:00:00Z', '2027-01-01'); S.plan.units = { count: 1 }`);
+    assert.equal(p.ev(`planSchedule(compareBase(S.plan, { vsBase: true })).finish`), '2027-01-22');
+    p.ev(`S.plan.units = { count: 3 }; openOppCard(null); $('#copto').value = ''; $('#cact').value = 'a'; for (const k of ['rtype', 'rlag', 'rlines']) $('#c' + k).value = ''; $('#cunits').selectedOptions = []`);
+    assert(p.ev(`changeFields('chain')`).includes('id="cunits" multiple'));
+    assert.deepEqual(JSON.parse(p.ev(`JSON.stringify(readChange('chain'))`)), { op: 'chain', act: 'a' }, 'series to parallel');
+    p.ev(`$('#cunits').selectedOptions = [{ value: '2' }]; $('#cdur').value = '9'`);
+    assert.deepEqual(JSON.parse(p.ev(`JSON.stringify(readChange('dur'))`)), { op: 'dur', act: 'a', dur: '9', units: [2] });
+  });
+
+  await run('unit views: rolled up opens into units, by unit groups them, a unit row selects its row; LOB, critical path, target, PDF', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.milestones[0].perUnit = '1'; S.milestones[0].targets = { 1: '2027-01-08', 2: '2027-01-29' };
+      S.plan = { ...emptyPlan(), units: { count: 2, names: ['North'] }, acts: [
+        { id: 'g', p: '', name: 'System', kind: 'bar' },
+        { id: 'a', p: 'g', name: 'Fab', kind: 'bar', start: '2027-01-04', dur: '5', repeat: { chain: { type: 'FS' } } },
+        { id: 'm', p: 'g', name: 'Ready', kind: 'ms', milestoneId: 'm1', repeat: {} },
+        { id: 'z', p: '', name: 'Plant done', kind: 'ms' }],
+        ties: [{ id: 't', from: 'a', to: 'm', type: 'FS', lag: 0 }, { id: 'u', from: 'm', to: 'z', type: 'FS', lag: 0 }] };
+      S.panes[0].sch = { closed: {} }; resetHist()`);
+    const html = () => p.ev('schHTML(S.panes[0])'), ids = () => JSON.parse(p.ev('JSON.stringify(unitRows(S.plan, S.panes[0].sch).map(r => r.a.id))'));
+    let h = html();
+    assert(h.includes('data-v="lob"') && h.includes('×2') && h.includes('data-u="1"'), 'view choice, mark, chevron to open');
+    assert(h.includes('value="m~1"') && h.includes('Ready (North)'), 'critical path to one unit');
+    assert(h.includes('class="tgt"') && h.includes('-10d</tspan>'), 'target marker and working days (latest unit: Jan 15 against Jan 29 is 10 ahead)');
+    p.ev(`S.panes[0].sch.uopen = { a: true }`); assert.deepEqual(ids(), ['g', 'a', 'a~1', 'a~2', 'm', 'z']);
+    p.ev(`S.panes[0].sch.units = 'unit'`);
+    assert.deepEqual(ids(), ['~0', 'z', '~1', 'g~1', 'a~1', 'm~1', '~2'], 'once first, then a section per unit; only the first unit starts open');
+    p.ev(`S.panes[0].sch.uopen['~2'] = true`);
+    h = html();
+    assert(h.includes('data-id="a~2"') && h.includes('North') && h.includes('Unit 2') && !h.includes('data-act="schsel" data-id="~'), 'sections are not rows');
+    assert(/data-act="schbar" data-id="a~2"><title>Fab\nJan 11, 27 to Jan 15, 27/.test(h), 'unit 2 has its own dates');
+    await p.ev(`run('schsel', { dataset: { act: 'schsel', id: 'a~2' }, closest: s => s === '[data-pane]' ? { dataset: { pane: '0' } } : null })`);
+    assert.equal(p.state().panes[0].act, 'a', 'the row under it is selected');
+    const det = p.ev(`actDetail('a', 0, undefined, 2)`); assert(det.includes('Unit 2') && det.includes('2027-01-11'));
+    p.ev(`S.panes[0].sch.cpto = 'm~1'`); assert(html().includes('to Ready (North)'));
+    p.ev(`lobHTML = (P, sc, o) => '<i>LOB ' + o.width + '</i>'; lobPages = () => ['<svg>page one</svg>', '<svg>page two</svg>']; S.panes[0].sch.units = 'lob'`);
+    assert(html().includes('<i>LOB '));
+    const pdf = o => p.ev(`pdfHTML(S.plan, ${JSON.stringify({ base: true, paper: 'letter', ...o })}, '2027-01-04')`);
+    assert(pdf({ units: 'lob' }).includes('page two') && pdf({ units: 'lob' }).includes('2 of 2'));
+    assert(pdf({}).includes('Fab ×2') && !pdf({ units: 'unit' }).includes('×2'));
+    assert(pdf({ units: 'unit' }).includes('North'));
+    // compare by unit: the baseline view lists the units that moved
+    p.ev(`S.plan = approveBaseline(S.plan, '', '2027-01-01T00:00:00Z', '2027-01-01'); S.plan.acts[1].unit = { 2: { dur: '7' } }; S.panes[0].sch = { closed: {}, view: 'base' }`);
+    h = html(); assert(h.includes('By unit against baseline 1') && h.includes('<td>Unit 2<td>') === false && h.includes('<td>Unit 2</td><td>Fab</td>') && h.includes('+2d'));
+  });
+
+  await run('line of balance: a series per repeated activity, unit bars with hover titles, pages for print, a message when nothing repeats', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const acts = "[{ id: 'a', p: '', name: 'Fab <1>', kind: 'bar', start: '2027-01-04', dur: '5', repeat: { chain: { type: 'FS' } } }, { id: 'b', p: '', name: 'Ship', kind: 'bar', dur: '2', repeat: {} }, { id: 'c', p: '', name: 'Once', kind: 'bar', start: '2027-01-04', dur: '2' }]";
+    p.ev(`S.plan = { ...emptyPlan(), units: { count: 16 }, acts: ${acts}, ties: [{ id: 't', from: 'a', to: 'b', type: 'FS', lag: 0 }] }`);
+    const h = p.ev('lobHTML(S.plan, planSchedule(S.plan), { width: 800 })');
+    assert.equal((h.match(/<circle|stroke-width="5"/g) || []).length, 32, 'a bar per unit of each repeated activity');
+    assert(h.includes('Fab &lt;1&gt;, Unit 16') && h.includes('2  Ship') && !h.includes('Once') && !/NaN|undefined/.test(h));
+    const pages = o => p.ev(`lobPages(S.plan, planSchedule(S.plan), ${o})`);
+    assert.equal(pages('{ width: 960 }').length, 1);
+    assert(!pages('{ width: 960 }')[0].includes('var('), 'literal colours for print');
+    assert.equal(pages('{ width: 960, height: 250 }').length, 2);
+    p.ev('S.plan.units = { count: 1 }');
+    assert(p.ev('lobHTML(S.plan, planSchedule(S.plan), {})').includes('Nothing repeats per unit'));
+  });
+
+  await run('review fixes: the predecessor list skips loops; paste asks first; reject trims milestone targets and keeps names', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.tab = 'sch'; S.plan = { ...emptyPlan(), units: { count: 3 }, acts: [{ id: 'G', p: '', name: 'Grp', kind: 'bar', repeat: { chain: { type: 'FS' } } }, { id: 'a', p: 'G', name: 'Fab', kind: 'bar', start: '2027-01-04', dur: '5', unit: { 2: { dur: '9' } } }, { id: 'b', p: 'G', name: 'Fit', kind: 'bar', dur: '2' }, { id: 'z', p: '', name: 'Zed', kind: 'bar', start: '2027-01-04', dur: '1' }], ties: [{ id: 't', from: 'a', to: 'b', type: 'FS', lag: 0 }] }; commit()`);
+    const list = p.ev(`actDraft = { id: 'a', ties: [{ from: '', type: 'FS' }] }; tieRows()`);
+    assert(!list.includes('value="b"') && list.includes('value="z"'), 'a successor is not offered');
+    p.ev(`schClip = clipActs(S.plan, ['a'])`); p.host.confirmAnswer = false; p.ev(`schPaste({ act: 'z', acts: ['z'] })`);
+    assert(p.host.confirms.at(-1).includes('per-unit changes') && p.state().plan.acts.length === 4, 'declined: not pasted');
+    p.ev(`S.milestones[0] = { id: 'm1', name: 'Old', perUnit: '1', targets: { 1: '2027-02-01' } }; S.plan = { ...emptyPlan(), units: { count: 2 }, acts: [{ id: 'r', p: '', name: 'Old', kind: 'ms', start: '2027-01-04', milestoneId: 'm1', repeat: {} }] }; S.plan = approveBaseline(S.plan, '', '2027-01-01T00:00:00Z', '2027-01-01'); resetHist()`);
+    p.ev(`S.plan = { ...S.plan, units: { count: 4 }, acts: [{ ...S.plan.acts[0], name: 'New' }] }; S.milestones[0] = { ...S.milestones[0], name: 'New', targets: { 1: '2027-02-01', 4: '2027-05-01' } }; commit()`);
+    p.host.confirmAnswer = true; await p.ev(`run('schreject', { dataset: {}, closest: () => null })`);
+    assert(p.host.confirms.at(-1).includes('Unit 4'), 'the confirm says what goes');
+    const s = p.state();
+    assert.deepEqual([s.milestones[0].name, s.milestones[0].targets, s.plan.units.count], ['New', { 1: '2027-02-01' }, 2]);
+    assert.equal(p.ev('validate(S).join()'), '');
+  });
+
+  await run('details panel: a field saves when left, by the card rules, one undo step each; a refused value changes nothing', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const later = () => new Promise(r => setTimeout(r, 5));
+    const bar = () => p.els['#detail'], node = id => p.state().systems[0].nodes.find(n => n.id === id);
+    const field = (det, v, value, tagName = 'INPUT') => ({ tagName, value, dataset: { det, v }, closest: () => null });
+    const open = d => p.ev(`detail = ${JSON.stringify(d)}; render()`);
+    const leave = async (det, v, value) => { p.fire('focusout', { target: field(det, v, value) }); await later(); };
+    open({ sys: 's1', id: 'd2' });
+    assert(bar().innerHTML.includes('data-det="name"') && bar().innerHTML.includes('data-det="preparer"') && bar().innerHTML.includes('data-act="detmin"'), 'editable, along the bottom');
+    const steps = p.ev('hist.undo.length');
+    await leave('name', 'Plan', 'Plan B'); assert.equal(node('d2').name, 'Plan B'); assert.equal(p.ev('hist.undo.length'), steps + 1); assert(bar().innerHTML.includes('Plan B'));
+    await leave('name', 'Plan B', 'Plan B'); assert.equal(p.ev('hist.undo.length'), steps + 1, 'unchanged: nothing saved');
+    await leave('name', 'Plan B', ''); assert.equal(node('d2').name, 'Plan B'); assert.equal(p.host.alerts.length, 1, 'refused with the reason');
+    await leave('dur', '', '1.5'); await leave('evmStart', '', '0002-01-05'); assert.equal(p.host.alerts.length, 3); assert(!node('d2').dur && !node('d2').evmStart);
+    await leave('status', 'Not started', 'Complete'); assert.equal(node('d2').status, 'Complete'); assert(node('d2').actualFinish, 'the actual dates are stamped');
+    assert(/data-det="plannedStart"[^>]*disabled/.test(bar().innerHTML), 'planned dates are locked, as in the card');
+    p.ev('undo()'); assert(!node('d2').status);
+
+    // a press elsewhere: saved on the click, to the item typed on, and the click still acts
+    p.fire('mousedown', { target: { closest: () => null } });
+    p.fire('focusout', { target: field('note', '', 'kept') });
+    assert(!node('d2').note, 'waits for the click');
+    const a = { dataset: { act: 'sel', id: 'd1' }, tagName: 'DIV', closest: q => (q === '[data-act]' ? a : q === '[data-pane]' ? { dataset: { pane: '0' } } : null) };
+    p.fire('click', { target: a, detail: 1 }); p.fire('mouseup', {}); await later();
+    assert.equal(node('d2').note, 'kept'); assert.equal(p.ev('detail.id'), 'd1'); assert(bar().innerHTML.includes('Spec'));
+
+    // typing is not thrown away by a redraw, and keys in the panel do not reach the rows
+    const typing = field('name', 'Spec', 'Sp'); bar().contains = x => x === typing;
+    p.ctx.document.activeElement = typing; const was = bar().innerHTML; p.ev("S.systems[0].nodes[2].name = 'Other'; render()");
+    assert.equal(bar().innerHTML, was); p.ctx.document.activeElement = { tagName: 'BODY' };
+
+    p.ctx.localStorage = { getItem: k => ({ pmclDetRO: '1', pmclDetPos: 'right' })[k] || null, setItem() {} };
+    p.ev('render()'); assert(!bar().innerHTML.includes('data-det') && !bar().innerHTML.includes('detmin'), 'read only, on the right side');
+
+    // Settings: saved on Save, dropped on Cancel
+    const set = []; p.ctx.localStorage = { getItem: () => null, setItem: (k, v) => set.push(k + '=' + v) };
+    const choose = how => { p.ev('openSettings()'); for (const [id, v] of [['setdetedit', '1'], ['setdetpos', 'right'], ['setunits', ''], ['setstatus', ''], ['hols', '']]) p.setVal(id, v); p.closeCard(how); };
+    choose('cancel'); assert(!set.some(x => x.startsWith('pmclDet')));
+    choose('save'); assert(set.includes('pmclDetRO=1') && set.includes('pmclDetPos=right'));
+  });
+  await run('details panel: schedule rows and risk cards edit by the same rules; what-ifs, Compare columns and decided cards are read-only', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const later = () => new Promise(r => setTimeout(r, 5));
+    const bar = () => p.els['#detail'];
+    const act = id => p.state().plan.acts.find(a => a.id === id);
+    const leave = async (det, v, value) => { p.fire('focusout', { target: { tagName: 'INPUT', value, dataset: { det, v }, closest: () => null } }); await later(); };
+    p.ev(`S.plan = { ...emptyPlan(), acts: [{ id: 'a', p: '', name: 'Fab', kind: 'bar', start: '2027-01-04', dur: '5' }, { id: 'b', p: '', name: 'Install', kind: 'bar', dur: '2' }], ties: [{ id: 't', from: 'a', to: 'b', type: 'FS', lag: 0 }],
+      opps: [{ id: 'r', kind: 'risk', name: 'Flood', status: 'Open', decideSource: 'date', changes: [], actions: [] }] }; S.tab = 'sch'; commit(); detail = { act: 'a', pane: 0 }; render()`);
+    assert(bar().innerHTML.includes('data-det="finish" data-v="2027-01-08"'), 'the worked-out finish shows');
+    await leave('finish', '2027-01-08', '2027-01-12'); assert.deepEqual([act('a').finish, act('a').dur], ['2027-01-12', undefined], 'a new finish changes the duration, as in the card');
+    await leave('finish', '2027-01-12', '2026-01-01'); assert.equal(act('a').finish, '2027-01-12'); assert.equal(p.host.alerts.length, 1);
+    p.ev("detail = { act: 'b', pane: 0 }; render()");
+    assert(/data-det="start"[^>]*disabled/.test(bar().innerHTML) && !/data-det="dur"[^>]*disabled/.test(bar().innerHTML), 'tied: duration only');
+    await leave('dur', '2', '4'); assert.deepEqual([act('b').dur, p.state().plan.ties[0].id], ['4', 't']);
+    p.ev("S.plan.sets = { a: ['r'], b: [] }; render()"); assert(!bar().innerHTML.includes('data-det'), 'what-if on');
+    p.ev("S.plan.sets = { a: [], b: [] }; detail = { act: 'a', pane: 0, col: 'base' }; render()"); assert(!bar().innerHTML.includes('data-det'), 'a Compare column');
+    p.ev("detail = { opp: 'r' }; render()");
+    await leave('likelihoodPct', '', '40'); assert.equal(p.state().plan.opps[0].likelihoodPct, 40);
+    await leave('likelihoodPct', '40', '400'); assert.equal(p.state().plan.opps[0].likelihoodPct, 40);
+    p.host.confirmAnswer = true; await leave('status', 'Open', 'Mitigated'); assert(p.state().plan.opps[0].decidedOn, 'closed as the card closes it');
+    assert(!bar().innerHTML.includes('data-det'), 'decided: read-only');
+  });
+
+  await run('sprint findings: repeated duration, negative risk cost, tab change, plurals, line of balance, unit rows as drop targets', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev(`S.plan = { ...emptyPlan(), units: { count: 4 }, acts: [{ id: 'a', p: '', name: 'Fab', kind: 'bar', start: '2027-01-04', finish: '2027-01-08', repeat: { chain: { type: 'FS', lag: 0 } } }],
+      opps: [{ id: 'r', kind: 'risk', name: 'Flood', status: 'Open', decideSource: 'date', changes: [], actions: [] }] }; S.tab = 'sch'; commit(); detail = { act: 'a', pane: 0 }; render()`);
+    assert(p.els['#detail'].innerHTML.includes('data-det="dur" data-v="5"'), 'the days of one unit, not the span of all four');
+    p.ev("detSaveOpp('r', 'costLow', '-5')"); assert.equal(p.state().plan.opps[0].costLow, undefined); assert.equal(p.host.alerts.length, 1);
+    p.ev("S.tab = 'wbs'; render()"); assert.equal(p.ev('detail'), null, 'the panel does not follow to another tab');
+    assert.deepEqual([p.ev('nDays(1)'), p.ev('nDays(2)')], ['1 day', '2 days']);
+    const svg = p.ev(`lobPages({ ...emptyPlan(), units: { count: 2 }, acts: [{ id: 'a', p: '', name: 'Fab', kind: 'bar', repeat: {} }] }, { dates: { 'a~1': { start: '2027-03-01', finish: '2027-03-05' }, 'a~2': { start: '2035-03-01', finish: '2035-03-05' } } }, { width: 600, screen: true, height: 500 })[0]`);
+    assert.equal(svg.match(/class="lobs" data-s="0"/g).length, 2, 'legend and series carry the same number');
+    const q = [...svg.matchAll(/<text x="([\d.]+)" y="\d+" fill="[^"]*">Q\d/g)].map(m => +m[1]);
+    assert(q.length > 5 && q.every((x, i) => !i || x - q[i - 1] >= 24), 'quarter labels do not overlap');
+    let prevented = 0; const over = id => p.fire('dragover', { target: { closest: s => (s === '.schr' ? { dataset: { id }, classList: { add() {} }, getBoundingClientRect: () => ({ top: 0, height: 26 }) } : null) }, clientY: 13, preventDefault() { prevented++; } });
+    p.ev("schDrag = 'zz'"); over('a~1'); assert.equal(prevented, 0, 'a unit row takes no drop'); over('a'); assert.equal(prevented, 1);
+  });
+  await run('sprint findings: keyboard steps through a panel list save once; a field still being edited is saved as the window closes', async () => {
+    const p = await loadPage({ loaded: sample() });
+    const later = () => new Promise(r => setTimeout(r, 5)), node = () => p.state().systems[0].nodes.find(n => n.id === 'd2');
+    p.ev("detail = { sys: 's1', id: 'd2' }; render()");
+    const sel = { tagName: 'SELECT', value: 'On hold', dataset: { det: 'status', v: 'Not started' }, closest: () => null };
+    p.fire('keydown', { key: 'ArrowDown', target: sel, preventDefault() {} }); p.fire('change', { target: sel }); await later();
+    assert(!node().status, 'not saved at each step');
+    p.fire('keydown', { key: 'Enter', target: sel, preventDefault() {} }); await later(); assert.equal(node().status, 'On hold');
+    const field = { tagName: 'INPUT', value: 'Plan B', dataset: { det: 'name', v: 'Plan' }, closest: () => null };
+    p.els['#detail'].contains = x => x === field; p.ctx.document.activeElement = field;
+    const saves = p.host.saves.length;
+    p.fire('window beforeunload', {});
+    assert.equal(p.host.now.length, 1); assert(p.host.now[0].json.includes('Plan B')); assert.equal(p.host.saves.length, saves, 'one synchronous save, no other');
+    p.ctx.document.activeElement = { tagName: 'BODY' };
+  });
+  await run('sprint findings: a risk card clicked as the page is redrawn still switches', async () => {
+    const p = await loadPage({ loaded: sample() });
+    p.ev("S.plan = { ...emptyPlan(), opps: [{ id: 'r', kind: 'risk', name: 'Flood', status: 'Open', decideSource: 'date', changes: [], actions: [] }] }; S.tab = 'sch'; commit()");
+    const pane = { dataset: { pane: '0' }, querySelector: () => null }, card = { tagName: 'DIV', isConnected: false, dataset: { act: 'oppcard', id: 'r' }, closest: s => (s === '[data-pane]' ? pane : null) };
+    p.els['#main'].querySelector = s => (s.includes('data-id="r"') ? { ...card, isConnected: true } : null);
+    p.fire('click', { target: { closest: s => (s === '[data-act]' ? card : null), tagName: 'DIV' }, detail: 1 });
+    await new Promise(r => setTimeout(r, 300));
+    assert.deepEqual(p.ev('JSON.stringify(setsOf().a)'), '["r"]');
   });
 
   finish();
