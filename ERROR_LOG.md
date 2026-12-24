@@ -77,9 +77,9 @@ Found by code review. Severity: High = loses data or breaks a feature, Med = wro
 | 73 | Low | Schedule tab rows nested thousands deep overflow the stack (`planRows`, `info`, `roll` in `planSchedule` recurse by nesting depth; 3,000 deep fails). The tab is built for Level 1 and 2, so real data is a few levels. | Rows nest at most 12 deep: `validate()` and the schedule edit functions refuse more. 9d132a4 (feature/ui-changes) |
 | 74 | Med | The live-data guard compared only the main database, so another project in the live folder could be migrated (`cli.js`, dev run) or written by the MCP server if `PMCL_DATA` pointed there. | Anything inside the live folder is live (`store.isInside`). f0a67a1 (fix/project-guards) |
 | 75 | Med | A damaged `projects.json` listed only the main project, and opening it rewrote the list without the others (their data stayed on disk). | The project folders are listed from disk and the damaged file is kept. f0a67a1 (fix/project-guards) |
-| 76 | Low | A key press on the home screen (before a project was open) threw an error in two Schedule key handlers. Nothing was lost. | The handlers check that data is loaded (feature/sprint-cleanup, not shipped). |
-| 77 | Low | With the Details bar closed, the first click on an opportunity or risk card opened the bar but did not switch the card on (also on main). | The delayed switch finds the card again after the redraw. d1b325b (feature/level2-schedule, not shipped). |
-| 78 | Low | In Edit milestones, "Add milestone" and "Delete" closed the whole pop-up (also on main). | The buttons no longer submit the dialog. 31ec471 (feature/level2-schedule, not shipped). |
+| 76 | Low | A key press on the home screen (before a project was open) threw an error in two Schedule key handlers. Nothing was lost. | The handlers check that data is loaded (v0.14.0, feature/sprint-cleanup). |
+| 77 | Low | With the Details bar closed, the first click on an opportunity or risk card opened the bar but did not switch the card on (also on main). | The delayed switch finds the card again after the redraw. d1b325b (v0.14.0, feature/level2-schedule). |
+| 78 | Low | In Edit milestones, "Add milestone" and "Delete" closed the whole pop-up (also on main). | The buttons no longer submit the dialog. 31ec471 (v0.14.0, feature/level2-schedule). |
 
 ## Open
 

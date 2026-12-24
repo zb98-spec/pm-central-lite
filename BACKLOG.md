@@ -4,9 +4,9 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 
 ## Next (by priority)
 
-### Before merging Level 2 (feature/level2-schedule)
-- [ ] Check in the dev window: unknown person name then Edit (one dialog), arrow keys on details-bar lists, drag onto unit rows, System picker and relink preview, "1 working day late", the exported PDF; then your own try-out
-- [ ] Confirm: a row named like another system's milestone stays unlinked until given that system; line of balance rows stretch with no maximum; an unconfirmed new person name is not saved on quit
+### After v0.14.0
+- [ ] Check anything not yet tried: unknown person name then Edit (one dialog), arrow keys on details-bar lists, drag onto unit rows, System picker and relink preview, "1 working day late", the exported PDF
+- [ ] Confirm (shipped this way): a row named like another system's milestone stays unlinked until given that system; line of balance rows stretch with no maximum; an unconfirmed new person name is not saved on quit
 
 ### Priority 0: Windows (end goal)
 - [ ] Run the app on Windows (Electron and the Chrome package); work through the Windows checks below and fix what is slower than the Mac
@@ -106,10 +106,10 @@ On Windows:
 - [ ] Chrome package: pick a data file, save, see an outside edit reload, open an older `schemaVersion` file, Export/Import JSON, dark mode and Guide state per browser profile
 
 ## Done
-- [x] Level 2 schedule: tab renamed, autofill and row-list editing, multi-select with copy/paste and linking (Ctrl+F2, Cmd+L), project and system milestones with the official forecast, repeat per unit, rolled-up, by-unit and line of balance views, unit PDF (feature/level2-schedule, not shipped; DEV_PLAN_LEVEL2.md)
-- [x] Details bar along the bottom or on the right, editable or read only, set in Settings > System (feature/level2-schedule, not shipped)
-- [x] Baselines stored as differences, schema 9 (feature/sprint-cleanup, not shipped)
-- [x] Search across all systems, Duplicate (Ctrl/Cmd+D), Restore a backup inside the Electron app (feature/sprint-cleanup, not shipped)
+- [x] Level 2 schedule: tab renamed, autofill and row-list editing, multi-select with copy/paste and linking (Ctrl+F2, Cmd+L), project and system milestones with the official forecast, repeat per unit, rolled-up, by-unit and line of balance views, unit PDF (v0.14.0, feature/level2-schedule; DEV_PLAN_LEVEL2.md)
+- [x] Details bar along the bottom or on the right, editable or read only, set in Settings > System (v0.14.0, feature/level2-schedule)
+- [x] Baselines stored as differences, schema 9 (v0.14.0, feature/sprint-cleanup)
+- [x] Search across all systems, Duplicate (Ctrl/Cmd+D), Restore a backup inside the Electron app (v0.14.0, feature/sprint-cleanup)
 - [x] Ship steps back up and migrate every project; docs and backlog cleanup, old dev plans removed (feature/sprint-cleanup)
 - [x] Guide side bar: new-project checklist, daily, weekly and monthly lists, status date, status report PDF (v0.12.0, feature/guide-sidebar)
 - [x] Critical path tab Gantt chart (v0.10.0, feature/critical-path)
