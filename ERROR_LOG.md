@@ -78,11 +78,16 @@ Found by code review. Severity: High = loses data or breaks a feature, Med = wro
 | 74 | Med | The live-data guard compared only the main database, so another project in the live folder could be migrated (`cli.js`, dev run) or written by the MCP server if `PMCL_DATA` pointed there. | Anything inside the live folder is live (`store.isInside`). f0a67a1 (fix/project-guards) |
 | 75 | Med | A damaged `projects.json` listed only the main project, and opening it rewrote the list without the others (their data stayed on disk). | The project folders are listed from disk and the damaged file is kept. f0a67a1 (fix/project-guards) |
 | 76 | Low | A key press on the home screen (before a project was open) threw an error in two Schedule key handlers. Nothing was lost. | The handlers check that data is loaded (feature/sprint-cleanup, not shipped). |
+| 77 | Low | With the Details bar closed, the first click on an opportunity or risk card opened the bar but did not switch the card on (also on main). | The delayed switch finds the card again after the redraw. d1b325b (feature/level2-schedule, not shipped). |
+| 78 | Low | In Edit milestones, "Add milestone" and "Delete" closed the whole pop-up (also on main). | The buttons no longer submit the dialog. 31ec471 (feature/level2-schedule, not shipped). |
 
 ## Open
 
 | # | Sev | Issue | Status |
 |---|-----|-------|--------|
+| 79 | Low | Dark mode: the schedule chart's grid lines and selected-row band stay bright. | Seen 2026-12-24 on feature/level2-schedule. |
+| 80 | Low | Cancel in Edit milestones does not discard: changes apply as they are made. | Seen 2026-12-23 on feature/level2-schedule; the pop-up has worked this way since v0.12.0 as far as known (not checked on main). |
+| 81 | Low | Pasting Level 2 rows also keeps ties from rows that were not copied; the plan says ties among the copied rows. | Kept as before (a pasted copy stays tied to its predecessor). Confirm which you want. |
 
 ## Won't fix (for now)
 

@@ -4,9 +4,13 @@ Open questions sit on the item they belong to. Shipped items move to Done with t
 
 ## Next (by priority)
 
+### Before merging Level 2 (feature/level2-schedule)
+- [ ] Check in the dev window: unknown person name then Edit (one dialog), arrow keys on details-bar lists, drag onto unit rows, System picker and relink preview, "1 working day late", the exported PDF; then your own try-out
+- [ ] Confirm: a row named like another system's milestone stays unlinked until given that system; line of balance rows stretch with no maximum; an unconfirmed new person name is not saved on quit
+
 ### Priority 0: Windows (end goal)
 - [ ] Run the app on Windows (Electron and the Chrome package); work through the Windows checks below and fix what is slower than the Mac
-- [ ] Add the Level 1 and 2 schedule calculation to `bench.js`, then run `npm run bench` on Mac and Windows and compare
+- [ ] Run `npm run bench` on Mac and Windows and compare (the schedule timing is in `bench.js`)
 - [ ] Windows installer: `npm run dist:win` on a Windows machine or GitHub Actions; check `node:sqlite` works in that build
 - [ ] Windows package check in the workflow: stamp the version into dist-browser, hash the files, test the unzipped copy in Chrome on Windows, and block the ship until it passes on the same hash
 
@@ -102,6 +106,8 @@ On Windows:
 - [ ] Chrome package: pick a data file, save, see an outside edit reload, open an older `schemaVersion` file, Export/Import JSON, dark mode and Guide state per browser profile
 
 ## Done
+- [x] Level 2 schedule: tab renamed, autofill and row-list editing, multi-select with copy/paste and linking (Ctrl+F2, Cmd+L), project and system milestones with the official forecast, repeat per unit, rolled-up, by-unit and line of balance views, unit PDF (feature/level2-schedule, not shipped; DEV_PLAN_LEVEL2.md)
+- [x] Details bar along the bottom or on the right, editable or read only, set in Settings > System (feature/level2-schedule, not shipped)
 - [x] Baselines stored as differences, schema 9 (feature/sprint-cleanup, not shipped)
 - [x] Search across all systems, Duplicate (Ctrl/Cmd+D), Restore a backup inside the Electron app (feature/sprint-cleanup, not shipped)
 - [x] Ship steps back up and migrate every project; docs and backlog cleanup, old dev plans removed (feature/sprint-cleanup)
@@ -154,7 +160,7 @@ On Windows:
 ## Proposed (for review)
 Not yet approved. S = small, M = medium.
 
-- [ ] [M] Multi-select for move, delete and milestone tagging
+- [ ] [M] Multi-select for move, delete and milestone tagging on the WBS (Level 2 rows have it)
 - [ ] [S] Status roll-up on each WBS element: count of deliverables by status
 - [ ] [S] Owner workload: a count per person by role across all systems
 - [ ] [M] Resource loading: deliverables in progress per person per week, with an over-allocation flag
